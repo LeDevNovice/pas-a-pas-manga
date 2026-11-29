@@ -1,0 +1,24 @@
+# Human-owned paths (harness.config.json → ownedPaths). With branch protection requiring code-owner
+# review, no change to them reaches main without the owner, whoever or whatever wrote it.
+/AGENTS.md                @LeDevNovice
+**/AGENTS.md              @LeDevNovice
+/CLAUDE.md                @LeDevNovice
+/harness.config.json      @LeDevNovice
+/.agents/                 @LeDevNovice
+/.claude/                 @LeDevNovice
+/.codex/                  @LeDevNovice
+/.cursor/                 @LeDevNovice
+/.gemini/                 @LeDevNovice
+/.githooks/               @LeDevNovice
+/.github/                 @LeDevNovice
+/scripts/harness/         @LeDevNovice
+/docs/specs/              @LeDevNovice
+/docs/requirements.md     @LeDevNovice
+/docs/adr/                @LeDevNovice
+/docs/harness/            @LeDevNovice
+/docs/plan/plan.json      @LeDevNovice
+/tsconfig.base.json       @LeDevNovice
+/tsconfig.json            @LeDevNovice
+/vitest.config.*          @LeDevNovice
+/.oxlintrc.json           @LeDevNovice
+/.dependency-cruiser.cjs  @LeDevNovice

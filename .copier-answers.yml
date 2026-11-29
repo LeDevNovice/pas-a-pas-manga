@@ -1,0 +1,15 @@
+# Changes here will be overwritten by Copier; do not edit by hand.
+_commit: v0.2.0
+_src_path: gh:LeDevNovice/craft-harness
+description: Une appli qui transforme une case de manga choisie par l'utilisateur
+    en pas-à-pas fidèle pour la redessiner au crayon, de la construction aux aplats.
+harnesses:
+- claude-code
+- codex
+- deepseek-harness
+owner: LeDevNovice
+plan_prefix: M
+profile: typescript
+project_name: Pas-à-pas manga
+project_slug: pas-a-pas-manga
+requirement_prefix: REQ
