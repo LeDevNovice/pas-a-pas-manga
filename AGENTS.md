@@ -87,3 +87,7 @@ the line needs a secret, an account, a deploy, a human decision or a human check
 - `pnpm check` — types, lint, format, boundaries, unit tests
 
 Area rules live in the nearest `AGENTS.md`; the human guide to this harness is `docs/harness/README.md`.
+
+## Paternité des commits
+
+Les commits, les pull requests et tous les fichiers de ce dépôt portent uniquement l'identité de son propriétaire, Grégory Saison. N'ajoute jamais de ligne `Co-Authored-By`, `Claude-Session`, « Generated with » ou toute autre mention d'un agent, ni dans un message de commit, ni dans une description de pull request.
