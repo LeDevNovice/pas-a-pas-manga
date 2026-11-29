@@ -1,0 +1,161 @@
+{
+ "V_vision_seule": {
+  "points": {
+   "nose_tip": [
+    422,
+    660
+   ],
+   "visible_eye": [
+    432,
+    598
+   ],
+   "chin": [
+    545,
+    782
+   ],
+   "ear_center": [
+    655,
+    362
+   ],
+   "neck_base": [
+    612,
+    862
+   ],
+   "shoulder_arm": [
+    470,
+    885
+   ],
+   "elbow_arm": [
+    435,
+    1168
+   ],
+   "wrist_arm": [
+    200,
+    1170
+   ],
+   "other_shoulder": [
+    820,
+    720
+   ],
+   "foreground_fist_center": [
+    1080,
+    930
+   ],
+   "belt_knot": [
+    730,
+    1262
+   ]
+  },
+  "cranium": [
+   545,
+   455,
+   180
+  ]
+ },
+ "V+_vision_et_outils": {
+  "points": {
+   "nose_tip": [
+    411,
+    663
+   ],
+   "visible_eye": [
+    478,
+    582
+   ],
+   "chin": [
+    572,
+    795
+   ],
+   "ear_center": [
+    683,
+    578
+   ],
+   "neck_base": [
+    750,
+    860
+   ],
+   "shoulder_arm": [
+    410,
+    870
+   ],
+   "elbow_arm": [
+    525,
+    1330
+   ],
+   "wrist_arm": [
+    190,
+    1260
+   ],
+   "other_shoulder": [
+    1110,
+    690
+   ],
+   "foreground_fist_center": [
+    1070,
+    970
+   ],
+   "belt_knot": [
+    905,
+    1255
+   ]
+  },
+  "cranium": [
+   600,
+   530,
+   145
+  ]
+ },
+ "G_geometrie_seule": {
+  "points": {
+   "nose_tip": [
+    452,
+    640
+   ],
+   "visible_eye": [
+    525,
+    662
+   ],
+   "chin": [
+    445,
+    728
+   ],
+   "ear_center": [
+    655,
+    690
+   ],
+   "neck_base": [
+    684,
+    925
+   ],
+   "shoulder_arm": [
+    395,
+    800
+   ],
+   "elbow_arm": [
+    285,
+    1040
+   ],
+   "wrist_arm": [
+    175,
+    1262
+   ],
+   "other_shoulder": [
+    1060,
+    700
+   ],
+   "foreground_fist_center": [
+    1130,
+    1480
+   ],
+   "belt_knot": [
+    950,
+    1300
+   ]
+  },
+  "cranium": [
+   590,
+   580,
+   150
+  ]
+ }
+}

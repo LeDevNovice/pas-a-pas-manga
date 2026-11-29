@@ -13,3 +13,9 @@ AGENTS.override.md
 *.tsbuildinfo
 reports/
 .stryker-tmp/
+
+# Cadrage : cases de manga protégées par le droit d'auteur et images qui les reproduisent.
+# Elles restent sur le poste, jamais dans le dépôt (voir docs/cadrage/03-pitch.md, piège 7).
+docs/cadrage/exemples/
+docs/cadrage/test-goku/*.html
+docs/cadrage/test-construction-auto/*.jpg
