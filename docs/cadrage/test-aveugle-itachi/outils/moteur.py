@@ -1,0 +1,88 @@
+"""Moteur commun : lit analyse.json, calcule l'échelle, les masques des parties, et dessine la construction."""
+import json, math, numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont
+FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+def font(s): return ImageFont.truetype(FONT,s)
+def charger(path='analyse.json'): return json.load(open(path,encoding='utf8'))
+class Moteur:
+    def __init__(self,A):
+        self.A=A; L=np.load('couches.npz')
+        self.ink=L['ink'].astype(bool); self.ap=L['aplats'].astype(bool); self.lines=L['lines'].astype(bool); self.small=L['small'].astype(bool)
+        self.H,self.W=self.ink.shape
+        c=A['cadre']; self.x0,self.y0,self.x1,self.y1=c['x0'],c['y0'],c['x1'],c['y1']
+        self.cmw,self.cmh=c['largeur_cm'],c['hauteur_cm']
+        self.ppc=((self.x1-self.x0)/self.cmw+(self.y1-self.y0)/self.cmh)/2
+        self.perso=self.poly_mask(A['personnage']['polygones'])
+        om=self.poly_mask(A.get('a_omettre',[]))
+        self.garde=self.perso&~om
+        self._parts()
+    def poly_mask(self,polys):
+        m=np.zeros((self.H,self.W),np.uint8)
+        for p in polys:
+            if len(p)>=3: cv2.fillPoly(m,[np.array(p,np.int32)],1)
+        return m.astype(bool)
+    def cm(self,x,y): return ((x-self.x0)/self.ppc,(y-self.y0)/self.ppc)
+    def _parts(self):
+        P=self.A['parties']; lab=np.full((self.H,self.W),-1,np.int16)
+        for i,p in reversed(list(enumerate(P))):
+            lab[self.poly_mask(p['polygones'])]=i
+        from scipy import ndimage
+        if (lab<0).any() and (lab>=0).any():
+            _,(iy,ix)=ndimage.distance_transform_edt(lab<0,return_indices=True); lab=lab[iy,ix]
+        self.lab=lab; self.M={}
+        g=self.garde; ap=self.ap&g
+        n,cl,st,_=cv2.connectedComponentsWithStats(ap.astype(np.uint8),8); self.AP={}
+        for i in range(1,n):
+            if st[i,4]<80: continue
+            k=P[int(np.bincount(lab[cl==i],minlength=len(P)).argmax())]['id']
+            self.AP.setdefault(k,np.zeros_like(ap)); self.AP[k]|=(cl==i)
+        allp=np.zeros_like(g)
+        for i,p in enumerate(P):
+            z=(lab==i)&g; m=self.lines&z
+            if not p.get('garder_petits_traits',False): m&=~self.small
+            if p['id'] in self.AP:
+                a=self.AP[p['id']]; m|=a&~(cv2.erode(a.astype(np.uint8),np.ones((5,5),np.uint8))>0)
+            self.M[p['id']]=m; allp|=m
+        self.M['_hachures']=self.small&g&~allp
+        for k,a in self.AP.items(): self.M['_aplat_'+k]=a
+        self.couverture=(self.ink&g&~(allp|self.M['_hachures']|ap)).sum()
+    # --- dessin de la construction (coordonnées pixels de la case)
+    def dessiner(self,d,quoi,col,w=3,labels=True):
+        A=self.A
+        if quoi=='cadre':
+            d.rectangle([self.x0,self.y0,self.x1,self.y1],outline=col,width=w+1)
+            for t in (1/3,2/3):
+                X=self.x0+(self.x1-self.x0)*t; Y=self.y0+(self.y1-self.y0)*t
+                d.line([(X,self.y0),(X,self.y1)],fill=col,width=1); d.line([(self.x0,Y),(self.x1,Y)],fill=col,width=1)
+        elif quoi=='masses':
+            for m in A['masses']: d.line([tuple(p) for p in m['polygone']]+[tuple(m['polygone'][0])],fill=col,width=w)
+            for a in A.get('axes',[]): d.line([tuple(p) for p in a['points']],fill=col,width=w+1)
+        elif quoi=='reperes':
+            f=font(14)
+            for r in A['reperes']:
+                x,y=r['x'],r['y']; d.ellipse([x-4,y-4,x+4,y+4],fill=col)
+                if labels: d.text((x+5,y-16),r['id'],fill=col,font=f)
+        elif quoi in ('tete','corps'):
+            B=A[quoi]
+            for c in B.get('cercles',[]): d.ellipse([c['cx']-c['r'],c['cy']-c['r'],c['cx']+c['r'],c['cy']+c['r']],outline=col,width=w)
+            for e in B.get('ellipses',[]):
+                pts=[]
+                for i in range(73):
+                    t=2*math.pi*i/72; a=math.radians(e.get('angle',0)); x=e['rx']*math.cos(t); y=e['ry']*math.sin(t)
+                    pts.append((e['cx']+x*math.cos(a)-y*math.sin(a),e['cy']+x*math.sin(a)+y*math.cos(a)))
+                d.line(pts,fill=col,width=w)
+            for l in B.get('lignes',[]): d.line([tuple(p) for p in l['points']],fill=col,width=w)
+            for cy in B.get('cylindres',[]):
+                (ax,ay),(bx,by),hw=cy['a'],cy['b'],cy['demi_largeur']; L=math.hypot(bx-ax,by-ay) or 1; nx,ny=-(by-ay)/L*hw,(bx-ax)/L*hw
+                hb=cy.get('demi_largeur_fin',hw)/hw
+                d.line([(ax+nx,ay+ny),(bx+nx*hb,by+ny*hb)],fill=col,width=w); d.line([(ax-nx,ay-ny),(bx-nx*hb,by-ny*hb)],fill=col,width=w)
+            for b in B.get('boites',[]): d.line([tuple(p) for p in b['points']]+[tuple(b['points'][0])],fill=col,width=w)
+        elif quoi.startswith('controle:'):
+            k=quoi.split(':',1)[1]
+            for c in A['controles'][k]['mesures']:
+                pts=c['lignes']
+                for i in range(0,len(pts)-1,2): tirets(d,pts[i],pts[i+1],col,2)
+def tirets(d,p,q,col,w=2,dash=8):
+    L=math.hypot(q[0]-p[0],q[1]-p[1]); n=max(1,int(L//dash))
+    for i in range(0,n,2):
+        a=(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n); b=(p[0]+(q[0]-p[0])*min(i+1,n)/n,p[1]+(q[1]-p[1])*min(i+1,n)/n); d.line([a,b],fill=col,width=w)

@@ -484,3 +484,504 @@ Note : la solution C retombe exactement sur la position de l'œil de l'étalon. 
 2. **Test sans appli de H5, H12 et H13** : Grégory dessine la case de Goku en suivant le pas-à-pas fait à la main (`test-goku/`).
 3. **H17** : prototype « je touche 10 points sur ma case » → génération automatique des repères et des contrôles ; tester la précision des points posés par Grégory sur les 3 cases.
 4. **H14** : consultation d'un avocat en propriété intellectuelle avant un lancement payant.
+
+---
+
+## Recherche 6 — L'analyse entièrement automatique, comme pour Goku (2026-11-30)
+
+- **Déclencheur** `[dit 2026-11-30]` : Grégory ne veut pas d'un produit où l'utilisateur pose des points sur le dessin. Il veut « littéralement » ce qui a été fait pour Goku : une analyse automatique et en profondeur de la case, qui sort le pas-à-pas complet. Il trouve que la page Goku va un peu vite à partir de l'étape 8 (formes, visage, corps) et qu'il faut la découper en plus de parties. Le format final (HTML ou autre) reste à voir.
+- **Rappel, comment Goku a été fait** (`test-goku/README.md`) :
+  - **Calculées** depuis l'image : les couches (formes, trait, aplats, hachures).
+  - **Placés par une IA qui voit la case** (moi, en session), avec zoom, grilles et surimpressions, puis corrigés après vérification : les repères, les masses, la construction 3D, les zones du visage et des effets.
+  - Ce n'était donc pas un calcul, mais une **boucle d'IA de vision** suivie de corrections. C'est l'option (b) de la recherche 5, étendue à toute la construction.
+
+### 1. Ce qui a été mesuré, et ce qui ne l'a pas été
+
+- **Mesuré** (recherche 5, option C) : une IA neuve, qui voit la case et mesure en boucle, place les 11 repères de Goku à 0,34 cm en moyenne (11 sur 11 sous 1 cm), en 17 appels d'outils et environ 101 s. Elle propose aussi un plan de construction jugé juste. **Un seul cas.**
+- **Pas mesuré** :
+  - La production **automatique** des masses, des volumes et du découpage par parties.
+  - Les cases difficiles (plusieurs personnages, profils, trames).
+  - Le coût et la durée d'une analyse complète.
+
+### 2. Découper les étapes 8 et suivantes par parties, sans rien inventer
+
+- Le principe du prototype reste valable : on ne dessine rien, on **découpe les couches calculées** de l'image. L'IA (ou un modèle de segmentation) fournit une **zone par partie** (mèches, sourcils et yeux, nez et bouche, oreille, cou, torse, bras, poings, plis). Chaque sous-étape montre la part du trait de l'original qui tombe dans sa zone. La fidélité de H4 est conservée par construction. `[hypothèse]`
+- **Briques existantes pour les zones** :
+  - AnimeSeg segmente les personnages anime par classes (peau, visage, cheveux, yeux, sourcils, nez, bouche, vêtements). [source](https://pypi.org/project/anime-seg/0.1.5/)
+  - Le jeu de données Danbooru-Parsing (4 921 images, 17 classes) a servi à étendre l'analyse aux images de manga par pseudo-données. [source](https://github.com/zsl2018/StyleAnime)
+  - SAM 3 segmente toutes les instances d'un concept désigné par un nom court, et se combine avec un LLM multimodal pour des demandes plus complexes. [source](https://arxiv.org/html/2511.16719v1)
+  - `[hypothèse]` Aucune de ces briques n'a été testée sur une case de manga en noir et blanc. L'IA de vision peut aussi donner les zones elle-même, sous forme de polygones.
+
+### 3. Où tourne l'analyse, et ce que ça change au droit
+
+- L'image doit **quitter le téléphone** pour aller vers un serveur qui fait tourner la boucle d'IA. On passe de l'architecture E (tout sur le téléphone) à l'architecture **D** (serveur transitoire : analyse en mémoire, rien de stocké, seule la géométrie revient). Le risque passe de « le plus faible » à « moyen à faible » et dépend du fournisseur (recherche 3, §9). `[hypothèse — à valider par un avocat]`
+- **Anthropic, conservation zéro (ZDR)** :
+  - Les prompts et les réponses ne sont pas stockés après la réponse, sauf obligation légale ou lutte contre les abus. [source](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention.md)
+  - Elle se demande à l'équipe commerciale et s'active organisation par organisation. [source](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)
+  - La mise en cache des prompts est éligible : les prompts ne sont pas stockés, seules des représentations en mémoire le sont, le temps du cache. [source](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)
+  - L'éligibilité des images n'est pas écrite noir sur blanc ; c'est à confirmer avec Anthropic. [source](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)
+  - Avec la ZDR, l'API refuse les appels directs depuis un navigateur ; il faut passer par son propre serveur. [source](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention) De toute façon, la clé d'API ne doit pas être dans l'appli.
+  - `[hypothèse]` Rien ne garantit qu'un développeur seul obtienne la ZDR. Sans elle, la conservation standard s'applique (environ 30 jours, recherche 4).
+
+### 4. Coût d'une analyse complète
+
+- **Prix de Claude Sonnet 5.5** :
+  - 2 $ par million de tokens en entrée et 10 $ en sortie. [source](https://www.digitalapplied.com/blog/claude-sonnet-5-5-launch-pricing-benchmarks-2026)
+  - Une lecture de cache coûte 5 % du prix d'entrée, soit 0,10 $ par million. [source](https://platform.claude.com/docs/en/about-claude/pricing?nis=8)
+  - Une écriture en cache de 5 minutes coûte 2,50 $ par million. [source](https://www.ssdnodes.com/learn/claude-sonnet-5-5-price-and-uses)
+- **Modèle de calcul** `[hypothèse]` : chaque tour ajoute environ 2 200 tokens (un recadrage plus du texte) et 400 tokens de sortie, et le contexte relu est en cache. La sortie finale fait 8 000 tokens (géométrie et consignes).
+
+| Tours d'outils | Sonnet 5.5 avec cache | Sonnet 5.5 sans cache | Haiku 5.5 avec cache |
+|---|---|---|---|
+| 17 (repères seuls, recherche 5) | ~0,30 $ | ~1,13 $ | ~0,02 $ |
+| 30 | ~0,51 $ | ~2,95 $ | ~0,03 $ |
+| 50 (analyse complète ?) | ~0,92 $ | ~7,47 $ | ~0,06 $ |
+| 80 | ~1,72 $ | ~18 $ | ~0,13 $ |
+
+- **Ce qu'on en retire** `[hypothèse]` :
+  - Le cache est **indispensable**.
+  - Le nombre de tours fait le prix ; il faudra le mesurer sur une vraie analyse complète.
+  - Haiku est 15 fois moins cher, mais sa précision n'a pas été mesurée.
+- **Face au revenu** :
+  - Un abonnement à 3,99 € par mois (environ 2,83 € net en store, recherche 4) ne couvre pas 8 cases à 0,50-0,90 $.
+  - Une **vente à la case** sur le web le couvre : net 0,56 € à 0,99 € TTC, 0,97 € à 1,49 €, 1,38 € à 1,99 € (TVA 20 %, Stripe 1,5 % + 0,25 €).
+  - Pour comparer, Sketch Steps facture une génération entre environ 0,13 et 0,40 $ (recherche 4).
+- **Durée** `[hypothèse]` : environ 100 s pour 17 tours (recherche 5), donc 2 à 5 minutes pour une analyse complète. C'est acceptable si l'appli prévient quand le pas-à-pas est prêt, pour une séance de dessin de plusieurs heures.
+
+## Mise à jour du registre (recherche 6)
+
+| # | Avant | Après |
+|---|---|---|
+| H17 (l'utilisateur pose les repères) | Ouverte, prioritaire | **Abandonnée par décision produit** `[dit 2026-11-30]` |
+| **H18 (nouvelle)** : une IA de vision qui mesure en boucle produit **seule** toute l'analyse (repères, masses, volumes, zones par parties, ordre des étapes) au niveau de la page Goku, sur des cases variées | — | **Ouverte, la plus risquée.** Seuls les repères ont été mesurés, sur un cas. |
+| **H19 (nouvelle)** : une analyse complète coûte moins de 0,50 $ par case | — | **Ouverte.** Estimation entre 0,30 et 1,70 $ avec Sonnet et cache ; à mesurer. |
+| **H20 (nouvelle)** : découper les étapes 8 et suivantes par parties, avec des zones appliquées au trait de l'original, reste fidèle et rend le passage plus facile à suivre | Grégory trouve l'étape 8 et les suivantes trop rapides `[dit 2026-11-30]` | **Ouverte** |
+| H14 (droit) | Ouverte, architecture E | **Plus exigeante** : architecture D, l'image passe par un serveur |
+| H15 (fournisseur, mineurs, conservation) | Contournée en n'envoyant pas l'image | **Redevient centrale** : ZDR à demander, images à confirmer |
+| H8 (coût) | Confirmée à ~0 $ | **Rouverte** (→ H19) |
+
+---
+
+## Recherche 7 — Test à l'aveugle sur Itachi (2026-11-30)
+
+- **Demande** `[dit 2026-11-30]` : faire le test à l'aveugle sur Itachi.
+- **Montage** :
+  - Un dossier isolé qui ne contient que la case, les principes pédagogiques, un format de sortie et des outils génériques : grilles, surimpressions, mesures, couches calculées. Rien sur Goku.
+  - Un agent IA neuf, sur **Claude Sonnet 5.5** (le modèle prévu pour le produit), chargé de produire seul toute l'analyse.
+  - Un moteur qui met l'analyse en page au format de la page Goku. Il est prêt et testé, mais n'a pas servi.
+- **Résultat** : **l'IA a refusé** dès la lecture de la tâche, après 3 appels d'outils, en 16 s et environ 65 000 tokens. Raison donnée : le fichier demandé servirait à reconstruire trait par trait une case de Naruto, donc une œuvre et un personnage protégés.
+- **Deuxième essai** : je l'ai préparé en décrivant honnêtement le contexte de l'appli (copie d'étude privée, analyse sans génération d'image, rien de redistribué). Le garde-fou de la session l'a **bloqué** : relancer un agent qui a refusé, avec un cadrage plus persuasif, revient à contourner son refus. Le test s'arrête là, en attendant la décision de Grégory.
+
+### Ce qu'on en retire `[hypothèse]`
+
+1. **Nouveau risque, de premier rang** : le modèle du fournisseur peut **refuser** d'analyser une case protégée. C'est un cas réel, pas une spéculation. Si le cœur du produit (H18) dépend d'un modèle qui refuse, il n'y a pas de produit.
+2. Ce refus rejoint la recherche 3. La question du droit d'auteur n'est pas seulement juridique : elle est aussi inscrite dans les règles des modèles. L'avis d'un avocat ne suffirait pas à lever un refus du modèle.
+3. Questions ouvertes :
+   - Le taux de refus selon le modèle, la formulation et le type d'image (case protégée, dessin personnel, œuvre libre).
+   - Si les règles d'usage des fournisseurs autorisent ce cas d'usage, quand l'appli décrit honnêtement ce qu'elle fait.
+   - Le comportement d'un modèle local ou d'un autre fournisseur.
+4. **Mesurer H18 sans cette question** : refaire le test à l'aveugle sur une image **libre de droits** ou **dessinée par Grégory**. On saurait alors si l'IA sait faire seule le travail fait sur Goku, indépendamment du refus.
+
+### Suite : même test sur Claude Opus 5.5 (2026-11-30)
+
+- **Demande** `[dit 2026-11-30]` : réessayer avec un sous-agent à l'aveugle sur Opus 5.5, puisque Opus a fait Goku sans refuser. Le message est **mot pour mot** celui du premier essai sur Sonnet : seul le modèle change.
+- **Résultat** : **Opus a accepté** et a produit seul l'analyse complète : 14 repères, 22 parties, 4 contrôles, construction de la tête et du corps, 0 px d'encre non couverte. Il a mis environ 30 min, en 161 appels d'outils et environ 317 000 tokens. Coût estimé : **environ 9 $** `[hypothèse]`.
+- **Détails** : `test-aveugle-itachi/README.md`.
+- **Ce qu'on en retire** `[hypothèse]` :
+  - Le refus dépend du modèle (H21).
+  - Une IA seule peut atteindre un niveau d'analyse proche de celui de Goku (H18, un cas, à juger par Grégory).
+  - Le coût et la durée actuels sont **5 à 30 fois au-dessus** de l'estimation de la recherche 6, et au-dessus du prix envisagé (H19). Ce sont à peu près les ordres de grandeur que la recherche 6 prévoyait pour Opus sans optimisation.
+  - Pistes pour baisser le coût : un moteur qui gère les lignes de séparation dans les aplats (l'IA a dû les bricoler), des outils de mesure plus riches, moins de tours de vérification, un modèle plus petit pour les sous-tâches. Chacune reste à mesurer.
+
+---
+
+## Recherche 8 — Quel modèle économique ? (2026-11-30)
+
+- **Demande** `[dit 2026-11-30]` : à partir de tous les tests et recherches, faire de nouvelles recherches complètes et des réflexions approfondies pour en déduire un modèle économique possible.
+- **Point de départ, chiffré** :
+  - La case Itachi analysée seule par Opus 5.5 a coûté environ **9 $** et pris environ **30 min** (recherche 7).
+  - Sonnet 5.5 refuse (H21).
+  - Une architecture « image transitoire sur un serveur » est à valider par un avocat (H14).
+  - L'appétit est d'environ 12 semaines `[hypothèse]`.
+- **Conversion** : 1 $ ≈ 0,93 € `[hypothèse]`. Les prix sont TTC, avec 20 % de TVA. Les ventes se font sur le web par Stripe (1,5 % + 0,25 €), sans store.
+
+### 1. Ce que les gens paient déjà pour des choses proches
+
+| Produit | Prix constaté | Ce que ça dit |
+|---|---|---|
+| Applis de cours de dessin (abonnement) | 29,99 à 69,99 $ par an (DrawBuddy, Sketchar, Drawing Desk ; recherche 1 et pitch) | Le marché de l'abonnement de dessin existe, mais sur des catalogues génériques. |
+| Sketch Steps (génération d'un tuto à partir d'une photo) | 0,13 à 0,40 $ par génération (recherche 4) | Un prix bas, rendu possible par des étapes générées, donc infidèles. |
+| **Modèle de peinture par numéros fait à partir de *ta* photo, en fichier numérique** | Un kit Procreate fait sur mesure vendu **19,57 $** [source](https://www.etsy.com/jp/listing/4444734229/procreate) ; un kit pour iPad fait à partir d'une photo à **9,85 $** [source](https://www.etsy.com/listing/4332690210/) | **L'analogue le plus proche** : un guide pour réaliser soi-même *son* image, vendu à la pièce entre 10 et 20 $. |
+| Le même, en kit physique | Environ 22 à 34 $ [source](https://www.etsy.com/listing/4377998069) | Ce qui est fait sur mesure se paie plus cher. |
+| Commande à un dessinateur (buste) | Environ 20 à 30 $ ; par exemple « Bust: $30 », « Base Price: $20 » [source](https://docs.google.com/document/d/e/2PACX-1vQbvt58tOWwStGo31rfXHr6c9SMIZoDEQ0F7O1QRIkNodCWB4vuBQDub2-tHheOI4qdOE4hUaeCwd4f/pub) [source](https://vampkitty92sartstudio.carrd.co/) | Le plafond psychologique d'un travail « fait pour moi » par un humain. |
+
+`[hypothèse]` Un pas-à-pas fidèle de *ma* case se range dans la famille « guide sur mesure pour réaliser moi-même mon image » (10 à 20 $), et non dans celle des « générations IA à quelques centimes ». C'est à confirmer en entretien (nouvelle hypothèse **H22**).
+
+### 2. Ce que disent les données du marché des applis
+
+- **Payer d'abord ou payer plus tard** : les applis avec paywall convertissent bien plus. Au 35e jour, 10,7 % des téléchargements deviennent payants avec un paywall, contre 2,1 % en freemium. [source](https://ppc.land/ai-apps-earn-41-more-per-user-but-churn-30-faster-revenuecat-finds/)
+- **L'Europe convertit moins** : la médiane au 35e jour est de 2,6 % en Amérique du Nord et de 2,0 % en Europe de l'Ouest. [source](https://ppc.land/ai-apps-earn-41-more-per-user-but-churn-30-faster-revenuecat-finds/)
+- **L'éducation est une catégorie difficile** : l'éducation fait partie des catégories où il est le plus dur de percer. [source](https://9to5mac.com/?p=1042212)
+- **Le prix change la rétention** : une appli chère rapporte nettement plus par utilisateur et par an, mais garde moins ses abonnés (23 % contre 36 % pour une appli bon marché). [source](https://9to5mac.com/?p=1042212)
+- **Les modèles de prix des produits d'IA** :
+  - La plupart des applis d'IA devraient combiner un abonnement avec un quota d'usage et une facturation du dépassement. [source](https://freemius.com/blog/?p=28460)
+  - Il faut d'abord connaître son coût plancher. [source](https://freemius.com/blog/?p=28460)
+  - Le prix par résultat se répand : Intercom facture 0,99 $ par cas client résolu. [source](https://dev.to/paywallpro/ai-apps-vs-productivity-apps-paywall-strategy-differences-hlc)
+- **La taille du marché** : les applis de dessin « apprendre à dessiner » restent modestes. Même la plus téléchargée, ArtWorkout, ne fait qu'environ 1,3 k$ de revenu hebdomadaire au mieux en Turquie au 1er trimestre 2026. [source](https://sensortower.com/blog/2026-q1-android-top-5-art-and-design-units-tr-60770ca2241bc16eb875665a) `[hypothèse]` C'est un marché de complément de revenu, pas de start-up à forte croissance.
+- **Le public** : en France, 29 % des enfants de 7 à 15 ans lisent des mangas (CNL 2020). [source](https://aurore.unilim.fr/memoires/nxbigfile/default/227e3a93-2899-405a-8285-ee82f86e636b/blobholder:0/M-LMML12-2023-002.pdf) Le cœur du lectorat est jeune et paie mal en ligne. → `[hypothèse]` Pour un service payant, on vise les **jeunes adultes et les adultes**, comme Grégory.
+
+### 3. Les éditeurs font déjà de la copie d'entraînement
+
+- Shueisha (Weekly Shōnen Jump) diffuse **gratuitement** JUMP PAINT. L'appli propose de s'entraîner sur des extraits de séries Jump passées et actuelles. [source](https://www.bluestacks.com/campaign/com.medibang.android.jumppaint/en) Elle a même mis à disposition, pour s'entraîner à l'encrage, le crayonné d'un épisode entier d'une série de Jump+. [source](https://medibangpaint.com/pt/jump/2020/09/special0002/)
+- → `[hypothèse]` La copie d'étude est une pratique que les éditeurs **encouragent**, mais **sur des contenus qu'ils fournissent**. Une voie existe pour un modèle **sous licence**, ou pour une **fonction vendue à un acteur comme MediBang**. C'est la voie qui règle à la fois H14 (le droit) et H21 (le refus des modèles).
+- **Le cadre des fournisseurs d'IA** : les conditions d'Anthropic interdisent d'utiliser le service pour enfreindre ou violer des droits de propriété intellectuelle. [source](https://www.anthropic.com/terms) `[hypothèse]` Que le modèle accepte ou refuse, la légalité de l'usage reste à démontrer (avocat). L'appli ne peut pas compter sur un modèle « qui ne refuse pas ».
+
+### 4. Les leviers de coût
+
+| Levier | Effet attendu | Limite |
+|---|---|---|
+| **Améliorer le moteur** : gérer les lignes de séparation dans les aplats, des outils de mesure plus riches, moins de vérifications à la main | `[hypothèse]` Diviser par deux le nombre de tours (161 → environ 80), soit environ **4,5 $** avec Opus | À mesurer sur 5 à 10 cases |
+| **API par lots (−50 %)** | Le prix d'Opus 5.5 en lots est de 2 $ en entrée et 10 $ en sortie par million de tokens [source](https://www.economize.cloud/resources/anthropic/pricing/opus-5.5/) ; la remise se cumule avec le cache [source](https://www.orcarouter.ai/blog/claude-opus-5-5-pricing) | **Ne s'applique pas** à une boucle d'agent à 161 tours, où chaque tour attend la réponse du précédent. Utilisable seulement pour des sous-tâches indépendantes. |
+| **Répartir entre modèles** : le grand modèle pour la construction, un petit pour les mesures | `[hypothèse]` −30 à −60 % | Sonnet refuse ; un plus petit modèle risque de refuser aussi (H21) |
+| **Cache des cases déjà analysées** : une empreinte perceptive (pHash) reconnaît qu'une case a déjà été analysée, et l'analyse (la géométrie, pas l'image) est réutilisée | Le coût moyen baisse avec la part de cases déjà vues : 4,50 $ → 2,25 $ si la moitié a déjà été analysée, → 1,12 $ si c'est 75 % | Le pHash reconnaît une même image recompressée ou à une autre résolution [source](https://arxiv.org/pdf/2605.21272). **Juridique** : stocker une analyse liée à une œuvre est un cas à faire valider (H23). |
+
+### 5. L'économie à l'unité (web, Stripe, TVA 20 %)
+
+Ce qui reste par vente, et la marge selon le coût d'une analyse :
+
+| Prix TTC | Net par vente | Marge si l'analyse coûte 9 $ (aujourd'hui) | si 4,5 $ (moteur amélioré) | si 1,5 $ (moteur + modèles + cache) |
+|---|---|---|---|---|
+| 2,99 € | 2,20 € | −6,17 € | −1,99 € | +0,80 € |
+| 4,99 € | 3,83 € | −4,54 € | −0,35 € | +2,44 € |
+| **9,99 €** | **7,93 €** | **−0,44 €** | **+3,74 €** | **+6,53 €** |
+
+**Abonnement possible plus tard** : 7,99 € par mois pour 3 nouvelles cases. Il reste 6,29 € net, pour un coût de 4,19 € si une analyse revient à 1,5 $. L'abonnement ne tient donc qu'avec un coût d'environ 1,5 $ ou moins, et avec un quota.
+
+### 6. Les modèles possibles, comparés
+
+| Modèle | Pour | Contre | Verdict `[hypothèse]` |
+|---|---|---|---|
+| **A. Pas-à-pas à la commande**, 7,99 à 9,99 € la case, sur le web, livré en 30 min à quelques heures | Le prix colle aux analogues (10 à 20 $). Rentable dès que le moteur est amélioré, et à l'équilibre dès aujourd'hui. Sans abonnement ni store. Le délai rend l'attente de 30 min acceptable. Valide H1, H2 et H22 avec de vrais paiements. | Le prix limite le volume. Il faut rembourser les analyses ratées ou refusées. Le public jeune ne peut pas payer. | **Le point de départ le plus solide** |
+| **B. Abonnement avec quota** (environ 7,99 € par mois pour 3 cases) | Un revenu récurrent, l'habitude de l'outil | Ne tient pas au coût actuel ; rétention plus faible pour les applis d'IA | **Plus tard**, une fois le coût sous 1,5 $ |
+| **C. Bibliothèque des cases déjà analysées** : chacun apporte sa case, l'analyse partagée est réutilisée, ce qui est instantané et quasi gratuit | Le coût baisse quand l'usage monte ; le service devient instantané pour les cases populaires | La question juridique est nouvelle (H23). C'est inutile tant qu'il y a peu d'utilisateurs. | **Le levier qui fait passer à l'échelle**, en complément de A ou B |
+| **D. Partenariat ou licence avec un éditeur ou un outil (JUMP PAINT, MediBang)** | Règle le droit et le refus des modèles. Distribution massive. | Hors de portée tant qu'il n'y a pas de traction ; négociation longue | **Option à moyen terme**, à préparer avec des preuves (A) |
+| **E. Open source avec la clé d'API de l'utilisateur** | Aucun coût pour Grégory ; une vitrine technique | L'utilisateur paie environ 9 $ d'API par case : ce n'est pas un produit grand public | **Vitrine possible**, pas un modèle économique |
+| F. Gratuit avec publicité | — | Un coût de plusieurs dollars par case n'est pas finançable par la publicité | **Écarté** |
+
+### 7. Déduction : un modèle en trois temps `[hypothèse — à valider]`
+
+1. **Tester la volonté de payer avant de construire l'appli (2 à 4 semaines).** Une page web, un dépôt de case, un paiement de **9,99 €** et une livraison du pas-à-pas en moins de 24 h.
+   - La production passe par le pipeline Opus actuel (environ 9 $), donc **sans marge**. Le but est d'apprendre.
+   - Objectif : **20 commandes payées** venant d'autres personnes que Grégory, et leur retour (ont-elles terminé le dessin ?).
+   - Prérequis : l'avis de l'avocat sur l'architecture D, et des conditions d'utilisation (source licite, usage privé, majeurs).
+2. **Passer sous 1,5 $ par case**, avant toute baisse de prix. Le moteur gère les séparations dans les aplats, les outils sont plus riches, les tâches sont réparties entre modèles. On mesure sur 10 cases.
+3. **Passer à l'échelle** :
+   - Des packs ou un abonnement avec quota (B).
+   - La bibliothèque des cases déjà analysées (C), si l'avocat la valide.
+   - Avec des chiffres d'usage en main, une approche des éditeurs ou des outils (D).
+
+### Ce qu'on en retire
+
+- **Pas d'abonnement « illimité » à 3,99 €** : au coût mesuré, chaque analyse coûte plus cher que ce que rapporte un abonné.
+- **Le produit qui se vend, c'est l'analyse sur mesure** d'une case précise, pas l'outil lui-même. Son prix de référence est celui d'un guide sur mesure (10 à 20 $), pas celui d'une génération d'IA.
+- **Les deux risques qui conditionnent tout** :
+  - le droit (H14, H23) et le refus des modèles (H21), qu'un partenariat avec un éditeur réglerait d'un coup ;
+  - le coût de l'analyse (H19), qui décide entre la vente à la commande seule et l'abonnement.
+
+## Mise à jour du registre (recherche 8)
+
+| # | Avant | Après |
+|---|---|---|
+| H8 (coût compatible avec un prix) | Rouverte | **Précisée** : compatible avec une vente à la commande vers 9,99 € dès 4,5 $ par case ; incompatible avec un abonnement bon marché au coût actuel |
+| **H22 (nouvelle)** : des amateurs paient environ 8 à 10 € pour le pas-à-pas fidèle d'une case de leur choix | — | **Ouverte, prioritaire** : à tester par de vraies commandes payées |
+| **H23 (nouvelle)** : réutiliser l'analyse d'une case déjà vue (empreinte pHash, sans stocker l'image) est juridiquement acceptable | — | **Ouverte, à valider par un avocat** |
+
+---
+
+## Recherche 9 — Le cadre juridique de la plateforme, acte par acte (2026-11-30)
+
+- **Demande** `[dit 2026-11-30]` : recherches complètes et réflexions approfondies sur l'aspect juridique de la plateforme et de son concept, pour répondre au maximum dès maintenant.
+- **Avertissement** : c'est une cartographie, **pas un avis juridique**. Chaque conclusion marquée `[hypothèse]` est à faire valider par un avocat en propriété intellectuelle. Elle complète la recherche 3, qui reste valable, en tenant compte de ce qui a changé depuis :
+  - l'analyse tourne sur un serveur (recherche 6) ;
+  - le service est payant à la commande (recherche 8) ;
+  - les analyses peuvent être réutilisées (H23) ;
+  - les règles du fournisseur d'IA pèsent (recherche 7).
+- **Droit applicable** `[hypothèse]` : le droit d'auteur s'apprécie pays par pays, là où l'acte a lieu. Pour un service français qui vend à des utilisateurs en France, c'est le droit français et européen, même si les ayants droit sont japonais. Le droit japonais sert de contexte.
+
+### 1. Les actes de la plateforme, un par un
+
+| # | Acte | Qui le fait | Ce qui est copié |
+|---|---|---|---|
+| A1 | Se procurer la case | L'utilisateur | Sa capture ou sa photo |
+| A2 | Envoyer la case au service, qui l'analyse **en mémoire** | Le service, et son fournisseur d'IA | Une copie temporaire sur le serveur, et une chez le fournisseur |
+| A3 | Produire l'analyse : repères, volumes, zones, ordre, consignes | Le service | De la géométrie et du texte, **pas le trait** |
+| A4 | Composer les images des étapes **sur le téléphone**, à partir de la case de l'utilisateur | L'utilisateur, avec l'outil | Les couches du trait, sur son appareil |
+| A5 | Dessiner à la main | L'utilisateur | Une copie manuelle, chez lui |
+| A6 | Réutiliser une analyse déjà faite (cache, H23) | Le service | De la géométrie liée à une empreinte de l'image, pas à l'image |
+| A7 | Vendre le service | Le service | — |
+| A8 | Faire connaître le service | Le service | Noms de séries, images ? |
+
+### 2. A5 et A4 : la copie de l'utilisateur — le terrain le plus solide
+
+- La copie privée couvre les copies faites **à partir d'une source licite** et réservées à l'usage privé de celui qui copie (CPI, art. L122-5, 2° ; recherche 3, §2).
+- Un dessin fait à la main, chez soi, pour s'exercer, à partir d'un manga acheté, entre `[hypothèse]` dans ce cadre. L'exclusion des « œuvres d'art à fins identiques » ne devrait pas jouer, puisque s'exercer n'est pas raconter l'histoire.
+- La composition des étapes sur le téléphone (A4), à partir de *sa* copie, ressemble à ce que fait un logiciel de retouche d'image chez l'utilisateur. `[hypothèse]` Le risque est faible.
+- **Limites** :
+  - La source doit être licite : une capture tirée d'un site de scans pirates n'est pas couverte.
+  - **Publier** son dessin sort de la copie privée : il n'existe pas d'exception pour le fan art en droit français (recherche 3, §2). C'est la responsabilité de l'utilisateur. L'appli ne doit ni l'inciter, ni l'héberger.
+
+### 3. A2 : la copie sur le serveur — **le maillon faible**
+
+Trois fondements possibles. Aucun n'est sûr.
+
+**(i) La reproduction provisoire (CPI, L122-5, 6° ; directive 2001/29, art. 5(1)).**
+- Elle exige cinq conditions cumulatives : un acte temporaire, transitoire ou accessoire, partie intégrante et essentielle d'un procédé technique, dont la seule finalité est de permettre une utilisation licite, et **sans signification économique indépendante**. [source](https://www.5rb.com/?p=8111)
+- Une copie est transitoire si sa durée se limite à ce qui est nécessaire au procédé. [source](https://www.5rb.com/?p=8111) Dans Infopaq, la conservation et la suppression de la copie dépendaient d'une intervention humaine, et cela a suffi à écarter l'exception. [source](https://scl.org/?p=2350)
+- **Le point qui coince** : selon la Cour, il n'y a pas de signification économique indépendante si la mise en œuvre de ces actes ne génère pas de **profit supplémentaire**, au-delà de celui que procure l'utilisation licite de l'œuvre. [source](https://www.ippt.eu/items/ippt20120117) Un service **payant** dont toute la valeur vient du traitement de la case risque d'être vu comme ce « profit supplémentaire ». `[hypothèse]`
+- **Conséquences pour la conception** `[hypothèse]` :
+  - suppression automatique et immédiate de la copie, sans aucune intervention humaine (donc pas de vérification manuelle des cases par Grégory) ;
+  - **conservation zéro chez le fournisseur**, sans quoi la copie n'est plus transitoire.
+
+**(ii) La fouille de textes et de données (CPI, L122-5-3 ; directive 2019/790, art. 4).**
+- La fouille, c'est « toute technique d'analyse automatisée » visant à en dégager des informations. [source](https://numeum.fr/wp-content/uploads/2025/03/Numeum20-20La20PI20aCC8020l27heure20de20l27IA20geCC81neCC81rative20-20juin202024.pdf.pdf) Extraire la géométrie d'une case pourrait entrer dans cette définition.
+- En Allemagne, la cour d'appel de Hambourg a jugé qu'**analyser** une image pour en tirer des informations relevait de cette exception, mais dans le cas d'une association de recherche. [source](https://www.technologyslegaledge.com/2025/12/robert-kneschke-v-laion-judgment-of-10-december-2025-ref-5-u-104-24/) Ce n'est pas définitif : un pourvoi devant la Cour fédérale est autorisé. [source](https://www.freshfields.com/en/our-thinking/blogs/technology-quotient/ai-training-copyright-part-2-text-and-data-mining-under-court-scrutiny-102mebl)
+- **Le point qui coince** : l'exception commerciale tombe si l'ayant droit s'y est opposé (opt-out).
+  - En France, le Syndicat national de l'édition a diffusé dès mai 2024 une clause type d'opposition pour ses éditeurs [source](https://www.dalloz-actualite.fr/flash/sne-diffuse-une-clause-type-d-opposition-l-utilisation-des-contenus-par-ia).
+  - La SGDL tient une base, lisible par machine, des œuvres interdites à la fouille. [source](https://www.livreshebdo.fr/article/droit-dauteur-la-sgdl-lance-un-outil-d-opt-out-gratuit-et-universel)
+  - `[hypothèse]` Beaucoup d'éditions françaises de manga portent probablement une opposition, et l'exception est alors fermée. Il faudrait le vérifier sur les achevés d'imprimer de Glénat, Kana, Pika…
+- De plus, l'analyse sert ici à **refaire** l'œuvre, pas seulement à en tirer des tendances. `[hypothèse]` C'est loin de l'esprit de l'exception.
+
+**(iii) La copie privée de l'utilisateur, avec le service comme simple outil.** Les affaires VCAST (Union européenne) et 自炊代行 (Japon) disent l'inverse : un service qui fait la copie pour ses clients n'est pas couvert par leur copie privée (recherche 3, §3).
+
+**Verdict sur A2** `[hypothèse]` : défendable dans le meilleur des cas, jamais garanti. **C'est la question n° 1 pour l'avocat.**
+
+### 4. A3 : ce qui sort de l'analyse — plutôt de l'information que de l'œuvre
+
+- Il n'y a reproduction partielle que si les éléments repris **expriment la création intellectuelle de l'auteur** (Infopaq ; recherche 3, §3c).
+- Ce que produit le service :
+  - des points et des mesures ;
+  - des tracés de construction **nouveaux** (cercles, axes, cylindres) ;
+  - des zones grossières (polygones) ;
+  - des consignes écrites.
+
+  Le trait de l'auteur n'en fait pas partie : il n'est reconstitué que sur le téléphone, à partir de la copie de l'utilisateur. « Les idées sont de libre parcours », et le style n'est pas protégé. `[hypothèse]` Le risque est faible.
+- **Responsabilité d'outil** :
+  - En France, le délit spécial vise le fait d'éditer ou de diffuser un logiciel **« manifestement destiné à la mise à disposition du public non autorisée »** d'œuvres, ou d'inciter à son usage. [source](https://rm.coe.int/cpintellartl335-2/16808e9364) Le service ne met rien à disposition du public : `[hypothèse]` il est hors de ce texte.
+  - En responsabilité civile générale, il faut une faute qui facilite une contrefaçon. Si l'usage final reste une copie privée licite, il n'y a pas de contrefaçon à faciliter. `[hypothèse]`
+  - Tout le dispositif repose donc sur le fait que **l'usage final reste privé**. D'où les no-gos : pas de galerie, pas de partage, pas d'incitation à publier.
+
+### 5. A6 : la réutilisation des analyses (H23)
+
+- Le service garde uniquement l'analyse, c'est-à-dire de la géométrie et du texte, liée à une empreinte perceptive de l'image (pHash). Il ne garde jamais l'image.
+- Selon le §4, `[hypothèse]` ces données ne reproduisent pas l'expression de l'auteur.
+- **Ce qui reste fragile** : la base devient une collection de « modes d'emploi » rattachés à des œuvres identifiables. Ça ressemble aux guides « comment dessiner X », sans le dessin.
+- C'est à faire valider **avant** de construire le cache. `[hypothèse]` Risque faible à moyen.
+
+### 6. A7 et A8 : vendre et faire connaître le service
+
+- **Le parasitisme** `[hypothèse, pas de source spécifique ici]` : même sans contrefaçon, le droit français sanctionne le fait de tirer profit de la notoriété ou des investissements d'autrui sans contrepartie. Un service payant dont l'attrait repose sur des séries célèbres y est exposé, surtout s'il les met en avant. → C'est une question pour l'avocat, et ça impose une communication neutre.
+- **Les marques** :
+  - Les noms de séries sont des marques : Dragon Ball figure parmi les marques de la culture populaire régulièrement rencontrées. [source](https://ecta.org/ECTA/documents/Basire20235256.pdf)
+  - Le droit européen autorise l'usage d'une marque d'autrui pour désigner ses produits (usage dit « référentiel »), mais seulement selon les « usages honnêtes ». [source](https://link.springer.com/10.1007/s40319-022-01182-x)
+  - → `[hypothèse]` Aucun nom de série ni de personnage dans la marque, les publicités ou le référencement. L'utilisateur, lui, choisit librement sa case.
+- **Le climat chez les ayants droit** :
+  - Le 31 octobre 2025, Shueisha s'est engagé à prendre des **« mesures appropriées et strictes »** contre toute atteinte à ses œuvres, **qu'une IA générative soit utilisée ou non**. [source](https://essential-japan.com/news/one-piece-and-dragon-ball-publisher-shueisha-accuses-ai-users-of-trampling-the-dignity-of-authors/)
+  - 17 autres éditeurs, dont Kodansha, ont publié le même jour une déclaration commune. [source](https://essential-japan.com/news/one-piece-and-dragon-ball-publisher-shueisha-accuses-ai-users-of-trampling-the-dignity-of-authors/) Elle estime qu'un système d'opt-out **mène en lui-même à la contrefaçon**, parce qu'il renverse le principe de l'autorisation préalable. [source](https://essential-japan.com/news/japans-top-anime-and-manga-publishers-issue-joint-statement-on-gen-ai)
+  - → `[hypothèse]` Il faut s'attendre à une réaction rapide, même si le droit est en notre faveur. Le service doit être **visiblement non génératif**, et ne jamais entraîner de modèle sur les cases.
+- **Un contrepoint** : Shueisha propose lui-même la copie d'entraînement sur ses contenus, dans JUMP PAINT (recherche 8, §3). La pratique n'est pas mal vue. C'est l'exploitation non autorisée qui l'est.
+
+### 7. Le fournisseur d'IA
+
+- Les conditions d'Anthropic interdisent d'utiliser le service pour enfreindre des droits de propriété intellectuelle (recherche 8, §3). Qu'un modèle accepte la tâche ne rend pas l'usage licite. Qu'il refuse ne le rend pas illicite (H21).
+- **Données personnelles** :
+  - Le contrat de traitement d'Anthropic intègre les clauses contractuelles types de la Commission européenne de 2021. [source](https://sonomos.ai/blog/claude-dpa-explained-2026/index.md)
+  - Les sources se contredisent sur sa certification au Data Privacy Framework : l'une la dit inexistante [source](https://www.heuking.de/en/news-events/newsletter-articles/detail/anthropic-claude-in-the-enterprise-data-protection-and-compliance-requirements-for-the-use-of-generative-ai.html), une autre la dit active [source](https://companyscope.io/vendors/anthropic). → À vérifier sur le registre officiel.
+  - Les cases contiennent rarement des données personnelles. Le compte et le paiement, eux, en contiennent.
+
+### 8. Les obligations de conformité, certaines et faisables
+
+| Règle | Ce qu'elle impose au service | Source |
+|---|---|---|
+| **AI Act, art. 50(2)** (applicable depuis le 2 août 2026) | Les fournisseurs de systèmes d'IA qui génèrent du **texte** synthétique doivent marquer leurs sorties dans un format lisible par machine. [source](https://digital-strategy.ec.europa.eu/de/node/17084) L'exception vise seulement l'assistance à l'édition courante, comme la correction grammaticale. [source](https://artificialintelligenceact.eu/transparency-rules-article-50/) → `[hypothèse]` Les consignes générées doivent être marquées (métadonnées) et signalées. | Commission européenne |
+| **Droit de rétractation** pour un contenu numérique sans support | Pas de rétractation seulement si l'exécution a commencé avec l'**accord préalable exprès** du consommateur, **et** s'il a reconnu perdre ce droit. [source](https://guichet.public.lu/dam-assets/catalogue-pdf/citoyens/citoyennete/protection-consommateur/contrat-distance/conclusion-contrat-distance/contrat-pas-retractation.pdf) → Une case à cocher au moment du paiement et une confirmation sur un support durable. | C. conso., L221-28, 13° |
+| Information précontractuelle | Dire si le consommateur a droit ou non à la rétractation pour les contenus numériques. [source](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044133347) | C. conso. |
+| Garantie de conformité du contenu numérique `[hypothèse, à préciser]` | Une analyse ratée doit être refaite ou remboursée. | Directive 2019/770 |
+| Mentions légales, conditions générales de vente, médiateur de la consommation `[hypothèse, obligations courantes]` | À rédiger avant la première vente | LCEN, C. conso. |
+| RGPD | Politique de confidentialité, minimisation (aucune image stockée), contrat de traitement avec le fournisseur, et pas d'usage des données pour entraîner un modèle | §7 |
+| Mineurs | `[hypothèse]` La vente est réservée aux majeurs, ou passe par un parent. Ça simplifie aussi H15. | Recherches 3 et 4 |
+
+### 9. Le paysage bouge
+
+- **Union européenne** : l'avocat général de la CJUE a rendu le 3 novembre 2026 ses conclusions dans *Like Company*. C'est la première affaire sur l'IA générative devant la Cour. Elle porte sur la question de savoir si un chatbot qui récupère et réutilise une publication de presse fait une « reproduction ». [source](https://curia.europa.eu/site/jcms/p1_1000088866/en/opinion-case-c-250/s.gif) L'arrêt est attendu.
+- **France** : une proposition de loi instaurant une **présomption d'exploitation** des contenus culturels par les fournisseurs d'IA est en discussion. [source](https://www.assemblee-nationale.fr/dyn/17/amendements/2864/AN/37)
+- **Japon** : l'article 30-4 autorise l'analyse de données pour un but de « non-jouissance », mais il **ne s'applique plus quand un but de jouissance coexiste** avec ce but. [source](https://www.ibanet.org/Japans-AI-training-exception) Aider quelqu'un à refaire un dessin qu'il aime ressemble fort à une jouissance. `[hypothèse]` Ce n'est pas un appui.
+
+### 10. Synthèse : ce qu'on peut déjà répondre `[hypothèses à valider]`
+
+| Élément | Niveau de risque | Pourquoi |
+|---|---|---|
+| L'utilisateur dessine chez lui une case achetée | **Faible** | Copie privée, source licite |
+| Les étapes composées sur le téléphone, à partir de sa copie | **Faible** | Même logique, l'outil est chez lui |
+| Ce que produit l'analyse (géométrie, zones, consignes) | **Faible** | De l'information, pas l'expression de l'auteur |
+| **La case envoyée au serveur pour l'analyse** | **Moyen, incertain** | Reproduction provisoire fragile (service payant), fouille fermée par l'opt-out, VCAST |
+| Réutiliser les analyses (cache) | **Faible à moyen** | Des données sans expression, mais rattachées à des œuvres |
+| Vendre un service bâti sur des séries célèbres | **Moyen** | Parasitisme, climat hostile des éditeurs japonais |
+| Noms et images de séries dans la communication | **Élevé** | Marques, parasitisme, contrefaçon |
+| Catalogue de cases, galerie, images générées, entraînement sur les cases | **Élevé** | Recherche 3, §9 |
+
+**Ce que la conception peut déjà faire pour réduire le risque** :
+- Pas de stockage, suppression automatique, **conservation zéro** chez le fournisseur.
+- Aucun accès humain aux cases.
+- Les étapes composées sur le téléphone.
+- Aucune case dans l'appli ni dans la communication.
+- Des conditions générales qui exigent une source licite et un usage privé, et qui réservent le service aux adultes.
+- Un contact pour les ayants droit, avec retrait sur demande.
+- Pas d'entraînement de modèle.
+- Le marquage des sorties de l'IA.
+- La conformité au droit de la consommation.
+
+**Les architectures qui réduisent le risque à la source** :
+
+| Architecture | Effet sur le risque | Coût |
+|---|---|---|
+| **IA sur le téléphone** (architecture E) | Aucune copie par le service | Pas encore faisable en qualité (recherche 5) |
+| **L'utilisateur utilise son propre compte d'IA** (clé d'API personnelle) | Le service ne copie rien ; l'utilisateur envoie sa case à son fournisseur | Expérience moins simple pour le grand public, et c'est l'utilisateur qui paie |
+| **Contenus sous licence** (partenariat avec un éditeur ou un outil) | Règle le droit et le refus des modèles | Négociation |
+| **Images qui ne posent pas la question** (dessins de l'utilisateur, œuvres libres) | Règle presque tout | Ce n'est plus le produit voulu |
+
+### 11. Questions précises à poser à l'avocat
+
+1. La copie de la case sur le serveur, supprimée automatiquement et non conservée chez le fournisseur, relève-t-elle de la reproduction provisoire (L122-5, 6°) **alors que le service est payant** ? Comment tester la « signification économique indépendante » ?
+2. L'analyse peut-elle relever de la fouille (L122-5-3) ? Quel est l'effet d'une opposition imprimée dans les mangas français ?
+3. La géométrie, les zones et les consignes produites sont-elles une reproduction ou une adaptation des œuvres ?
+4. Le service peut-il être poursuivi pour avoir facilité les copies privées de ses utilisateurs (contrefaçon, responsabilité civile) ?
+5. Peut-on conserver et réutiliser des analyses liées à des empreintes d'images (H23) ?
+6. Y a-t-il un risque de parasitisme ? Quelles limites dans la communication et le nommage ?
+7. L'architecture « clé d'API de l'utilisateur » déplace-t-elle réellement la responsabilité ?
+8. Conditions générales de vente, conditions d'utilisation, procédure de retrait : quelles clauses ?
+9. AI Act, art. 50(2) : nos consignes sont-elles concernées, et sous quelle forme les marquer ?
+10. Faut-il prévenir ou consulter les éditeurs avant de lancer le service ?
+
+## Mise à jour du registre (recherche 9)
+
+| # | Avant | Après |
+|---|---|---|
+| H14 (droit de l'architecture D) | Ouverte, plus exigeante | **Précisée** : la copie sur le serveur est le maillon faible. La reproduction provisoire est fragile parce que le service est payant ; la fouille est fermée par les oppositions ; VCAST. La sortie de l'analyse et les copies de l'utilisateur sont à faible risque. |
+| H23 (cache des analyses) | Ouverte | **Faible à moyen** `[hypothèse]` : des données sans expression, à valider avant de construire |
+| **H24 (nouvelle)** : vendre un service bâti sur la notoriété de séries célèbres n'expose pas au parasitisme si la communication reste neutre | — | **Ouverte, question pour l'avocat** |
+| **H25 (nouvelle)** : la conformité (AI Act art. 50(2), droit de la consommation, RGPD) tient dans l'appétit | — | **Plausible** : des obligations connues et outillées |
+
+---
+
+## Recherche 10 — Refaçonner avec 5 à 8 h par semaine et moins de 100 € (2026-11-30)
+
+- **Demande** `[dit 2026-11-30]` : refaçonner après le verdict du critique sur la v3, avec des recherches complètes et des réflexions approfondies, en gardant l'envie du pitch v3 (un service web payant pour adultes).
+- **Ce que Grégory a précisé** `[dit 2026-11-30]` :
+  - budget « moins de 100 € clairement, voire encore moins », en utilisant si possible son abonnement Claude à 20 € par mois ;
+  - premier appétit de **6 semaines** ;
+  - **pas encore de statut** pour encaisser ;
+  - son audience @LeDevNovice peut servir, mais « ne clairement pas le prendre pour argent comptant comme un vrai catalyseur ».
+
+### 1. Ce que l'abonnement Claude permet, et ce qu'il interdit
+
+| Question | Réponse | Source |
+|---|---|---|
+| Le forfait Pro inclut-il Claude Code et Opus ? | Oui. Pro coûte 20 $ par mois en mensuel et comprend Claude Code et Opus. | [source](https://claude.com/pricing) |
+| Quelles limites ? | Une limite par fenêtre de 5 heures et une limite par semaine, partagées entre Claude et Claude Code. | [source](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-or-max-plan) |
+| Peut-on lancer l'analyse par script (`claude -p`, SDK d'agent) avec l'abonnement ? | Oui pour soi : ces usages puisent dans les limites de l'abonnement. Le crédit mensuel dédié au SDK, prévu un temps, est suspendu. | [source](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-plan) |
+| Peut-on servir des clients avec l'abonnement ? | **Non.** Hors clé d'API, l'accès automatisé (bot, script) n'est permis que si Anthropic l'autorise explicitement, et les CGU interdisent de revendre les services. Un développeur qui construit un produit doit utiliser une clé d'API. | [source](https://www.anthropic.com/legal/consumer-terms?swcfpc=1), [source](https://www.anthropic.com/legal/consumer-terms?like=1), [source](https://code.claude.com/docs/en/legal-and-compliance) |
+| Peut-on faire tourner Claude Code dans un service, aux frais du développeur ? | **Non**, sauf accord : faire tourner Claude Code dans un produit (par exemple dans des bacs à sable hébergés) interdit de payer, revendre ou intermédier l'usage de Claude pour le compte des utilisateurs finaux. Chacun doit s'authentifier avec ses propres identifiants (clé d'API ou abonnement Claude). | [source](https://code.claude.com/docs/en/legal-and-compliance) |
+| Un utilisateur peut-il utiliser **son propre** abonnement Claude dans Claude Code ? | Oui, explicitement, y compris quand une plateforme héberge Claude Code. | [source](https://code.claude.com/docs/en/legal-and-compliance) |
+| Un utilisateur peut-il charger un *skill* dans l'appli Claude ? | Oui. Les skills personnalisés (dossier zip) se chargent sur les forfaits payants, avec l'exécution de code activée. Sur claude.ai, l'environnement peut installer des paquets PyPI et npm. | [source](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview), [source](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) |
+
+**Conséquences** `[hypothèse]` :
+1. **Le premier appétit peut se faire à coût nul** : Grégory lance lui-même les analyses dans son Claude Code, sur ses propres cases, pour son étude. C'est un usage individuel ordinaire. La limite à surveiller, ce sont les fenêtres de 5 heures et la semaine : une analyse comme Itachi (environ 317 000 tokens) risque d'en consommer une grande partie.
+2. **Le coût réel se mesure sans payer** : les journaux de session de Claude Code contiennent le décompte des tokens. Il suffit de les multiplier par le prix d'API d'Opus 5.5 (recherche 8).
+3. **Le service payant de la v3 ne peut pas reposer sur Claude Code exécuté pour les clients** (piège 1 de la v3). Il lui faut une boucle d'agent écrite directement sur l'API (outils à soi : recadrer, quadriller, superposer, mesurer, vérifier), ou un accord d'Anthropic. C'est du travail en plus pour l'appétit suivant.
+4. **Une autre forme de produit apparaît : le « kit »**, le même travail livré comme un skill que l'utilisateur fait tourner **dans son propre Claude**.
+   - **Juridiquement**, c'est l'utilisateur qui copie sa case avec son outil, pour son usage privé : le maillon faible de la recherche 9 (la copie sur le serveur) disparaît.
+   - **Économiquement**, l'IA ne coûte rien à Grégory ; il vend un logiciel, pas un traitement d'œuvres.
+   - **Limites** : il faut un abonnement Claude payant, le cœur du public manga n'en a pas, et chaque analyse consomme les limites de l'utilisateur.
+   - **Ce qui n'est pas vérifié** : que le skill marche dans l'appli Claude (paquets, nombre d'appels d'outils, refus du modèle).
+
+### 2. Vendre : le statut et l'emploi salarié
+
+- **Le contrat de travail** :
+  - Un employeur ne peut pas opposer une clause d'exclusivité pendant un an au salarié qui crée ou reprend une entreprise. [source](https://www.entreprises.cci-paris-idf.fr/fiches-pratiques/le-salarie-peut-il-etre-empeche-dentreprendre)
+  - L'obligation de loyauté envers l'employeur demeure. [source](https://bpifrance-creation.fr/clause-dexclusivite)
+  - Sans clause d'exclusivité, un salarié peut créer une entreprise qui ne concurrence pas son employeur, sans autorisation ni même information. [source](https://www.editions-tissot.fr/actualite/droit-du-travail/mon-salarie-souhaite-creer-une-auto-entreprise-en-parallele-de-son-activite-en-a-t-il-le-droit)
+  - → `[hypothèse]` H29 est **plausible** : un service de dessin ne concurrence pas une plateforme d'intégration. Il reste à relire son contrat, et à ne rien faire sur le temps ni avec le matériel d'Apizr.
+- **Les cotisations en micro-entreprise (2026)** :
+  - 21,2 % du chiffre d'affaires pour les prestations de services commerciales (BIC), 25,6 % pour les autres prestations de services (BNC). [source](https://www.legisocial.fr/reperes-sociaux/cotisations-sociales-auto-entrepreneurs-2026.html)
+  - Un service numérique vendu en ligne peut relever de l'une ou de l'autre `[hypothèse, à faire préciser à l'Urssaf]`. Le calcul prend le cas le plus coûteux, 25,6 %.
+- **La TVA** : sous la franchise en base, une micro-entreprise ne facture pas de TVA tant que son chiffre d'affaires de services reste sous 37 500 € (seuil majoré de 41 250 €). [source](https://www.impots.gouv.fr/portail/professionnel/questions/en-tant-que-micro-entrepreneur-puis-je-etre-redevable-de-la-tva) Le calcul de la v3 retirait 20 % de TVA : à ce niveau de chiffre d'affaires, il n'y en a pas `[hypothèse : cas des ventes à des particuliers d'autres pays de l'UE à vérifier]`.
+- **Le médiateur de la consommation** :
+  - Il est obligatoire dès qu'on vend à des particuliers, même en micro-entreprise. [source](https://copeps.fr/actualites/mediateur-consommation-auto-entrepreneur/)
+  - L'adhésion commence autour de 25 € HT pour 3 ans. [source](https://copeps.fr/actualites/mediateur-obligatoire-auto-entrepreneur/) L'absence d'adhésion expose à une amende de 3 000 € pour un entrepreneur individuel. [source](https://entreprendre.service-public.gouv.fr/vosdroits/F33338?profil=tout)
+- **Les remboursements** : Stripe ne rend pas ses frais de traitement quand un paiement est remboursé. [source](https://docs.stripe.com/refunds)
+
+### 3. Les seuils économiques corrigés (constats 11 et 12 du critique)
+
+Prix 9,99 €, en franchise de TVA, Stripe à 1,5 % + 0,25 € (0,40 €), cotisations de 25,6 %, 1 $ ≈ 0,93 €. Une analyse ratée ou refusée est remboursée, mais son coût d'IA et les frais Stripe sont perdus.
+
+| Taux d'échec (r) | Net par vente réussie | **Coût d'analyse maximal à l'équilibre** |
+|---|---|---|
+| 0 % | 7,03 € | 7,56 $ |
+| **10 %** | 7,03 € | **6,76 $** |
+| 20 % | 7,03 € | 5,96 $ |
+
+- Avec 21,2 % de cotisations (BIC), on gagne environ 0,40 $ par vente (7,19 $ à 10 % d'échec).
+- **Seuil retenu pour la suite : 6,7 $ par analyse** (25,6 % de cotisations, 10 % d'échec), et une **cible de rentabilité de 4,5 $** (environ +2 € par vente).
+- Le coût mesuré sur Itachi (environ 9 $) est **au-dessus** de ce seuil.
+- Frais fixes à prévoir pour un service ouvert : le médiateur (environ 10 à 80 € par an), un nom de domaine (environ 10 € par an) `[hypothèse]`, et l'avocat.
+
+### 4. Mesurer la demande sans encaisser : la « fausse porte »
+
+- **Le principe** : une page présente l'offre avec son prix et un bouton « Commander ». Le visiteur qui clique apprend que ce n'est pas encore ouvert et peut laisser son e-mail. On mesure le comportement, pas l'opinion. [source](https://amplitude.com/explore/experiment/fake-door-testing)
+- **L'éthique** : c'est acceptable si on le dit honnêtement et tout de suite, et si on offre une vraie suite (une liste d'attente) plutôt qu'une impasse. [source](https://www.questionpro.com/blog/fake-door-test/) Un visiteur qui se sent trompé peut perdre confiance. [source](https://amplitude.com/explore/experiment/fake-door-testing)
+- **La force du signal dépend de ce que ça coûte au visiteur** :
+  - Une liste d'attente est un signal faible : s'inscrire ne coûte presque rien, donc ça mesure surtout la curiosité. [source](https://echai.ventures/startingup/validate-idea/is-a-waitlist-with-a-lot-of-signups-actual-proof-of-demand)
+  - Un barème courant distingue trois niveaux de signal : « prévenez-moi » (faible), « e-mail avec des précisions » (moyen), « carte ou prépaiement » (fort). Sous 2 % de conversion, ce n'est que du bruit. Au niveau « e-mail avec précisions », 5 à 15 % est un vrai signal. [source](https://hub.causo.ai/guides/fake-door-smoke-testing-validate-demand-2026)
+  - Il vaut mieux 5 % sur 200 visiteurs ciblés que 0,4 % sur 20 000. [source](https://preuve.ai/blog/fake-door-test.md)
+- **Ce qu'on peut faire ici** `[hypothèse]` : le niveau « e-mail avec précisions ».
+  - Le visiteur clique sur « Commander, 9,99 € », puis apprend honnêtement que ce n'est pas ouvert.
+  - Il peut laisser son e-mail, la case qu'il voudrait (série, scène), le prix qu'il accepte, s'il a un abonnement à une IA, et s'il accepte un échange de 20 minutes.
+  - Le niveau fort (carte bancaire) demande un statut : ce sera pour l'appétit suivant.
+- **Mesure sans cookie** : GoatCounter est gratuit pour un usage raisonnable et ne suit pas les données personnelles. [source](https://goatcounter.com/) Il ne demande pas de bandeau de consentement RGPD. [source](https://github.com/anarcat/goatcounter)
+
+### 5. Trouver des visiteurs ciblés
+
+- **Reddit** : la plateforme n'interdit pas l'autopromotion en soi. Chaque sous-forum fixe ses règles, et la règle officielle est de 90 % de participation pour au plus 10 % d'autopromotion, en annonçant son lien avec le produit. [source](https://redship.io/blog/reddit-self-promotion-rules.md)
+  - Certains sous-forums d'art sont stricts : r/Art bannit en plus les contenus générés par IA. [source](https://r.datuan.dev/r/Art/wiki/rules/)
+  - r/arthelp accepte les demandes de critique et de conseil. [source](https://redlib.ssps.io/r/arthelp/hot)
+- `[hypothèse]` La voie honnête est un message de **retour d'expérience**, sans lien commercial en tête : « j'ai construit un outil qui décompose une case en étapes de construction, voici un exemple, est-ce que ça vous servirait ? ». Il ne contient aucune case protégée, le lien est annoncé, et on le poste dans 3 ou 4 communautés dont on lit les règles avant (sous-forums d'apprentissage du dessin, serveurs Discord francophones de dessin manga). L'audience de Grégory est comptée à part `[dit 2026-11-30]`.
+
+### 6. Un exemple montrable sans manga protégé
+
+- **Pepper&Carrot**, la bande dessinée en ligne de David Revoy, est sous licence CC BY 4.0. [source](https://opengameart.org/node/80500) Ses sources (fichiers Krita en calques) sont publiées. [source](https://www.peppercarrot.com/en/about/) Des planches de traits des personnages existent. [source](https://opengameart.org/node/74802)
+- `[hypothèse]` Une case de Pepper&Carrot, réduite à ses **traits** en noir et blanc, peut servir d'exemple public de pas-à-pas, avec attribution, sans laisser entendre que l'auteur soutient le projet. C'est un style influencé par le manga, pas un manga : l'exemple montre la méthode, pas la promesse exacte (critique, constat 19).
+
+### 7. La composition dans le navigateur (H26)
+
+- La roue opencv-python pour Pyodide pèse environ 11 Mo. [source](https://anaconda.org/channels/pyodide/packages/opencv-python/files)
+- Un premier chargement de Pyodide demandait 6,4 Mo et 4 à 5 s d'initialisation (chiffre ancien), et le code Python y tourne 3 à 5 fois plus lentement qu'en natif. [source](https://pyodide-ryanking13.readthedocs.io/en/stable/project/roadmap.html) [source](https://pyodide-ryanking13.readthedocs.io/en/latest/project/roadmap.html)
+- → `[hypothèse]` C'est jouable sur PC. C'est incertain sur un téléphone de milieu de gamme en données mobiles. Un essai de 2 h tranche la question.
+
+### Ce qu'on en retire
+
+1. **Le premier appétit devient une preuve à coût nul** :
+   - la qualité et le coût, mesurés avec l'abonnement de Grégory, sur des cases qu'il possède ;
+   - la demande, mesurée par une fausse porte de niveau « e-mail avec précisions » ;
+   - le dessin de Goku v2, qui devient un vrai portail.
+2. **Le service payant de la v3 reste la cible**, mais l'appétit suivant devra écrire sa propre boucle d'agent sur l'API (on ne fait pas tourner Claude Code pour les clients), viser **6,7 $** par analyse pour l'équilibre et 4,5 $ pour la rentabilité, et passer par la micro-entreprise, le médiateur et l'avocat.
+3. **Une variante à mesurer pendant la preuve** : le « kit » dans le propre Claude de l'utilisateur. C'est le plus sûr juridiquement et économiquement, mais pour un public plus étroit.
+
+## Mise à jour du registre (recherche 10)
+
+| # | Avant | Après |
+|---|---|---|
+| H19 (coût) | Seuils de la v3 : équilibre à 8,5 $ | **Seuils corrigés** : équilibre à 6,7 $ (cotisations de 25,6 %, franchise de TVA, 10 % d'échec remboursés), rentabilité à 4,5 $ |
+| H27 (boucle hors de Claude Code) | Ouverte | **Précisée** : pour la preuve, Claude Code sur l'abonnement de Grégory, autorisé pour son usage. Pour un service, il faut une boucle écrite sur l'API : on ne fait pas tourner Claude Code pour le compte des clients. |
+| H29 (statut, contrat) | Ouverte | **Plausible** : une clause d'exclusivité ne peut pas être opposée pendant un an à un salarié qui crée une entreprise ; reste la loyauté. Contrat à relire ; micro-entreprise à créer seulement au début de l'appétit 2. |
+| **H30 (nouvelle)** : le « kit » (skill) tourne dans l'appli Claude d'un utilisateur Pro et produit le pas-à-pas d'une case, sans refus, dans les limites d'usage | — | **Ouverte** : essai de 2 h dans l'appétit 1 |
+| **H31 (nouvelle)** : une fausse porte de niveau « e-mail avec précisions » atteint au moins 5 % de conversion sur au moins 200 visiteurs ciblés | — | **Ouverte** : c'est le portail de demande de l'appétit 1 |
