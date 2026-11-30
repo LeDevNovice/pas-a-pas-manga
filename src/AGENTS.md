@@ -1,23 +1,21 @@
 # AGENTS.md — src
 
-TypeScript, strict (`tsconfig.base.json`), ES modules. Spec: `docs/specs/technical.md` §2–§5.
+Python 3.14, mypy strict, Ruff (ADR-0003, ADR-0004). Spec : `docs/specs/technical.md` §2–§5.
 
-## Layout (adapt it in an ADR before the first module)
+## Disposition
 
-`src/modules/<context>/{domain,application,infrastructure,interface}/` + `index.ts`, the only
-import point for other modules. `src/shared-kernel/` holds branded ids and value types used across
-contexts. Boundaries are enforced by `.dependency-cruiser.cjs`.
-
-| Layer | May import | Must not |
-| --- | --- | --- |
-| `domain/` | itself, `src/shared-kernel` | IO, clock, randomness, frameworks. Pass `now` as a parameter |
-| `application/` | `domain/`, ports it declares | Concrete adapters, transport types |
-| `infrastructure/` | anything, to implement ports | Business rules |
-| `interface/` | application use cases | Logic beyond decode → use case → encode |
+Un paquet, `pas_a_pas` : `analyse` (lire et valider une analyse ; cadre et échelle px → cm),
+`moteur`, `cout`, `stabilite`. Dépendances : `moteur → analyse ← stabilite` ; `cout` indépendant. La
+règle d'échelle n'existe que dans `analyse`.
 
 ## Conventions
 
-- Errors are values with a tag, part of the function's type; exceptions only for defects.
-- No `any`; `unknown` is narrowed at the boundary where data enters.
-- Tests next to the code (`*.test.ts`), titles start with the requirement id they prove.
-- Before using a library API, read its installed types under `node_modules/<pkg>`.
+- Cœur pur : les fonctions qui calculent ne lisent ni fichier ni horloge ; les points d'entrée en ligne
+  de commande lisent les fichiers, appellent le cœur et écrivent le résultat.
+- Erreurs des scripts : message en français sur la sortie d'erreur, code de sortie non nul, aucun
+  chiffre partiel sur la sortie standard.
+- Noms du code : ceux de `CONTEXT.md`, en `snake_case` français sans accent.
+- Tests dans `tests/`, fichiers `test_*.py` ; la première ligne de la docstring de chaque test commence
+  par l'identifiant d'exigence qu'il prouve. Aucune case protégée dans les tests.
+- Le moteur et les outils hérités du test Itachi sont exemptés du mode strict de mypy par un réglage par
+  module, jusqu'à leur typage.

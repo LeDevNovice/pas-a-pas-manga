@@ -5,7 +5,7 @@ screen, keep the wording of the design specification. A new term enters this fil
 the code, in the same commit.
 
 Les noms dans le code reprennent les clés françaises du format d'analyse
-(`docs/cadrage/test-aveugle-itachi/SCHEMA.md`), en `snake_case` sans accent (proposed).
+(`docs/cadrage/test-aveugle-itachi/SCHEMA.md`), en `snake_case` sans accent (source : conversation 2026-11-30).
 
 ## Glossary
 
@@ -35,7 +35,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Pas-à-pas | `pas_a_pas` | La page de toutes les étapes. |
 | Pixel d'encre non dessiné | `encre_non_dessinee` | Pixel d'encre du personnage qu'aucune étape ne dessine. Synonyme écarté : « encre non couverte ». |
 | Grille | — | La grille de notation de Grégory (A1), qui juge les étapes d'une analyse. |
-| Note | — | Le résultat de la grille pour une analyse. « L'exemple noté » est l'exemple accompagné de sa note. |
+| Note | — | Le résultat de la grille pour une analyse. « L'exemple noté » est un extrait du pas-à-pas de l'exemple, accompagné de sa note. |
 
 ### Le coût
 
@@ -66,13 +66,13 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | --- | --- | --- |
 | Fausse porte | `site/` | La page statique qui présente l'offre sans la vendre (lot C1). |
 | Visiteur | — | Une personne qui ouvre la fausse porte. |
-| Visite | — | Une arrivée sur la fausse porte, comptée par GoatCounter (unité exacte : `questions.md` Q13). |
+| Visite | — | Une arrivée sur la fausse porte, comptée par GoatCounter en visiteurs uniques, pas en pages vues (source : conversation 2026-11-30). |
 | Promesse | `promesse` | Le texte qui dit ce que fait le service. |
 | Exemple | `exemple` | La case Pepper&Carrot sous CC BY 4.0, notée avec la grille avant publication. |
 | Aveu | `aveu` | « Ce n'est pas encore ouvert, et rien ne vous sera demandé. » |
 | Formulaire | `formulaire` | Les champs de l'inscription, la mention RGPD et le consentement. |
 | Case voulue | `case_voulue` | Champ libre : la case que le visiteur voudrait dessiner (série, scène). |
-| Prix accepté | `prix_accepte` | Champ : le prix que le visiteur accepterait. |
+| Prix accepté | `prix_accepte` | Champ : le prix que le visiteur accepterait, nombre libre en euros. |
 | Abonnement payant à une IA | `abonnement_ia` | Champ : `claude`, `chatgpt` ou `aucun`. |
 | Provenance | `provenance` | Champ libre « D'où venez-vous ? », recoupement du canal. |
 | Échange | `echange_20_min` | Case à cocher facultative : accepter un échange de 20 minutes avec Grégory. |

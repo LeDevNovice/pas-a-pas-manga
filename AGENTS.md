@@ -84,7 +84,7 @@ the line needs a secret, an account, a deploy, a human decision or a human check
 - `node scripts/harness/verify.mjs` — the definition-of-done gate (before every commit)
 - `node scripts/harness/review-prompt.mjs` — the fresh-context review prompt for the staged change
 - `node scripts/harness/lanes.mjs ready` — lines that can run in parallel (skill `run-lanes`)
-- `pnpm check` — types, lint, format, boundaries, unit tests
+- `uv run --frozen pytest` — unit tests ; the full project check is `commands.check` in `harness.config.json` (Ruff, mypy, pytest)
 
 Area rules live in the nearest `AGENTS.md`; the human guide to this harness is `docs/harness/README.md`.
 

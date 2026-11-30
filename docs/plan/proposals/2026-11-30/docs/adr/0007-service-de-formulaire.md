@@ -1,6 +1,6 @@
 # ADR-0007 — Service de formulaire de la fausse porte
 
-- **Status**: Proposed — la décision appartient à Grégory, en A2 (semaine 1)
+- **Status**: Accepted (source : conversation 2026-11-30) — offre et hébergement à revérifier en A2 (semaine 1)
 - **Date**: 2026-11-30
 - **Sources**: `docs/cadrage/03-pitch.md` §2 A2 et §3 « La fausse porte » ; REQ-29, REQ-34, REQ-35 ;
   liens ci-dessous, relevés le 2026-11-30 et à revérifier en A2.
@@ -28,12 +28,18 @@ https://www.jotform.com/blog/formspree-alternative/ ; https://merginit.com/blog/
 
 ## Decision
 
-En attente de A2. Proposition par défaut : un service hébergé dans l'UE qui offre un point d'envoi,
-Forminit en tête si son offre gratuite couvre quelques dizaines de réponses (proposed).
+**Forminit**, hébergé chez AWS en Irlande (UE), avec un point d'envoi appelable depuis la page. Son
+offre gratuite, relevée le 2026-11-30, donne 100 réponses par mois sur 1 formulaire, sans carte
+bancaire (source : https://forminit.com/pricing/), ce qui couvre quelques dizaines de réponses. A2
+revérifie l'offre et le lieu d'hébergement avant d'écrire la mention RGPD (source : conversation
+2026-11-30).
 
 ## Options rejected
 
-À remplir en A2, une ligne par service écarté.
+- **Tally** : pas de point d'envoi HTML ; le formulaire hébergé ne sait ni joindre le canal (REQ-27) ni
+  afficher l'échec sur la page (REQ-35).
+- **Formspree** et **Web3Forms** : réponses hébergées aux États-Unis ; la mention RGPD devrait annoncer
+  un transfert hors de l'UE.
 
 ## Consequences
 
@@ -42,4 +48,4 @@ de la page ; le format exact de l'envoi suit la documentation du service.
 
 ## Revisit if
 
-Le service change son offre gratuite ou son hébergement pendant la mesure.
+A2 trouve une offre gratuite ou un hébergement différents de ce relevé, ou le service les change pendant la mesure.

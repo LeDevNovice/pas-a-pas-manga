@@ -2,19 +2,32 @@
   "plan": "docs/plan/plan.json",
   "progressDir": "docs/plan/progress",
   "planIdPattern": "M\\d+\\.\\d+",
-  "commitTypes": ["feat", "fix", "refactor", "test", "docs", "chore", "build", "ci", "perf", "revert"],
+  "commitTypes": [
+    "feat",
+    "fix",
+    "refactor",
+    "test",
+    "docs",
+    "chore",
+    "build",
+    "ci",
+    "perf",
+    "revert"
+  ],
   "requirements": {
     "file": "docs/requirements.md",
     "idPattern": "REQ-\\d{2,}"
   },
   "tests": {
-    "dirs": ["src", "tests", "e2e"],
-    "filePattern": "\\.(test|spec)\\.[cm]?[jt]sx?$",
-    "titlePattern": "\\b(?:describe|it|test)(?:\\.each\\([^)]*\\))?\\(\\s*([\"'`])(.*?)\\1",
+    "dirs": [
+      "src",
+      "tests"
+    ],
+    "filePattern": "(^|/)test_[^/]*\\.py$",
+    "titlePattern": "def (test_\\w+)\\([^)]*\\)[^:]*:\\s*\"\"\"([^\\n]*)",
     "skipPatterns": [
-      "\\b(describe|it|test)\\.(only|skip|todo)\\b",
-      "\\b(xit|xdescribe|xtest|fit|fdescribe)\\(",
-      "\\.fails\\("
+      "@pytest\\.mark\\.(skip|xfail)",
+      "pytest\\.skip\\("
     ]
   },
   "ownedPaths": [
@@ -33,22 +46,11 @@
     "docs/specs/**",
     "docs/requirements.md",
     "docs/adr/**",
-    "docs/harness/**",
-    "tsconfig.base.json",
-    "tsconfig.json",
-    "vitest.config.*",
-    ".oxlintrc.json",
-    ".dependency-cruiser.cjs"
+    "docs/harness/**"
   ],
   "thresholds": {
     "files": [
-      "tsconfig*.json",
-      "**/tsconfig*.json",
-      ".oxlintrc.json",
-      "vitest.config.*",
-      ".dependency-cruiser.cjs",
-      "stryker.config.*",
-      "package.json"
+      "pyproject.toml"
     ],
     "keywords": [
       "strict",
@@ -69,8 +71,8 @@
     ]
   },
   "commands": {
-    "check": "pnpm -s exec tsc --noEmit && pnpm -s exec oxlint && pnpm -s exec prettier . --check && pnpm -s exec depcruise src --config .dependency-cruiser.cjs && pnpm -s exec vitest run",
-    "precommit": "pnpm -s exec prettier . --check && pnpm -s exec oxlint"
+    "check": "uv run --frozen ruff format --check . && uv run --frozen ruff check . && uv run --frozen mypy && uv run --frozen pytest",
+    "precommit": "uv run --frozen ruff format --check . && uv run --frozen ruff check ."
   },
   "forbiddenCommands": [],
   "lanes": {

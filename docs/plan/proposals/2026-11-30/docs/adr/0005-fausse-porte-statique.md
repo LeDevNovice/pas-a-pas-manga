@@ -1,6 +1,6 @@
 # ADR-0005 — Fausse porte : page statique sans étape de construction, sur GitHub Pages
 
-- **Status**: Proposed
+- **Status**: Accepted (source : conversation 2026-11-30)
 - **Date**: 2026-11-30
 - **Sources**: `docs/cadrage/03-pitch.md` §3 « La fausse porte » et §5 ; `docs/specs/product.md` §3.3 ;
   REQ-20 à REQ-35.
@@ -10,12 +10,12 @@
 Le pitch impose une page statique, hébergée gratuitement sur GitHub Pages, sans serveur ni paiement,
 faite en 3 h (C1). Elle doit révéler l'aveu au clic, lire le canal du lien de suivi, valider le
 formulaire et afficher la réussite ou l'échec de l'envoi au service de formulaire. Attributs classés
-(proposed) : exactitude, coût de réalisation, maintenabilité, réversibilité.
+(source : conversation 2026-11-30) : exactitude, coût de réalisation, maintenabilité, réversibilité.
 
 ## Decision
 
 Un dossier `site/` : `index.html`, une feuille de style, un script JavaScript sans dépendance de
-quelques dizaines de lignes, l'image de l'exemple et son crédit. Le HTML porte la validation native
+quelques dizaines de lignes, les étapes extraites de l'exemple et son crédit. Le HTML porte la validation native
 (`required`, `type="email"`) ; le script lit `ref` dans l'URL, remplit le champ caché du canal, envoie
 l'inscription avec `fetch` et affiche la confirmation ou l'échec. Publication par GitHub Pages depuis
 `site/`, par un workflow ajouté et déclenché par Grégory.

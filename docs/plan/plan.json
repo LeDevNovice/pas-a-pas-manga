@@ -26,8 +26,9 @@
           "message": "docs: specify the first slice and adopt its plan",
           "content": "Human: write docs/specs/product.md and technical.md (ranked quality attributes), docs/requirements.md, ADRs for the stack, then the plan of milestone M1. The agent may draft requirements and plan as a proposal (skill plan-from-spec).",
           "verification": "Specs, requirements and milestone M1 committed by the human; `node scripts/harness/verify.mjs` is green",
-          "status": "todo",
-          "humanGate": "A"
+          "status": "done",
+          "humanGate": "A",
+          "notes": "Specs adoptées depuis docs/plan/proposals/2026-11-30 (questions tranchées le 2026-11-30) ; profil TypeScript remplacé par Python (ADR-0003)."
         }
       ]
     }

@@ -1,6 +1,6 @@
 # ADR-0004 — Outillage Python : Python 3.14, uv, Ruff, mypy strict, pytest
 
-- **Status**: Proposed
+- **Status**: Accepted (source : conversation 2026-11-30)
 - **Date**: 2026-11-30
 - **Sources**: ADR-0003 ; `docs/specs/technical.md` §1 et §5 ; versions relevées le 2026-11-30 (liens ci-dessous).
 
@@ -8,7 +8,7 @@
 
 ADR-0003 choisit Python. Il faut un environnement reproductible (le moteur figé doit se relancer à
 l'identique en semaine 5), un format et un lint, un contrôle de types qui serve de porte au harnais, un
-lanceur de tests, et un outil de bout en bout pour la fausse porte. Attributs classés (proposed) :
+lanceur de tests, et un outil de bout en bout pour la fausse porte. Attributs classés (source : conversation 2026-11-30) :
 exactitude, coût de réalisation, maintenabilité, réversibilité.
 
 Versions observées le 2026-11-30 :
@@ -33,7 +33,8 @@ Versions observées le 2026-11-30 :
 - **uv** pour l'environnement, les dépendances et le verrou `uv.lock` ; `pyproject.toml` décrit le paquet
   `pas_a_pas` et ses points d'entrée.
 - **Ruff** pour le lint et le format.
-- **mypy en mode strict** comme contrôle de types bloquant.
+- **mypy en mode strict** comme contrôle de types bloquant ; le moteur et les outils hérités du test
+  Itachi en sont exemptés par un réglage par module jusqu'à leur typage (source : conversation 2026-11-30).
 - **pytest** pour tous les tests ; **pytest-playwright** pour la fausse porte.
 - Dépendances d'exécution : NumPy, SciPy, Pillow, opencv-python-headless (la variante sans interface
   graphique), aux versions résolues par uv au moment de l'adoption, puis gelées par `uv.lock`.

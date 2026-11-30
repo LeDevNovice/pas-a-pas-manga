@@ -1,6 +1,6 @@
 # ADR-0003 — Python pour le moteur et les scripts, retrait du profil TypeScript
 
-- **Status**: Proposed
+- **Status**: Accepted (source : conversation 2026-11-30)
 - **Date**: 2026-11-30
 - **Sources**: `docs/specs/technical.md` §1–§2 ; `docs/cadrage/test-aveugle-itachi/outils/` ;
   `docs/cadrage/02-recherche.md` R10 §1 et §7 ; ADR-0004 du modèle craft-harness
@@ -20,7 +20,7 @@
 - Le dépôt a été généré avec le profil TypeScript de craft-harness, mais `src/` ne contient qu'un test
   de fumée. Le cœur du harnais est indépendant du langage, et le modèle préconfigure la détection des
   tests Python pour le profil `none`.
-- Attributs classés (proposed) : exactitude, puis coût de réalisation, maintenabilité, réversibilité.
+- Attributs classés (source : conversation 2026-11-30) : exactitude, puis coût de réalisation, maintenabilité, réversibilité.
 
 ## Decision
 
@@ -28,7 +28,7 @@ Le moteur, le script de coût et le script de stabilité sont écrits en Python,
 fausse porte reste du HTML, du CSS et un peu de JavaScript sans outillage (ADR-0005). Le profil
 TypeScript est retiré du dépôt pour l'appétit 1 ; Node reste installé pour le harnais.
 
-Changements que Grégory fait dans ses fichiers (proposed) :
+Changements que Grégory fait dans ses fichiers (source : conversation 2026-11-30) :
 
 - `harness.config.json` :
   - `tests.dirs` : `["src", "tests"]` ;

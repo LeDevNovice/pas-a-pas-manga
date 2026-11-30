@@ -1,7 +1,8 @@
 # Spécification produit — appétit 1 (preuve), lots A4, B1, C1, B5
 
 > Brouillon proposé le 2026-11-30 à partir de `docs/cadrage/` (pitch v4.2). Comportement seulement :
-> ni pile technique ni noms de fichiers. Marqueurs : `(source : …)` ou `(proposed)`.
+> ni pile technique ni noms de fichiers. Chaque choix porte sa source : `(source : …)`. Tranché avec
+> Grégory le 2026-11-30.
 
 ## 1. Problème et personnes
 
@@ -30,7 +31,7 @@ Les règles numérotées sont dans `../requirements.md` :
 
 - **Coût d'une analyse** : REQ-01 à REQ-09.
 - **Lignes de séparation** : REQ-10 à REQ-18.
-- **Fausse porte** : REQ-20 à REQ-37.
+- **Fausse porte** : REQ-20 à REQ-39.
 - **Stabilité** : REQ-40 à REQ-47.
 
 Règles de conduite qui ne sont pas des comportements logiciels, rappelées pour mémoire :
@@ -38,6 +39,8 @@ Règles de conduite qui ne sont pas des comportements logiciels, rappelées pour
 - Le moteur est **figé** (étiqueté dans le dépôt) à la fin des 5 h de B1, fini ou non, et ce fait est
   noté (source : docs/cadrage/03-pitch.md §2 B1).
 - Un refus du modèle n'est jamais contourné par une reformulation (source : docs/cadrage/03-pitch.md §4 piège 7).
+- A2 ne retient que des communautés de dessin francophones, puisque la fausse porte est en français
+  seulement (source : conversation 2026-11-30).
 
 ## 3. Parcours
 
@@ -75,6 +78,10 @@ Erreurs :
 
 ### 3.3 Découvrir l'offre et s'inscrire (C1)
 
+Le texte exact de la page (promesse, libellés, messages de confirmation et d'échec) ira dans
+`docs/specs/design.md`, dont l'agent proposera un brouillon à relire et adopter avant C1 (source :
+conversation 2026-11-30).
+
 1. Un visiteur suit, depuis une communauté de dessin, le lien de suivi de cette communauté
    (source : docs/cadrage/03-pitch.md §2 C1 et C2). L'audience de Grégory a son propre lien de suivi,
    compté à part (source : docs/cadrage/03-pitch.md §3 P4).
@@ -98,7 +105,7 @@ Erreurs et cas vides :
 ### 3.4 Mesurer la stabilité d'une analyse (B5)
 
 1. En semaine 5, Grégory relance l'analyse de la case 1 avec le même moteur figé
-   (source : docs/cadrage/03-pitch.md §2 B5), dans un nouveau dossier d'analyse (proposed).
+   (source : docs/cadrage/03-pitch.md §2 B5), dans un nouveau dossier d'analyse (source : conversation 2026-11-30).
 2. Il lance le script de stabilité sur le dossier d'analyse d'origine et sur le nouveau.
 3. Le script apparie les repères des deux analyses (REQ-40), mesure chaque paire en cm (REQ-41),
    affiche la part des paires à moins de 0,5 cm (REQ-42), conclut « stable » ou « instable » (REQ-43) et
@@ -150,8 +157,8 @@ relevé par https://www.cloudzero.com/blog/claude-opus-5-pricing/ le 2026-11-30)
 ### Lignes de séparation
 
 Case de test commune (synthétique, aucune case protégée, source : docs/cadrage/03-pitch.md §5 no-go 3) :
-image blanche de 200 × 100 px ; un rectangle noir plein de x = 40 à 159 et y = 30 à 69 (4 800 px) ;
-personnage = toute l'image ; partie `cheveux` = polygone couvrant x < 110 ; partie `vetement` = polygone
+case blanche de 200 × 100 px ; un rectangle noir plein de x = 40 à 159 et y = 30 à 69 (4 800 px) ;
+personnage = toute la case ; partie `cheveux` = polygone couvrant x < 110 ; partie `vetement` = polygone
 couvrant x ≥ 110 ; ligne de séparation `nuque` de (100, 20) à (100, 80), tracée sur la seule colonne
 x = 100 (technical.md §4.1).
 
@@ -178,7 +185,8 @@ x = 100 (technical.md §4.1).
   séparation de (41, 20) à (41, 80), qui laisse à gauche un morceau d'aplat de 40 px (colonne x = 40 ;
   la colonne x = 41 va au morceau de droite, le plus grand), **quand** le moteur construit le
   pas-à-pas, **alors** les 40 px de la colonne x = 40 sont dessinés dans une étape et le moteur affiche
-  « 0 » (le moteur actuel écarte les morceaux d'aplat de moins de 80 px : `questions.md` Q3).
+  « 0 » (le moteur actuel écarte les morceaux d'aplat de moins de 80 px ; B1 corrige cela, source :
+  conversation 2026-11-30).
 - **CA-18** (REQ-18) — **Étant donné** la case de test avec, à la place de `nuque`, une ligne de
   séparation de (100, 20) à (100, 50), qui entame le rectangle sans le traverser, **quand** le moteur
   calcule les aplats, **alors** il en trouve un seul de 4 800 px.
@@ -186,7 +194,8 @@ x = 100 (technical.md §4.1).
 ### Fausse porte
 
 - **CA-20** (REQ-20) — **Étant donné** un visiteur qui ouvre la fausse porte, **quand** la page est
-  chargée, **alors** il voit la promesse, l'image de l'exemple et sa note, « 9,99 € » et un bouton « Commander ».
+  chargée, **alors** il voit la promesse, quelques étapes du pas-à-pas de l'exemple et sa note,
+  « 9,99 € » et un bouton « Commander ».
 - **CA-21** (REQ-21) — **Étant donné** la fausse porte chargée, formulaire masqué, **quand** le
   visiteur clique sur « Commander », **alors** la phrase « Ce n'est pas encore ouvert, et rien ne vous
   sera demandé. » apparaît, et le formulaire apparaît après elle.
@@ -203,27 +212,26 @@ x = 100 (technical.md §4.1).
   service de formulaire.
 - **CA-26** (REQ-26) — **Étant donné** le formulaire rempli sauf « Prix accepté », consentement coché,
   **quand** le visiteur l'envoie, **alors** l'envoi est refusé et le message nomme « Prix accepté ».
-- **CA-27** (REQ-27) — **Étant donné** un visiteur arrivé par `…/?campaign=fausse-porte&ref=reddit-arthelp`,
+- **CA-27** (REQ-27) — **Étant donné** un visiteur arrivé par `…/?campaign=fausse-porte&ref=discord-manga`,
   **quand** il envoie une inscription valide, **alors** l'inscription reçue par le service de
-  formulaire porte le canal `reddit-arthelp`.
+  formulaire porte le canal `discord-manga`.
 - **CA-28** (REQ-28) — **Étant donné** un visiteur arrivé par `…/?campaign=fausse-porte&ref=discord-dessin`,
   **quand** la page est chargée, **alors** une visite part vers la mesure d'audience avec l'adresse de
   la page, paramètre `ref=discord-dessin` compris.
-- **CA-29** (REQ-29) — **Étant donné** le service de formulaire choisi en A2 (nom et lieu
-  d'hébergement notés, par exemple « Service X, Irlande (UE) »), **quand** le visiteur lit la mention
-  RGPD, **alors** il y lit ce nom et ce lieu.
+- **CA-29** (REQ-29) — **Étant donné** le service de formulaire retenu, Forminit, et le lieu
+  d'hébergement confirmé en A2 (Irlande, UE, au relevé du 2026-11-30), **quand** le visiteur lit la
+  mention RGPD, **alors** il y lit ce nom et ce lieu.
 - **CA-30** (REQ-30) — **Étant donné** la mention RGPD, **quand** le visiteur la lit, **alors** elle dit
   que les réponses servent seulement à prévenir de l'ouverture et à proposer un échange.
-- **CA-31** (REQ-31) — **Étant donné** un bilan daté du 15 janvier 2027 (date d'exemple), **quand** le
-  visiteur lit la mention RGPD, **alors** elle annonce la suppression des e-mails au plus tard le 15
-  juillet 2027.
+- **CA-31** (REQ-31) — **Étant donné** la fausse porte publiée, **quand** le visiteur lit la mention
+  RGPD, **alors** elle annonce la suppression des e-mails au plus tard le 30 juin 2027.
 - **CA-32** (REQ-32) — **Étant donné** la fausse porte chargée, **quand** le visiteur regarde
-  l'exemple, **alors** il lit le nom de David Revoy, un lien vers la licence CC BY 4.0 et la précision
-  que l'auteur n'est pas associé au projet.
-- **CA-33** (REQ-33) — **Étant donné** la fausse porte publiée, **quand** on inventorie ses images et
-  son texte, **alors** la seule image de dessin est l'exemple sous CC BY 4.0, et le texte ne contient
-  aucun nom de la liste des séries protégées tenue par Grégory (au moins celles des cases de la règle
-  de choix et des exemples de `docs/cadrage/00-capture.md`).
+  l'exemple, **alors** il lit le nom de David Revoy, un lien vers la licence CC BY 4.0, un lien vers
+  l'œuvre d'origine et la précision que l'auteur n'est pas associé au projet.
+- **CA-33** (REQ-33) — **Étant donné** la fausse porte publiée, **quand** on inventorie ses dessins et
+  son texte visible, **alors** le seul dessin de la page est l'exemple sous CC BY 4.0, et le texte ne
+  contient ni « Pepper&Carrot » ni aucun nom de la liste des séries tenue par Grégory (au moins celles
+  des cases de la règle de choix et des exemples de `docs/cadrage/00-capture.md`).
 - **CA-34** (REQ-34) — **Étant donné** un service de formulaire qui accepte l'envoi, **quand** le
   visiteur envoie une inscription valide, **alors** un message de confirmation remplace le formulaire.
 - **CA-35** (REQ-35) — **Étant donné** un service de formulaire qui répond par une erreur, ou ne répond
@@ -233,6 +241,11 @@ x = 100 (technical.md §4.1).
   une inscription valide, **quand** on inspecte le navigateur, **alors** il ne contient aucun cookie.
 - **CA-37** (REQ-37) — **Étant donné** un visiteur arrivé sur la page sans paramètre `ref`, **quand** il
   envoie une inscription valide, **alors** l'inscription porte le canal `direct`.
+- **CA-38** (REQ-38) — **Étant donné** la fausse porte publiée, **quand** on inspecte la page, **alors**
+  sa langue déclarée est le français (`lang="fr"`) et aucun lien ni bouton ne propose une autre langue.
+- **CA-39** (REQ-39) — **Étant donné** le formulaire affiché, **quand** le visiteur tape « 7,50 » dans
+  « Prix accepté » et envoie une inscription valide, **alors** l'inscription porte un prix accepté de
+  7,50 € ; le champ n'offre aucune liste de choix.
 
 ### Stabilité
 
@@ -253,7 +266,7 @@ x = 100 (technical.md §4.1).
   repères dont les 12 paires sont à moins de 20 px, **quand** Grégory lance le script de stabilité,
   **alors** il lit « 100 % » (12 paires sur 12) et « stable », et la liste des 2 repères de l'analyse 1
   restés sans paire, avec leur nom.
-- **CA-44** (REQ-45) — **Étant donné** deux dossiers d'analyse dont les images de case diffèrent d'au
+- **CA-44** (REQ-45) — **Étant donné** deux dossiers d'analyse dont les fichiers de case diffèrent d'au
   moins un octet, **quand** Grégory lance le script de stabilité, **alors** le script s'arrête en erreur
   avec un message qui dit que les deux dossiers n'analysent pas la même case.
 - **CA-45** (REQ-46) — **Étant donné** une analyse 1 au cadre (0, 0, 1000, 600) et une analyse 2 au
@@ -282,5 +295,7 @@ Délibérément absent de ce brouillon :
   description du format, livrée avec le moteur, est ici, REQ-16), B2, B2', B3, B4, C2, C3, D1, D2, le
   bilan et le tableau de décision.
 - **Le reste du vérificateur automatique de P1(a)** (chaque repère à moins de 0,2 cm de l'encre, chaque
-  position écrite égale à la mesure sur le trait) : il n'apparaît dans aucun lot du pitch ; voir
-  `questions.md` Q2. La couverture et l'absence de pixel ajouté sont ici (REQ-13, REQ-14, REQ-17).
+  position écrite égale à la mesure sur le trait) : il n'apparaît dans aucun lot du pitch. C'est un lot
+  à part, spécifié et planifié plus tard, avant la notation de la semaine 4 (B4), sur les heures
+  facultatives (source : conversation 2026-11-30). Le décompte des pixels d'encre non dessinés et l'absence de pixel ajouté sont ici
+  (REQ-13, REQ-14, REQ-17).

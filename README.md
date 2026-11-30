@@ -8,5 +8,5 @@ Built by coding agents, one reviewed commit per plan line, inside a deterministi
 - Agent instructions: `AGENTS.md`
 - Where the work stands: `node scripts/harness/status.mjs`
 - Definition of done: `node scripts/harness/verify.mjs`
-- Requirements: Node ≥ 22 (`.nvmrc`), pnpm (`packageManager` in `package.json`); `pnpm install`
+- Requirements: Node ≥ 22 (`.nvmrc`) for the harness, uv for Python (`.python-version`); `uv sync`
 - Specifications: `docs/specs/`, `docs/requirements.md`, decisions: `docs/adr/`, vocabulary: `CONTEXT.md`

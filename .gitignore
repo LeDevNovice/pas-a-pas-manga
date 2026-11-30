@@ -19,3 +19,10 @@ reports/
 docs/cadrage/exemples/
 docs/cadrage/test-goku/*.html
 docs/cadrage/test-construction-auto/*.jpg
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
