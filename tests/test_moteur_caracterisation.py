@@ -232,7 +232,12 @@ def test_attribution_sans_seuil(dossier: Path) -> None:
 
 
 def test_compteur(dossier: Path) -> None:
-    """Caractérisation : le compteur vaut 0 (calcul inchangé jusqu'à M1.10)."""
+    """Caractérisation : `E.couverture`, l'encre hors de tout masque du moteur, vaut 0.
+
+    Depuis M1.10, `construire.py` compte sur les seuls masques que ses étapes dessinent
+    (REQ-14, prouvé dans `test_separations.py`) ; `verifier.py` garde ce compte sur tous les
+    masques.
+    """
     assert masques_du_moteur(dossier)["couverture"] == 0
 
 
@@ -305,7 +310,10 @@ def test_grille(dossier: Path) -> None:
 
 
 def test_construire(dossier: Path) -> None:
-    """Caractérisation : construire.py écrit la page, ses étapes et affiche le compteur."""
+    """Caractérisation : construire.py écrit la page, ses étapes et affiche le compteur.
+
+    Le compteur porte sur ce que les étapes dessinent (M1.10, décision Q3) : ici, tout.
+    """
     sortie = lancer(dossier, "construire.py", "sortie.html")
     assert re.fullmatch(r"sortie\.html \d+ Ko, 16 écrans, couverture non couverte = 0\n", sortie)
     page = (dossier / "sortie.html").read_text(encoding="utf8")

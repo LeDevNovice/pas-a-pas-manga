@@ -118,7 +118,7 @@
           "message": "feat: count undrawn ink from what the steps draw",
           "content": "B1. Les traits et les aplats du pas-à-pas ne couvrent que des pixels d'encre de la case, rebouchage des aplats de `construire.py` compris (REQ-13, CA-13) ; à la fin de la construction, le moteur affiche le nombre de pixels d'encre du personnage qu'aucune étape ne dessine, calculé sur ce que les étapes dessinent vraiment, aplats compris (REQ-14, CA-14 ; REQ-17, CA-17 affiche « 0 »). Changement voulu (décision Q3) : le test de caractérisation de l'ancien compteur suit le nouveau calcul.",
           "verification": "`uv run --frozen pytest tests/test_separations.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "Fin des 5 h de B1."
         },
         {

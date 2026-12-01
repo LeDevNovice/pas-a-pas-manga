@@ -118,29 +118,54 @@ def test_chaque_aplat_decoupe_a_part() -> None:
     assert frozenset(pixels(autre)) in {frozenset(pixels(m)) for m in morceaux}
 
 
-def lancer_moteur(dossier: Path, separations: list[dict[str, object]], expression: str) -> Any:
-    """`expression` évaluée sur `E = Moteur(charger())`, dans un dossier d'analyse sur la case."""
+def preparer_case(
+    dossier: Path,
+    separations: list[dict[str, object]],
+    encre: Masque = RECTANGLE,
+    sequence: tuple[str, ...] = ("cheveux", "vetement"),
+) -> None:
+    """Un dossier d'analyse sur la case : outils, case, analyse complète, couches calculées."""
     outils = dossier / "outils"
     outils.mkdir()
     for source in Path(pas_a_pas.moteur.__file__).parent.glob("*.py"):
         if source.name != "__init__.py":
             shutil.copy(source, outils / source.name)
     shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
-    case = np.where(RECTANGLE, 0, 255).astype(np.uint8)
+    case = np.where(encre, 0, 255).astype(np.uint8)
     # Contenu PNG sous le nom attendu par les outils : sans perte, les comptes restent exacts.
     Image.fromarray(case).save(dossier / "case.jpg", format="PNG")
     tout = [[0, 0], [199, 0], [199, 99], [0, 99]]
     analyse = {
         "personnage": {"nom": "Test", "polygones": [tout]},
         "cadre": {"x0": 0, "y0": 0, "x1": 200, "y1": 100, "largeur_cm": 10, "hauteur_cm": 5},
+        "masses": [{"nom": "bloc", "polygone": [[40, 30], [159, 30], [159, 69], [40, 69]]}],
+        "reperes": [{"id": "A", "nom": "coin", "x": 40, "y": 30}],
+        "tete": {"cercles": [{"cx": 70, "cy": 50, "r": 15}]},
+        "corps": {"lignes": [{"nom": "ligne", "points": [[110, 30], [110, 69]]}]},
         "parties": [
-            {"id": "cheveux", "polygones": [[[0, 0], [109, 0], [109, 99], [0, 99]]]},
-            {"id": "vetement", "polygones": [[[110, 0], [199, 0], [199, 99], [110, 99]]]},
+            {
+                "id": "cheveux",
+                "titre": "Les cheveux",
+                "groupe": "tete",
+                "polygones": [[[0, 0], [109, 0], [109, 99], [0, 99]]],
+            },
+            {
+                "id": "vetement",
+                "titre": "Le vêtement",
+                "groupe": "corps",
+                "polygones": [[[110, 0], [199, 0], [199, 99], [110, 99]]],
+            },
         ],
+        "sequence_croquis": list(sequence),
         "separations": separations,
     }
     (dossier / "analyse.json").write_text(json.dumps(analyse), encoding="utf8")
     subprocess.run([sys.executable, "outils/couches.py"], cwd=dossier, check=True)
+
+
+def lancer_moteur(dossier: Path, separations: list[dict[str, object]], expression: str) -> Any:
+    """`expression` évaluée sur `E = Moteur(charger())`, dans un dossier d'analyse sur la case."""
+    preparer_case(dossier, separations)
     programme = (
         "import sys, json; sys.path.insert(0, 'outils')\n"
         "import numpy as np\n"
@@ -240,3 +265,74 @@ def test_ca17_un_morceau_de_40_px_est_dessine(tmp_path: Path) -> None:
     # Le morceau de droite (x = 41 à 159) a 69 colonnes dans cheveux : les deux morceaux y vont.
     assert aplats["aplats"] == {"cheveux": pixels(RECTANGLE)}
     assert aplats["couverture"] == 0
+
+
+def construire(
+    dossier: Path,
+    separations: list[dict[str, object]],
+    encre: Masque = RECTANGLE,
+    sequence: tuple[str, ...] = ("cheveux", "vetement"),
+) -> dict[str, Any]:
+    """Lance `construire.py` sur la case : sa sortie et les pixels que peignent ses étapes.
+
+    Les étapes peignent les masques `E.M` qu'elles nomment (croquis, encre, étape en cours) ; le
+    programme les relit dans l'état où `construire.py` les laisse, rebouchage des aplats compris.
+    """
+    preparer_case(dossier, separations, encre, sequence)
+    programme = (
+        "import sys, json, runpy\n"
+        "import numpy as np\n"
+        "sys.argv = ['outils/construire.py', 'sortie.html']\n"
+        "g = runpy.run_path('outils/construire.py')\n"
+        "E = g['E']; peint = np.zeros_like(E.garde)\n"
+        "for s in g['S']:\n"
+        "    for k in s['sk'] + s['ik'] + s['nw']: peint |= E.M[k]\n"
+        "print(json.dumps(np.argwhere(peint).tolist()))\n"
+    )
+    resultat = subprocess.run(
+        [sys.executable, "-c", programme], cwd=dossier, capture_output=True, text=True, check=True
+    )
+    sortie, peint = resultat.stdout.splitlines()
+    return {"sortie": sortie, "peint": {(y, x) for y, x in json.loads(peint)}}
+
+
+def compteur(sortie: str) -> int:
+    """Le nombre que `construire.py` affiche à la fin de la construction."""
+    return int(sortie.rsplit("=", 1)[1])
+
+
+def test_ca13_les_etapes_ne_peignent_que_de_l_encre(tmp_path: Path) -> None:
+    """REQ-13 CA-13 : avec nuque, aucune étape ne peint un pixel blanc, rebouchage compris."""
+    resultat = construire(tmp_path, [{"nom": "nuque", "points": [[100, 20], [100, 80]]}])
+    assert resultat["peint"] <= pixels(RECTANGLE)
+
+
+def test_ca14_le_moteur_affiche_0(tmp_path: Path) -> None:
+    """REQ-14 CA-14 : avec nuque, toute l'encre est dessinée : le moteur affiche « 0 »."""
+    resultat = construire(tmp_path, [{"nom": "nuque", "points": [[100, 20], [100, 80]]}])
+    assert resultat["peint"] == pixels(RECTANGLE)
+    assert compteur(resultat["sortie"]) == 0
+
+
+def test_ca17_la_construction_affiche_0(tmp_path: Path) -> None:
+    """REQ-17 REQ-14 CA-17 : avec la ligne x = 41, la colonne x = 40 est dessinée ; « 0 »."""
+    resultat = construire(tmp_path, [{"nom": "x41", "points": [[41, 20], [41, 80]]}])
+    assert pixels(bloc(40, 40, 30, 69)) <= resultat["peint"]
+    assert compteur(resultat["sortie"]) == 0
+
+
+def test_req14_compte_l_encre_qu_aucune_etape_ne_dessine(tmp_path: Path) -> None:
+    """REQ-14 : le trait d'une partie absente de `sequence_croquis` n'est dessiné par aucune étape.
+
+    Un trait de 60 px (y = 10, x = 120 à 179) dans vetement, que la séquence omet : le moteur
+    affiche 60. L'aplat de vetement, lui, est dessiné à l'étape des aplats.
+    """
+    trait = bloc(120, 179, 10, 10)
+    resultat = construire(
+        tmp_path,
+        [{"nom": "nuque", "points": [[100, 20], [100, 80]]}],
+        encre=RECTANGLE | trait,
+        sequence=("cheveux",),
+    )
+    assert resultat["peint"] == pixels(RECTANGLE)
+    assert compteur(resultat["sortie"]) == 60

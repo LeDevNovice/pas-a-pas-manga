@@ -147,4 +147,4 @@ main{{max-width:1600px;margin:0 auto;padding:10px 3vw 60px}} h2.group{{font-fami
 <p>Cadre de {cmtxt(c['largeur_cm'])} × {cmtxt(c['hauteur_cm'])} cm · {len(S)} écrans dont {nctl} contrôles.</p></header>
 <nav>{nav}</nav><main><div class="legend"><span style="color:#999">Gris clair</span> = construction · <span style="color:#555">gris foncé</span> = croquis déjà fait · <b>noir</b> = repassé ou aplat · <span style="color:#e0301e">rouge</span> = cette étape · <span style="color:#1f6fe0">bleu pointillé</span> = contrôle. Ce qui n'est pas dessiné (l'autre personnage, le décor) est très estompé.</div>
 {body_html}</main></body></html>"""
-open(OUT,'w').write(page); print(OUT,len(page)//1024,'Ko,',len(S),'écrans, couverture non couverte =',int(E.couverture))
+open(OUT,'w').write(page); print(OUT,len(page)//1024,'Ko,',len(S),'écrans, couverture non couverte =',E.encre_non_dessinee({k for s in S for k in s['sk']+s['ik']+s['nw']}))

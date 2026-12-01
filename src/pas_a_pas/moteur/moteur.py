@@ -51,7 +51,12 @@ class Moteur:
             self.M[p['id']]=m; allp|=m
         self.M['_hachures']=self.small&g&~allp
         for k,a in self.AP.items(): self.M['_aplat_'+k]=a
-        self.couverture=(self.ink&g&~(allp|self.M['_hachures']|ap)).sum()
+        self.couverture=self.encre_non_dessinee(self.M)
+    def encre_non_dessinee(self,cles):
+        """Pixels d'encre du personnage qu'aucun des masques nommés ne dessine (REQ-14)."""
+        dessine=np.zeros_like(self.garde)
+        for k in cles: dessine|=self.M[k]
+        return int((self.ink&self.garde&~dessine).sum())
     # --- dessin de la construction (coordonnées pixels de la case)
     def dessiner(self,d,quoi,col,w=3,labels=True):
         A=self.A
