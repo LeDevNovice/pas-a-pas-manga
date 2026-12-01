@@ -247,7 +247,7 @@
           "message": "feat: pair the landmarks of two analyses",
           "content": "B5, cœur pur de `pas_a_pas.stabilite` (technical.md §2, §4.6) : lit les repères et l'échelle par `pas_a_pas.analyse` ; apparie les repères un à un par assignation optimale à deux niveaux (`scipy.optimize.linear_sum_assignment`), qui maximise les paires à moins de 0,5 cm puis minimise la somme des distances (REQ-40, CA-40, CA-47) ; mesure chaque paire en cm à la moyenne des deux échelles, quel que soit l'ordre des dossiers (REQ-41, CA-41) ; calcule la part des paires à moins de 0,5 cm (REQ-42) et conclut « stable » dès 80 %, « instable » sinon (REQ-43, CA-42).",
           "verification": "`uv run --frozen pytest tests/test_stabilite.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "dependsOn": ["M1.11"],
           "touches": ["src/pas_a_pas/analyse.py", "src/pas_a_pas/stabilite*", "src/pas_a_pas/stabilite/**", "tests/test_stabilite*.py"],
           "notes": "Semaine 5. Dépend du moteur figé, pour que l'ajout à `analyse` ne tombe pas dans l'étiquette ; indépendante de C1."

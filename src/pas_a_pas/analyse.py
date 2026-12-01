@@ -1,4 +1,4 @@
-"""Lire et valider une analyse : son cadre, son échelle (px → cm) et ses lignes de séparation.
+"""Lire et valider une analyse : cadre, échelle (px → cm), repères et lignes de séparation.
 
 La règle d'échelle n'existe qu'ici (technical.md §2). Ce module n'importe rien du paquet : il est
 copié tel quel à côté du moteur dans un dossier d'analyse, où le moteur l'importe à plat.
@@ -39,15 +39,26 @@ class Separation:
 
 
 @dataclass(frozen=True)
+class Repere:
+    """Point de la pose, en pixels de la case, avec un identifiant et un nom."""
+
+    id: str
+    nom: str
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
 class Analyse:
-    """Ce que le moteur lit d'une analyse, au-delà du dictionnaire brut."""
+    """Ce que le moteur et le script de stabilité lisent d'une analyse, au-delà du JSON brut."""
 
     cadre: Cadre
+    reperes: tuple[Repere, ...]
     separations: tuple[Separation, ...]
 
 
 def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
-    """Lit une analyse déjà décodée du JSON ; un champ `separations` absent vaut aucune ligne."""
+    """Lit une analyse décodée du JSON ; un champ `reperes` ou `separations` absent vaut aucun."""
     c = donnees["cadre"]
     cadre = Cadre(
         x0=c["x0"],
@@ -56,6 +67,9 @@ def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
         y1=c["y1"],
         largeur_cm=c["largeur_cm"],
         hauteur_cm=c["hauteur_cm"],
+    )
+    reperes = tuple(
+        Repere(id=r["id"], nom=r["nom"], x=r["x"], y=r["y"]) for r in donnees.get("reperes", [])
     )
     separations = tuple(
         Separation(nom=s["nom"], points=tuple((x, y) for x, y in s["points"]))
@@ -67,4 +81,4 @@ def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
                 f"La ligne de séparation « {separation.nom} » compte "
                 f"{len(separation.points)} point(s) : il en faut au moins deux."
             )
-    return Analyse(cadre=cadre, separations=separations)
+    return Analyse(cadre=cadre, reperes=reperes, separations=separations)
