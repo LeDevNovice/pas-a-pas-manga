@@ -257,7 +257,7 @@
           "message": "feat: add the stability script",
           "content": "B5, commande `pas-a-pas-stabilite <dossier_analyse_1> <dossier_analyse_2>` (point d'entrée dans pyproject.toml ; CONTEXT.md) : affiche la part des paires à moins de 0,5 cm et la conclusion (REQ-42, REQ-43, CA-42) ; liste les repères restés sans paire, avec leur nom (REQ-44, CA-43) ; affiche les deux cadres à côté de la conclusion quand ils diffèrent (REQ-46, CA-45) ; s'arrête quand les fichiers de case des deux dossiers diffèrent (REQ-45, CA-44) ou quand une analyse n'a aucun repère, en nommant son dossier d'analyse (REQ-47, CA-46). Erreurs selon technical.md §4.5.",
           "verification": "`uv run --frozen pytest tests/test_stabilite_script.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["src/pas_a_pas/analyse.py", "src/pas_a_pas/stabilite*", "src/pas_a_pas/stabilite/**", "tests/test_stabilite*.py", "pyproject.toml"],
           "notes": "Semaine 5, avant la relance de la case 1 (B5, 0,5 h d'attention, hors plan)."
         },

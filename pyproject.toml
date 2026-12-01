@@ -7,6 +7,7 @@ dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless"]
 
 [project.scripts]
 pas-a-pas-cout = "pas_a_pas.cout.script:main"
+pas-a-pas-stabilite = "pas_a_pas.stabilite.script:main"
 
 [dependency-groups]
 dev = ["ruff", "mypy", "pytest", "pytest-playwright"]
