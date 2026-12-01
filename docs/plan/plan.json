@@ -94,7 +94,7 @@
           "message": "feat: split flat blacks along separation lines",
           "content": "B1. Le moteur trace chaque ligne de séparation sur 1 px en connexité 4 et découpe chaque aplat qu'elle coupe en morceaux d'aplat disjoints, comptés en connexité 8 (REQ-10, CA-10) ; il rattache chaque pixel d'encre situé sous la ligne au morceau voisin le plus proche, au plus grand à égalité (REQ-12, CA-10, CA-12) ; il laisse entier un aplat qu'une ligne entame sans le couper (REQ-18, CA-18) (technical.md §4.1). Tests sur la case de test commune de product.md §4.",
           "verification": "`uv run --frozen pytest tests/test_separations.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "B1, dans les 5 h."
         },
         {

@@ -28,7 +28,7 @@ from PIL import Image
 import pas_a_pas.analyse
 import pas_a_pas.moteur
 
-OUTILS = ("moteur", "couches", "mesurer", "grille", "verifier", "construire")
+OUTILS = ("moteur", "separations", "couches", "mesurer", "grille", "verifier", "construire")
 
 Masque = npt.NDArray[np.bool_]
 

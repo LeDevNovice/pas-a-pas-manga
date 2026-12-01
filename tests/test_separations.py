@@ -1,0 +1,187 @@
+"""Découpage des aplats le long des lignes de séparation (B1 ; technical.md §4.1).
+
+Case de test commune de product.md §4 : case blanche de 200 × 100 px, rectangle noir plein de
+x = 40 à 159 et y = 30 à 69 (4 800 px), ligne de séparation `nuque` de (100, 20) à (100, 80).
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import numpy.typing as npt
+from PIL import Image
+
+import pas_a_pas.analyse
+import pas_a_pas.moteur
+from pas_a_pas.moteur.separations import decouper_aplats
+
+Masque = npt.NDArray[np.bool_]
+
+RECTANGLE = np.zeros((100, 200), bool)
+RECTANGLE[30:70, 40:160] = True
+NUQUE = ((100.0, 20.0), (100.0, 80.0))
+
+
+def bloc(x0: int, x1: int, y0: int, y1: int) -> Masque:
+    """Les pixels de x0 à x1 et de y0 à y1, bornes comprises."""
+    masque = np.zeros((100, 200), bool)
+    masque[y0 : y1 + 1, x0 : x1 + 1] = True
+    return masque
+
+
+def pixels(masque: Masque) -> set[tuple[int, int]]:
+    return {(int(y), int(x)) for y, x in np.argwhere(masque)}
+
+
+def test_ca10_sans_ligne_un_seul_aplat() -> None:
+    """REQ-10 CA-10 : sans ligne de séparation, le moteur trouve un aplat, le rectangle entier."""
+    morceaux = decouper_aplats(RECTANGLE, [])
+    assert [pixels(m) for m in morceaux] == [pixels(RECTANGLE)]
+
+
+def test_ca10_nuque_coupe_le_rectangle_en_deux_morceaux() -> None:
+    """REQ-10 REQ-12 CA-10 : nuque donne x = 40 à 100 (2 440 px) et x = 101 à 159 (2 360 px).
+
+    La colonne x = 100, sous la ligne, va au plus grand des deux morceaux (60 colonnes contre 59).
+    """
+    morceaux = decouper_aplats(RECTANGLE, [NUQUE])
+    gauche, droite = bloc(40, 100, 30, 69), bloc(101, 159, 30, 69)
+    assert sorted(len(pixels(m)) for m in morceaux) == [2360, 2440]
+    assert {frozenset(pixels(m)) for m in morceaux} == {
+        frozenset(pixels(gauche)),
+        frozenset(pixels(droite)),
+    }
+
+
+def test_ca12_les_morceaux_reunis_font_l_aplat() -> None:
+    """REQ-12 CA-12 : avec nuque, les deux morceaux réunis comptent 4 800 px, sans recouvrement."""
+    morceaux = decouper_aplats(RECTANGLE, [NUQUE])
+    assert sum(len(pixels(m)) for m in morceaux) == 4800
+    assert set().union(*(pixels(m) for m in morceaux)) == pixels(RECTANGLE)
+
+
+def test_ca18_ligne_qui_entame_sans_couper_laisse_l_aplat_entier() -> None:
+    """REQ-18 CA-18 : la ligne (100, 20)–(100, 50) entame le rectangle : un aplat de 4 800 px."""
+    morceaux = decouper_aplats(RECTANGLE, [((100.0, 20.0), (100.0, 50.0))])
+    assert [pixels(m) for m in morceaux] == [pixels(RECTANGLE)]
+
+
+def test_ligne_en_diagonale_coupe_en_connexite_8() -> None:
+    """REQ-10 : tracée en connexité 4, une ligne en diagonale coupe l'aplat en deux morceaux.
+
+    Tracée en connexité 8, elle laisserait les deux côtés se toucher par les coins.
+    """
+    diagonale = ((40.0, 20.0), (100.0, 80.0))
+    morceaux = decouper_aplats(RECTANGLE, [diagonale])
+    assert len(morceaux) == 2
+    assert sum(len(pixels(m)) for m in morceaux) == 4800
+
+
+def test_deux_lignes_trois_morceaux() -> None:
+    """REQ-10 REQ-12 : deux lignes, en x = 70 et x = 100, coupent le rectangle en trois morceaux.
+
+    Avant rattachement : x = 40 à 69 (30 colonnes), 71 à 99 (29), 101 à 159 (59). La colonne 70 va
+    au plus grand de ses voisins, la gauche (31 colonnes) ; la colonne 100 à la droite (60).
+    """
+    morceaux = decouper_aplats(RECTANGLE, [NUQUE, ((70.0, 20.0), (70.0, 80.0))])
+    assert {frozenset(pixels(m)) for m in morceaux} == {
+        frozenset(pixels(bloc(40, 70, 30, 69))),
+        frozenset(pixels(bloc(71, 99, 30, 69))),
+        frozenset(pixels(bloc(100, 159, 30, 69))),
+    }
+
+
+def test_pixel_sous_la_ligne_va_au_morceau_le_plus_proche_meme_plus_petit() -> None:
+    """REQ-12 : l'encre sous la ligne va au morceau le plus proche, même s'il est le plus petit.
+
+    Morceau de gauche : x = 80 à 99, y = 30 à 69 (800 px) ; de droite : x = 101 à 159, y = 50 à 69
+    (1 180 px) ; la colonne x = 100, y = 30 à 69, les relie sous la ligne nuque. De y = 30 à 49,
+    seul le morceau de gauche est à 1 px ; de y = 50 à 69, les deux le sont : le plus grand gagne.
+    """
+    aplat = bloc(80, 99, 30, 69) | bloc(100, 100, 30, 69) | bloc(101, 159, 50, 69)
+    morceaux = decouper_aplats(aplat, [NUQUE])
+    assert {frozenset(pixels(m)) for m in morceaux} == {
+        frozenset(pixels(bloc(80, 100, 30, 49) | bloc(80, 99, 50, 69))),
+        frozenset(pixels(bloc(100, 159, 50, 69))),
+    }
+
+
+def test_chaque_aplat_decoupe_a_part() -> None:
+    """REQ-10 REQ-18 : un aplat que la ligne ne touche pas reste entier à côté des morceaux."""
+    autre = bloc(170, 189, 30, 69)
+    morceaux = decouper_aplats(RECTANGLE | autre, [NUQUE])
+    assert len(morceaux) == 3
+    assert frozenset(pixels(autre)) in {frozenset(pixels(m)) for m in morceaux}
+
+
+def morceaux_du_moteur(
+    dossier: Path, separations: list[dict[str, object]]
+) -> list[set[tuple[int, int]]]:
+    """Les morceaux d'aplat du moteur, lancé dans un dossier d'analyse sur la case de test."""
+    outils = dossier / "outils"
+    outils.mkdir()
+    for source in Path(pas_a_pas.moteur.__file__).parent.glob("*.py"):
+        if source.name != "__init__.py":
+            shutil.copy(source, outils / source.name)
+    shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
+    case = np.where(RECTANGLE, 0, 255).astype(np.uint8)
+    # Contenu PNG sous le nom attendu par les outils : sans perte, les comptes restent exacts.
+    Image.fromarray(case).save(dossier / "case.jpg", format="PNG")
+    tout = [[0, 0], [199, 0], [199, 99], [0, 99]]
+    analyse = {
+        "personnage": {"nom": "Test", "polygones": [tout]},
+        "cadre": {"x0": 0, "y0": 0, "x1": 200, "y1": 100, "largeur_cm": 10, "hauteur_cm": 5},
+        "parties": [
+            {"id": "cheveux", "polygones": [[[0, 0], [109, 0], [109, 99], [0, 99]]]},
+            {"id": "vetement", "polygones": [[[110, 0], [199, 0], [199, 99], [110, 99]]]},
+        ],
+        "separations": separations,
+    }
+    (dossier / "analyse.json").write_text(json.dumps(analyse), encoding="utf8")
+    subprocess.run([sys.executable, "outils/couches.py"], cwd=dossier, check=True)
+    programme = (
+        "import sys, json; sys.path.insert(0, 'outils')\n"
+        "import numpy as np\n"
+        "from moteur import Moteur, charger\n"
+        "print(json.dumps([np.argwhere(m).tolist() for m in Moteur(charger()).morceaux]))\n"
+    )
+    resultat = subprocess.run(
+        [sys.executable, "-c", programme], cwd=dossier, capture_output=True, text=True, check=True
+    )
+    return [{(y, x) for y, x in m} for m in json.loads(resultat.stdout)]
+
+
+def test_ca10_le_moteur_decoupe_les_aplats_de_l_analyse(tmp_path: Path) -> None:
+    """REQ-10 REQ-12 CA-10 : le moteur découpe l'aplat de la case le long de la ligne nuque."""
+    morceaux = morceaux_du_moteur(tmp_path, [{"nom": "nuque", "points": [[100, 20], [100, 80]]}])
+    assert sorted(morceaux, key=len) == [
+        pixels(bloc(101, 159, 30, 69)),
+        pixels(bloc(40, 100, 30, 69)),
+    ]
+
+
+def test_ca10_sans_ligne_le_moteur_garde_un_aplat(tmp_path: Path) -> None:
+    """REQ-10 CA-10 : sans ligne de séparation dans l'analyse, le moteur trouve un aplat."""
+    assert morceaux_du_moteur(tmp_path, []) == [pixels(RECTANGLE)]
+
+
+def test_aplat_compte_en_connexite_8() -> None:
+    """REQ-10 : deux blocs qui ne se touchent que par un coin forment un seul aplat."""
+    aplat = bloc(40, 59, 30, 49) | bloc(60, 79, 50, 69)
+    assert [pixels(m) for m in decouper_aplats(aplat, [])] == [pixels(aplat)]
+
+
+def test_aplat_tout_entier_sous_la_ligne_reste_entier() -> None:
+    """REQ-18 : un aplat que la ligne recouvre sans le couper en morceaux reste entier, seul.
+
+    La colonne x = 100, y = 30 à 69, est tout entière sous nuque ; l'aplat voisin n'en prend rien.
+    """
+    colonne, voisin = bloc(100, 100, 30, 69), bloc(110, 129, 30, 69)
+    morceaux = decouper_aplats(colonne | voisin, [NUQUE])
+    assert {frozenset(pixels(m)) for m in morceaux} == {
+        frozenset(pixels(colonne)),
+        frozenset(pixels(voisin)),
+    }

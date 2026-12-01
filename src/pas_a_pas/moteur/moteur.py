@@ -1,6 +1,7 @@
 """Moteur commun : lit analyse.json, calcule l'échelle, les masques des parties, et dessine la construction."""
 import json, math, sys, numpy as np, cv2
 from analyse import AnalyseInvalide, echelle, lire_analyse
+from separations import decouper_aplats
 from PIL import Image, ImageDraw, ImageFont
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 def font(s): return ImageFont.truetype(FONT,s)
@@ -36,6 +37,7 @@ class Moteur:
             _,(iy,ix)=ndimage.distance_transform_edt(lab<0,return_indices=True); lab=lab[iy,ix]
         self.lab=lab; self.M={}
         g=self.garde; ap=self.ap&g
+        self.morceaux=decouper_aplats(ap,[s.points for s in lire_analyse(self.A).separations])
         n,cl,st,_=cv2.connectedComponentsWithStats(ap.astype(np.uint8),8); self.AP={}
         for i in range(1,n):
             if st[i,4]<80: continue
