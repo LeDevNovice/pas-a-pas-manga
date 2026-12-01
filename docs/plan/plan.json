@@ -126,7 +126,7 @@
           "message": "chore: freeze the engine at tag moteur-fige-1",
           "content": "Humain, à la fin des 5 h de B1, fini ou non (pitch §2 B1 ; technical.md §6) : Grégory pose l'étiquette signée `moteur-fige-1` sur le commit en cours et note dans docs/plan/progress/M1.11.md les lignes de B1 faites et celles qui manquent.",
           "verification": "`git tag -v moteur-fige-1` vérifie la signature ; la note docs/plan/progress/M1.11.md liste l'état de M1.6 à M1.10",
-          "status": "todo",
+          "status": "done",
           "humanGate": "D",
           "dependsOn": ["M1.5"],
           "touches": ["docs/plan/progress/M1.11.md"],
