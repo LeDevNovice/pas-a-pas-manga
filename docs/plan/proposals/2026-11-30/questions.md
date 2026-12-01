@@ -24,3 +24,47 @@ Aucune question ouverte : toutes ont été tranchées le 2026-11-30 (section « 
 - **Q13** (conversation 2026-11-30) : pour P4, une visite est un visiteur unique de GoatCounter, pas une page vue (CONTEXT.md, technical.md §4.4).
 - **Q14** (conversation 2026-11-30) : toutes les propositions de détail validées en bloc (coût, moteur, fausse porte, stabilité, commun, dont le classement des attributs de qualité) ; ADR-0006 accepté.
 - **Hors questions** (conversation 2026-11-30) : architecture de technical.md §2 adoptée (paquet `pas_a_pas`, cœur pur, `site/`) ; ADR-0005 accepté (page statique sans construction, GitHub Pages) ; script de coût lancé juste après chaque analyse (technical.md §6).
+
+---
+
+# Questions ouvertes — plan du milestone M1 (`plan.json`, 2026-11-30)
+
+Aucune ne bloque la planification : chacune porte sur une ligne précise et propose un défaut. Aucune
+exigence n'a été réécrite. Aucune contradiction entre deux documents adoptés n'empêche de planifier ;
+QP3, QP4 et QP5 sont des écarts entre un document et un fichier du dépôt.
+
+- **QP1 — REQ-19 n'existe pas.** `docs/requirements.md` passe de REQ-18 à REQ-20. Les exigences de
+  l'appétit sont donc 46 (REQ-01 à REQ-18, REQ-20 à REQ-47), toutes citées par une ligne ; aucune
+  ligne ne cite REQ-19. *Défaut* : trou voulu, rien à faire (un identifiant n'est jamais renuméroté).
+- **QP2 — D'où vient l'extrait de l'exemple noté ?** REQ-20, REQ-32 et REQ-33 demandent un extrait du
+  pas-à-pas de l'exemple et sa note, produits par B2 et B2' (hors du périmètre). *Défaut* : ligne
+  humaine M1.21, où Grégory dépose l'extrait et la note dans `site/exemple/` sous la forme que fixe
+  `design.md` ; M1.22 les intègre. À confirmer, ou à remplacer par une autre forme de livraison.
+- **QP3 — La CI n'installe pas le navigateur de Playwright.** ADR-0004 (Conséquences) prévoit
+  `playwright install` en local et en CI ; `.github/workflows/ci.yml` ne le fait pas, et
+  `commands.check` lance les tests de bout en bout. *Défaut* : ligne humaine M1.15 (fichier qui
+  appartient à Grégory), avant le premier test de la fausse porte (M1.16). En local, l'agent installe
+  Chromium dans sa session, sans rien committer ; le hook pre-push de Grégory en a besoin aussi.
+- **QP4 — Docstring des tests de caractérisation.** `src/AGENTS.md` veut que la première ligne de la
+  docstring de *chaque* test commence par l'identifiant d'exigence qu'il prouve ; les tests de
+  caractérisation de M1.5 (technical.md §2, §5) ne prouvent aucune exigence. *Défaut* : leur
+  docstring commence par « Caractérisation : » ; `requirements-check.mjs` n'en est pas gêné. Sinon,
+  Grégory précise `src/AGENTS.md` avant M1.5.
+- **QP5 — Ruff sur le code hérité.** technical.md §2 et ADR-0004 n'exemptent le code hérité que du mode
+  strict de mypy. Or ce code enfreint les règles retenues (`import json, math, numpy as np, cv2`,
+  instructions séparées par `;`) et le format de Ruff, que `commands.check` vérifie. Options :
+  (a) formater et corriger le code copié dans le commit `refactor:`, comportement gardé par les tests
+  de caractérisation ; (b) l'exempter de Ruff par fichier dans `pyproject.toml`, comme pour mypy, en
+  attendant son typage. *Défaut proposé* : (b), le moins coûteux et cohérent avec l'exemption de mypy.
+  À trancher avant M1.5.
+- **QP6 — Comment le moteur figé arrive-t-il dans le dossier d'analyse ?** technical.md §2 demande que
+  les outils restent lançables tels quels depuis le dossier d'analyse (`python3 outils/<outil>.py`),
+  alors que dans le paquet le moteur dépend de `pas_a_pas.analyse` (import de paquet). *Défaut* : M1.5
+  choisit le schéma d'import et la procédure de copie (skill `decide`, noté dans le commit et la note
+  de progrès) ; M1.12 suit cette procédure. Grégory peut aussi imposer une forme dès maintenant
+  (par exemple : le paquet copié entier, `outils/*.py` réduits à des lanceurs).
+- **QP7 — Où vit la liste des séries de CA-33 ?** Le test de REQ-33 a besoin de « la liste des séries
+  tenue par Grégory » (au moins celles de la règle de choix et de `docs/cadrage/00-capture.md`). La
+  règle de choix s'écrit en A1. *Défaut* : Grégory fournit un fichier de test (par exemple
+  `tests/fausse_porte/series.txt`) avant M1.22 ; dépôt public, donc à lui de juger s'il veut y montrer
+  les séries de ses cases.
