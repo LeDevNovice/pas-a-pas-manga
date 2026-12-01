@@ -62,7 +62,7 @@
           "message": "feat: price the requests of a Claude Code log",
           "content": "A4, cœur pur de `pas_a_pas.cout` (technical.md §2, §4.2) : lit les lignes `assistant` d'un journal ; garde la dernière ligne de chaque `requestId` (REQ-03, CA-03) ; ignore les lignes dont tous les compteurs de tokens sont nuls (REQ-09, CA-09) ; valorise chaque catégorie de tokens au tarif du modèle de la requête, l'écriture de cache au tarif 5 min quand `cache_creation` n'est pas détaillé (REQ-04, CA-01, CA-02) ; s'arrête sans montant en nommant un modèle absent de la table des tarifs (REQ-06, CA-06). Table des tarifs versionnée dans le paquet, avec sa date, sa source et les cinq tarifs de `claude-opus-5-5` (technical.md §4.2). Journaux de test synthétiques.",
           "verification": "`uv run --frozen pytest tests/test_cout.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "Semaine 1, dans les 2 h de A4 (préparation du dossier d'analyse comprise, hors plan)."
         },
         {
