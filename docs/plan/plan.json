@@ -51,7 +51,7 @@
           "message": "docs: record the Claude Code log format seen on the analysis machine",
           "content": "Humain, semaine 1, avant le script de coût : sur son poste, Grégory revérifie les faits de technical.md §4.2 (emplacement des journaux des sessions et des sous-agents, champs `cwd`, `requestId`, `message.model`, `message.usage` et `cache_creation`) et note dans docs/plan/progress/M1.2.md les noms de champs et l'arborescence observés, sans aucun contenu de journal.",
           "verification": "`test -f docs/plan/progress/M1.2.md` ; la note liste l'arborescence des journaux et chacun des champs de technical.md §4.2, présent ou absent",
-          "status": "todo",
+          "status": "done",
           "humanGate": "C",
           "dependsOn": ["M0.3"],
           "touches": ["docs/plan/progress/M1.2.md"],
