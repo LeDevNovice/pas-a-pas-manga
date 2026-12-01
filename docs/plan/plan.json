@@ -70,7 +70,7 @@
           "message": "feat: add the cost script for analysis folders",
           "content": "A4, commande `pas-a-pas-cout <dossier_analyse>…` (point d'entrée dans pyproject.toml ; CONTEXT.md) : retrouve dans `~/.claude/projects/` les journaux dont le champ `cwd` est le dossier d'analyse (REQ-01, CA-01), y compris les journaux des sous-agents (REQ-02, CA-04) ; affiche le coût estimé en dollars US avec la date et la source de la table des tarifs (REQ-05, CA-05) ; affiche la médiane quand plusieurs dossiers d'analyse sont donnés (REQ-08, CA-08) ; s'arrête en nommant le dossier d'analyse et le dossier de journaux parcouru quand aucun journal ne correspond (REQ-07, CA-07). Erreurs selon technical.md §4.5. Arborescence suivant l'observation de M1.2. Tests sur une arborescence synthétique, HOME pointé sur un dossier temporaire, jamais le vrai `~/.claude`.",
           "verification": "`uv run --frozen pytest tests/test_cout_script.py` passe ; `uv run --frozen pas-a-pas-cout /tmp/aucune-analyse` sort avec un code non nul et un message qui contient `/tmp/aucune-analyse` ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "Fin de A4, semaine 1. Premier lancement sur une vraie analyse : semaine 3 ; la table des tarifs s'enrichit alors des identifiants rencontrés (technical.md §4.2)."
         },
         {

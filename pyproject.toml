@@ -5,6 +5,9 @@ description = "Tire d'une case de manga un pas-à-pas fidèle pour la redessiner
 requires-python = ">=3.14,<3.15"
 dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless"]
 
+[project.scripts]
+pas-a-pas-cout = "pas_a_pas.cout.script:main"
+
 [dependency-groups]
 dev = ["ruff", "mypy", "pytest", "pytest-playwright"]
 

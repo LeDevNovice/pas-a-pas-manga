@@ -44,6 +44,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Session | `session` | Une conversation de Claude Code, écrite dans un journal. |
 | Journal | `journal` | Fichier d'une session ou d'un sous-agent, une ligne par événement. |
 | Dossier de travail | `cwd` | Le dossier depuis lequel la session a été lancée, noté sur chaque ligne du journal. |
+| Dossier de journaux | `dossier_journaux` | `~/.claude/projects/`, où Claude Code écrit les journaux ; parcouru par le script de coût. |
 | Sous-agent | `sous_agent` | Agent lancé par une session ; son journal est séparé. |
 | Requête | `requete` | Un appel au modèle, identifié par `requestId`. |
 | Catégorie de tokens | `categorie` | Entrée, sortie, lecture de cache, écriture de cache à 5 min, écriture de cache à 1 h. |
