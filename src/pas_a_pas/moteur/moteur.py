@@ -38,11 +38,10 @@ class Moteur:
         self.lab=lab; self.M={}
         g=self.garde; ap=self.ap&g
         self.morceaux=decouper_aplats(ap,[s.points for s in lire_analyse(self.A).separations])
-        n,cl,st,_=cv2.connectedComponentsWithStats(ap.astype(np.uint8),8); self.AP={}
-        for i in range(1,n):
-            if st[i,4]<80: continue
-            k=P[int(np.bincount(lab[cl==i],minlength=len(P)).argmax())]['id']
-            self.AP.setdefault(k,np.zeros_like(ap)); self.AP[k]|=(cl==i)
+        self.AP={}
+        for morceau in self.morceaux:
+            k=P[int(np.bincount(lab[morceau],minlength=len(P)).argmax())]['id']
+            self.AP.setdefault(k,np.zeros_like(ap)); self.AP[k]|=morceau
         allp=np.zeros_like(g)
         for i,p in enumerate(P):
             z=(lab==i)&g; m=self.lines&z

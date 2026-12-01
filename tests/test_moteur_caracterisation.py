@@ -1,14 +1,16 @@
 """Tests de caractérisation du moteur hérité du test Itachi (technical.md §2).
 
 Ils fixent le comportement actuel, défauts compris, avant que B1 ne le change : aucun ne prouve
-une exigence. Les outils sont lancés comme dans un dossier d'analyse (`python outils/<outil>.py`),
+une exigence. M1.8 a changé l'attribution des aplats (morceaux d'aplat, plus de seuil de 80 px :
+REQ-11, REQ-17, prouvés dans `test_separations.py`) ; les comptes qui en dépendent suivent.
+Les outils sont lancés comme dans un dossier d'analyse (`python outils/<outil>.py`),
 après la copie que décrit `pas_a_pas.moteur`.
 
 La case est synthétique : la case de test commune de product.md §4 (200 × 100 px, rectangle noir
 de x = 40 à 159 et y = 30 à 69), plus des aplats autour des seuils de 250 px (`couches.py`) et de
-80 px (`moteur.py`), et deux hachures. Les blocs autour des seuils sont des « capsules » : la
-dilatation d'un rectangle par le noyau elliptique 9 × 9 de `couches.py`, qu'une ouverture par ce
-même noyau laisse intacte ; leur surface est donc exactement celle de l'aplat.
+80 px (ancien seuil de `moteur.py`), et deux hachures. Les blocs autour des seuils sont des
+« capsules » : la dilatation d'un rectangle par le noyau elliptique 9 × 9 de `couches.py`, qu'une
+ouverture par ce même noyau laisse intacte ; leur surface est donc exactement celle de l'aplat.
 """
 
 import json
@@ -206,31 +208,31 @@ def test_couches_premiere_hachure_ecartee(dossier: Path) -> None:
     assert pixels(c["small"]) == pixels(HACHURE_2)
 
 
-def test_attribution_aplats_sans_tenir_compte_des_separations(dossier: Path) -> None:
-    """Caractérisation : tout le rectangle va à cheveux, ligne nuque ignorée."""
-    # 70 de ses colonnes sont dans cheveux, 50 dans vetement.
+def test_attribution_aplats_par_morceau(dossier: Path) -> None:
+    """Caractérisation : nuque coupe le rectangle, son morceau de droite va à vetement (CA-11)."""
     M = masques_du_moteur(dossier)["M"]
-    assert set(M) == {"cheveux", "vetement", "_hachures", "_aplat_cheveux"}
-    aplat = {(y, x) for y, x in M["_aplat_cheveux"]}
-    assert pixels(RECTANGLE) <= aplat
+    assert set(M) == {"cheveux", "vetement", "_hachures", "_aplat_cheveux", "_aplat_vetement"}
+    droite = RECTANGLE.copy()
+    droite[:, :101] = False
+    assert {(y, x) for y, x in M["_aplat_vetement"]} == pixels(droite)
 
 
-def test_attribution_seuil_80(dossier: Path) -> None:
-    """Caractérisation : un aplat de 80 px est attribué, un de 79 px n'est pas dessiné."""
+def test_attribution_sans_seuil(dossier: Path) -> None:
+    """Caractérisation : les aplats de 80 px et de 79 px sont attribués tous deux (REQ-17)."""
     M = masques_du_moteur(dossier)["M"]
     reste_80 = BLOC_RESTE_80.copy()
     reste_80[:, list(range(0, 70)) + list(range(78, 200))] = False
     reste_79 = BLOC_RESTE_79.copy()
     reste_79[:, 13:] = False
     assert len(pixels(reste_80)) == 80 and len(pixels(reste_79)) == 79
+    gauche = RECTANGLE.copy()
+    gauche[:, 101:] = False
     aplat = {(y, x) for y, x in M["_aplat_cheveux"]}
-    assert aplat == pixels(RECTANGLE) | pixels(BLOC_251) | pixels(reste_80)
-    dessine = {(y, x) for cle in M for y, x in M[cle]}
-    assert not pixels(reste_79) & dessine
+    assert aplat == pixels(gauche) | pixels(BLOC_251) | pixels(reste_80) | pixels(reste_79)
 
 
-def test_compteur_ignore_les_aplats_non_dessines(dossier: Path) -> None:
-    """Caractérisation : le compteur vaut 0 malgré les 79 px jamais dessinés."""
+def test_compteur(dossier: Path) -> None:
+    """Caractérisation : le compteur vaut 0 (calcul inchangé jusqu'à M1.10)."""
     assert masques_du_moteur(dossier)["couverture"] == 0
 
 
@@ -254,11 +256,14 @@ def test_verifier(dossier: Path, arguments: tuple[str, ...], image: str) -> None
 def test_verifier_parties(dossier: Path) -> None:
     """Caractérisation : verifier.py parties compte les pixels de chaque partie et des hachures."""
     sortie = lancer(dossier, "verifier.py", "parties")
-    # cheveux : le bloc de 249 px, plus le bord (5 px d'épaisseur) des trois aplats attribués.
+    # cheveux : le bloc de 249 px, plus le bord (5 px d'épaisseur) de ses quatre aplats, dont le
+    # morceau x = 40 à 100 (2 440 − 57 × 36 = 388 px) et le reste de 79 px (62 px) ;
+    # vetement : la première hachure (10 px), plus le bord du morceau x = 101 à 159
+    # (2 360 − 55 × 36 = 380 px).
     assert sortie == (
         "verif_parties.jpg | échelle 20.0 px/cm | encre du personnage non couverte : 0 px\n"
-        "  cheveux              1057 px\n"
-        "  vetement               10 px\n"
+        "  cheveux               883 px\n"
+        "  vetement              390 px\n"
         "  (hachures)             10 px\n"
     )
 
@@ -271,6 +276,8 @@ def test_mesurer_point(dossier: Path) -> None:
 def test_mesurer_partie(dossier: Path) -> None:
     """Caractérisation : mesurer.py donne les extrémités des traits d'une partie."""
     assert lancer(dossier, "mesurer.py", "vetement") == (
+        "380 px : gauche (101,30)px=(5.0;1.5)cm | droite (159,30)px=(8.0;1.5)cm"
+        " | haut (101,30)px=(5.0;1.5)cm | bas (101,69)px=(5.0;3.5)cm\n"
         "10 px : gauche (180,10)px=(9.0;0.5)cm | droite (189,10)px=(9.4;0.5)cm"
         " | haut (180,10)px=(9.0;0.5)cm | bas (180,10)px=(9.0;0.5)cm\n"
     )
@@ -300,7 +307,7 @@ def test_grille(dossier: Path) -> None:
 def test_construire(dossier: Path) -> None:
     """Caractérisation : construire.py écrit la page, ses étapes et affiche le compteur."""
     sortie = lancer(dossier, "construire.py", "sortie.html")
-    assert re.fullmatch(r"sortie\.html \d+ Ko, 15 écrans, couverture non couverte = 0\n", sortie)
+    assert re.fullmatch(r"sortie\.html \d+ Ko, 16 écrans, couverture non couverte = 0\n", sortie)
     page = (dossier / "sortie.html").read_text(encoding="utf8")
     titres = [
         re.sub(r"<[^>]+>", " ", t).strip().split(maxsplit=1)
@@ -320,8 +327,9 @@ def test_construire(dossier: Path) -> None:
         ["10", "Repasser le trait : la tête"],
         ["11", "Repasser le trait : le corps"],
         ["12", "Les aplats : la tête"],
-        ["13", "Les hachures"],
-        ["14", "Gommer et contrôle final"],
+        ["13", "Les aplats : le corps"],
+        ["14", "Les hachures"],
+        ["15", "Gommer et contrôle final"],
     ]
     etapes = sorted(p.name for p in (dossier / "etapes").iterdir())
-    assert etapes == [f"etape-{n:02d}.jpg" for n in range(1, 15)]
+    assert etapes == [f"etape-{n:02d}.jpg" for n in range(1, 16)]

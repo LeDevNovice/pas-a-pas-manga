@@ -102,7 +102,7 @@
           "message": "feat: give each flat piece to its part and draw every piece",
           "content": "B1. Chaque morceau d'aplat va à la partie qui en contient la plus grande part (REQ-11, CA-11) ; aucun morceau n'est plus écarté pour sa taille : le seuil de 80 px du moteur disparaît (REQ-17 ; CA-17, les 40 px de la colonne x = 40 sont dessinés dans une étape). Changement voulu par technical.md §4.1 : le test de caractérisation du seuil de 80 px laisse la place à CA-17.",
           "verification": "`uv run --frozen pytest tests/test_separations.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "B1, dans les 5 h."
         },
         {

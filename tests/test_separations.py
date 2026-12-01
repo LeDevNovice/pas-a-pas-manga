@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -117,10 +118,8 @@ def test_chaque_aplat_decoupe_a_part() -> None:
     assert frozenset(pixels(autre)) in {frozenset(pixels(m)) for m in morceaux}
 
 
-def morceaux_du_moteur(
-    dossier: Path, separations: list[dict[str, object]]
-) -> list[set[tuple[int, int]]]:
-    """Les morceaux d'aplat du moteur, lancé dans un dossier d'analyse sur la case de test."""
+def lancer_moteur(dossier: Path, separations: list[dict[str, object]], expression: str) -> Any:
+    """`expression` évaluée sur `E = Moteur(charger())`, dans un dossier d'analyse sur la case."""
     outils = dossier / "outils"
     outils.mkdir()
     for source in Path(pas_a_pas.moteur.__file__).parent.glob("*.py"):
@@ -146,12 +145,21 @@ def morceaux_du_moteur(
         "import sys, json; sys.path.insert(0, 'outils')\n"
         "import numpy as np\n"
         "from moteur import Moteur, charger\n"
-        "print(json.dumps([np.argwhere(m).tolist() for m in Moteur(charger()).morceaux]))\n"
+        "E = Moteur(charger())\n"
+        f"print(json.dumps({expression}))\n"
     )
     resultat = subprocess.run(
         [sys.executable, "-c", programme], cwd=dossier, capture_output=True, text=True, check=True
     )
-    return [{(y, x) for y, x in m} for m in json.loads(resultat.stdout)]
+    return json.loads(resultat.stdout)
+
+
+def morceaux_du_moteur(
+    dossier: Path, separations: list[dict[str, object]]
+) -> list[set[tuple[int, int]]]:
+    """Les morceaux d'aplat du moteur, lancé dans un dossier d'analyse sur la case de test."""
+    morceaux = lancer_moteur(dossier, separations, "[np.argwhere(m).tolist() for m in E.morceaux]")
+    return [{(y, x) for y, x in m} for m in morceaux]
 
 
 def test_ca10_le_moteur_decoupe_les_aplats_de_l_analyse(tmp_path: Path) -> None:
@@ -185,3 +193,50 @@ def test_aplat_tout_entier_sous_la_ligne_reste_entier() -> None:
         frozenset(pixels(colonne)),
         frozenset(pixels(voisin)),
     }
+
+
+def aplats_du_moteur(dossier: Path, separations: list[dict[str, object]]) -> dict[str, Any]:
+    """Les aplats que le moteur attribue à chaque partie, et son compteur d'encre non couverte."""
+    donnees: dict[str, Any] = lancer_moteur(
+        dossier,
+        separations,
+        "{'aplats': {k[7:]: np.argwhere(v).tolist() for k, v in E.M.items()"
+        " if k.startswith('_aplat_')}, 'dessine': np.argwhere(np.any(list(E.M.values()), axis=0))"
+        ".tolist(), 'couverture': int(E.couverture)}",
+    )
+    return {
+        "aplats": {k: {(y, x) for y, x in v} for k, v in donnees["aplats"].items()},
+        "dessine": {(y, x) for y, x in donnees["dessine"]},
+        "couverture": donnees["couverture"],
+    }
+
+
+def test_ca11_chaque_morceau_va_a_la_partie_qui_en_contient_le_plus(tmp_path: Path) -> None:
+    """REQ-11 CA-11 : avec nuque, le morceau de gauche va à cheveux, celui de droite à vetement.
+
+    Le morceau de droite (x = 101 à 159) a 50 colonnes dans vetement et 9 dans cheveux.
+    """
+    aplats = aplats_du_moteur(tmp_path, [{"nom": "nuque", "points": [[100, 20], [100, 80]]}])
+    assert aplats["aplats"] == {
+        "cheveux": pixels(bloc(40, 100, 30, 69)),
+        "vetement": pixels(bloc(101, 159, 30, 69)),
+    }
+
+
+def test_ca11_sans_ligne_l_aplat_entier_va_a_cheveux(tmp_path: Path) -> None:
+    """REQ-11 CA-11 : sans ligne, l'aplat entier va à cheveux (70 colonnes contre 50)."""
+    assert aplats_du_moteur(tmp_path, [])["aplats"] == {"cheveux": pixels(RECTANGLE)}
+
+
+def test_ca17_un_morceau_de_40_px_est_dessine(tmp_path: Path) -> None:
+    """REQ-17 REQ-14 CA-17 : la ligne x = 41 laisse à gauche 40 px (colonne x = 40), dessinés.
+
+    La colonne x = 41, sous la ligne, va au morceau de droite, le plus grand ; le compteur vaut 0.
+    """
+    aplats = aplats_du_moteur(tmp_path, [{"nom": "x41", "points": [[41, 20], [41, 80]]}])
+    colonne = pixels(bloc(40, 40, 30, 69))
+    assert len(colonne) == 40
+    assert colonne <= aplats["dessine"]
+    # Le morceau de droite (x = 41 à 159) a 69 colonnes dans cheveux : les deux morceaux y vont.
+    assert aplats["aplats"] == {"cheveux": pixels(RECTANGLE)}
+    assert aplats["couverture"] == 0
