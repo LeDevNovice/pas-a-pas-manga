@@ -1,9 +1,14 @@
 """Moteur commun : lit analyse.json, calcule l'échelle, les masques des parties, et dessine la construction."""
-import json, math, numpy as np, cv2
+import json, math, sys, numpy as np, cv2
+from analyse import AnalyseInvalide, echelle, lire_analyse
 from PIL import Image, ImageDraw, ImageFont
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 def font(s): return ImageFont.truetype(FONT,s)
-def charger(path='analyse.json'): return json.load(open(path,encoding='utf8'))
+def charger(path='analyse.json'):
+    A=json.load(open(path,encoding='utf8'))
+    try: lire_analyse(A)
+    except AnalyseInvalide as e: sys.exit(str(e))
+    return A
 class Moteur:
     def __init__(self,A):
         self.A=A; L=np.load('couches.npz')
@@ -11,7 +16,7 @@ class Moteur:
         self.H,self.W=self.ink.shape
         c=A['cadre']; self.x0,self.y0,self.x1,self.y1=c['x0'],c['y0'],c['x1'],c['y1']
         self.cmw,self.cmh=c['largeur_cm'],c['hauteur_cm']
-        self.ppc=((self.x1-self.x0)/self.cmw+(self.y1-self.y0)/self.cmh)/2
+        self.ppc=echelle(lire_analyse(A).cadre)
         self.perso=self.poly_mask(A['personnage']['polygones'])
         om=self.poly_mask(A.get('a_omettre',[]))
         self.garde=self.perso&~om

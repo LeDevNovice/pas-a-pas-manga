@@ -2,6 +2,7 @@
 
 Les outils s'importent entre eux à plat (`from moteur import …`) et se lancent depuis un dossier
 d'analyse. Pour en préparer un : copier `moteur.py`, `couches.py`, `mesurer.py`, `grille.py`,
-`verifier.py` et `construire.py` dans `<dossier_analyse>/outils/`, et `SCHEMA.md` à sa racine ;
-puis, dans ce dossier, `python3 outils/<outil>.py …`.
+`verifier.py` et `construire.py` dans `<dossier_analyse>/outils/`, avec `pas_a_pas/analyse.py`
+(le moteur l'importe à plat, `from analyse import …`), et `SCHEMA.md` à sa racine ; puis, dans ce
+dossier, `python3 outils/<outil>.py …`.
 """

@@ -86,7 +86,7 @@
           "message": "feat: read separation lines from the analysis",
           "content": "B1. Module `pas_a_pas.analyse` (technical.md §2), typé strict : lit une analyse, son cadre et son échelle (px → cm) ; le moteur prend désormais son échelle de là, sans changer son résultat. Lit le champ facultatif `separations` (technical.md §4.1 ; champ absent = aucune ligne de séparation) et refuse une ligne de séparation de moins de deux points avec un message qui la nomme (REQ-15, CA-15).",
           "verification": "`uv run --frozen pytest tests/test_analyse.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "Début des 5 h de B1 (semaine 2). La règle d'échelle n'existe ensuite qu'ici, pour B5."
         },
         {

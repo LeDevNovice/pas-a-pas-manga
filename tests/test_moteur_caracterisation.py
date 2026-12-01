@@ -25,6 +25,7 @@ import numpy.typing as npt
 import pytest
 from PIL import Image
 
+import pas_a_pas.analyse
 import pas_a_pas.moteur
 
 OUTILS = ("moteur", "couches", "mesurer", "grille", "verifier", "construire")
@@ -33,11 +34,12 @@ Masque = npt.NDArray[np.bool_]
 
 
 def preparer_dossier_analyse(dossier: Path) -> None:
-    """Copie le moteur et ses outils dans `outils/`, et le format d'analyse à la racine."""
+    """Copie moteur, outils et `analyse` dans `outils/`, et le format d'analyse à la racine."""
     source = Path(pas_a_pas.moteur.__file__).parent
     (dossier / "outils").mkdir(parents=True)
     for outil in OUTILS:
         shutil.copy(source / f"{outil}.py", dossier / "outils" / f"{outil}.py")
+    shutil.copy(pas_a_pas.analyse.__file__, dossier / "outils" / "analyse.py")
     shutil.copy(source / "SCHEMA.md", dossier / "SCHEMA.md")
 
 
@@ -118,7 +120,7 @@ ANALYSE: dict[str, Any] = {
             "pourquoi": "P.",
         },
     ],
-    "separations": [{"id": "nuque", "points": [[100, 20], [100, 80]]}],
+    "separations": [{"nom": "nuque", "points": [[100, 20], [100, 80]]}],
     "sequence_croquis": ["cheveux", "vetement"],
 }
 
