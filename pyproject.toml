@@ -18,7 +18,16 @@ build-backend = "uv_build"
 [tool.ruff]
 target-version = "py314"
 line-length = 100
-extend-exclude = ["docs"]
+# Code hérité du test Itachi, copié tel quel (QP5, réponse b) : exempté jusqu'à son typage.
+extend-exclude = [
+    "docs",
+    "src/pas_a_pas/moteur/moteur.py",
+    "src/pas_a_pas/moteur/couches.py",
+    "src/pas_a_pas/moteur/mesurer.py",
+    "src/pas_a_pas/moteur/grille.py",
+    "src/pas_a_pas/moteur/verifier.py",
+    "src/pas_a_pas/moteur/construire.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -27,6 +36,19 @@ select = ["E", "F", "I", "B", "UP"]
 python_version = "3.14"
 strict = true
 files = ["src", "tests"]
+
+# Code hérité du test Itachi : même hors mode strict, ses lignes de module ne passent pas mypy
+# (import plat de `moteur`, stubs de cv2 et Pillow). Exempté jusqu'à son typage (technical.md §2).
+[[tool.mypy.overrides]]
+module = [
+    "pas_a_pas.moteur.moteur",
+    "pas_a_pas.moteur.couches",
+    "pas_a_pas.moteur.mesurer",
+    "pas_a_pas.moteur.grille",
+    "pas_a_pas.moteur.verifier",
+    "pas_a_pas.moteur.construire",
+]
+ignore_errors = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

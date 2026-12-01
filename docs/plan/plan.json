@@ -78,7 +78,7 @@
           "message": "refactor: move the engine and its tools into the package",
           "content": "Avant B1, compté à part de ses 5 h (heures facultatives de la semaine 2 ; technical.md §2, décision Q4) : copie `moteur.py`, `couches.py`, `mesurer.py`, `grille.py`, `verifier.py`, `construire.py` et `SCHEMA.md` de `docs/cadrage/test-aveugle-itachi/` dans `src/pas_a_pas/moteur/`, sans changer leur comportement ni leur interface en ligne de commande : chaque outil reste lançable depuis un dossier d'analyse (`python3 outils/<outil>.py …`). L'archive du test reste intacte. Tests de caractérisation sur une case synthétique générée par le test (la case de test commune de product.md §4, plus des aplats juste au-dessus et au-dessous des seuils de 250 et 80 px) : couches, attribution des aplats, compteur actuel d'encre non couverte, sorties de `verifier.py` et `construire.py`. Code hérité exempté du mode strict de mypy par un réglage par module dans pyproject.toml ; traitement de Ruff selon la réponse à QP5 (questions.md).",
           "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` passe ; `uv run --frozen mypy` passe ; `git status --porcelain docs/cadrage` est vide ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "notes": "Ne cite aucune exigence : une ligne terminée qui cite une REQ exige un test qui la nomme, et ces tests fixent l'ancien comportement. La première ligne de docstring des tests de caractérisation suit la réponse à QP4. Choix du mode de copie vers le dossier d'analyse : skill decide, noté dans le commit et la note de progrès (QP6). Le moteur lit une police DejaVu à un chemin fixe : à vérifier en CI."
         },
         {

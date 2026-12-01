@@ -1,0 +1,325 @@
+"""Tests de caractérisation du moteur hérité du test Itachi (technical.md §2).
+
+Ils fixent le comportement actuel, défauts compris, avant que B1 ne le change : aucun ne prouve
+une exigence. Les outils sont lancés comme dans un dossier d'analyse (`python outils/<outil>.py`),
+après la copie que décrit `pas_a_pas.moteur`.
+
+La case est synthétique : la case de test commune de product.md §4 (200 × 100 px, rectangle noir
+de x = 40 à 159 et y = 30 à 69), plus des aplats autour des seuils de 250 px (`couches.py`) et de
+80 px (`moteur.py`), et deux hachures. Les blocs autour des seuils sont des « capsules » : la
+dilatation d'un rectangle par le noyau elliptique 9 × 9 de `couches.py`, qu'une ouverture par ce
+même noyau laisse intacte ; leur surface est donc exactement celle de l'aplat.
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+import numpy.typing as npt
+import pytest
+from PIL import Image
+
+import pas_a_pas.moteur
+
+OUTILS = ("moteur", "couches", "mesurer", "grille", "verifier", "construire")
+
+Masque = npt.NDArray[np.bool_]
+
+
+def preparer_dossier_analyse(dossier: Path) -> None:
+    """Copie le moteur et ses outils dans `outils/`, et le format d'analyse à la racine."""
+    source = Path(pas_a_pas.moteur.__file__).parent
+    (dossier / "outils").mkdir(parents=True)
+    for outil in OUTILS:
+        shutil.copy(source / f"{outil}.py", dossier / "outils" / f"{outil}.py")
+    shutil.copy(source / "SCHEMA.md", dossier / "SCHEMA.md")
+
+
+def capsule(y: int, hauteur: int, x: int, longueur: int) -> Masque:
+    graine = np.zeros((100, 200), np.uint8)
+    graine[y : y + hauteur, x : x + longueur] = 1
+    noyau = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+    return np.asarray(cv2.dilate(graine, noyau), dtype=bool)
+
+
+RECTANGLE = np.zeros((100, 200), bool)
+RECTANGLE[30:70, 40:160] = True
+BLOC_249 = capsule(10, 5, 10, 13)  # sous le seuil de 250 : reste du trait
+BLOC_251 = capsule(10, 3, 50, 17)  # au-dessus : aplat
+BLOC_RESTE_79 = capsule(82, 5, 10, 17)  # aplat de 301 px, 79 px hors des zones à omettre
+BLOC_RESTE_80 = capsule(84, 2, 60, 30)  # aplat de 356 px, 80 px hors des zones à omettre
+HACHURE_1 = np.zeros((100, 200), bool)
+HACHURE_1[10, 180:190] = True
+HACHURE_2 = np.zeros((100, 200), bool)
+HACHURE_2[20, 180:190] = True
+
+
+def rect(x0: int, y0: int, x1: int, y1: int) -> list[list[int]]:
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+ANALYSE: dict[str, Any] = {
+    "personnage": {"nom": "Test", "polygones": [rect(0, 0, 199, 99)]},
+    # Laissent 79 px (x = 6 à 12) du premier bloc du bas et 80 px (x = 70 à 77) du second.
+    "a_omettre": [rect(13, 72, 40, 99), rect(50, 72, 69, 99), rect(78, 72, 98, 99)],
+    "cadre": {
+        "x0": 0,
+        "y0": 0,
+        "x1": 200,
+        "y1": 100,
+        "largeur_cm": 10,
+        "hauteur_cm": 5,
+        "feuille": "A4 paysage",
+    },
+    "preparation": "<ul><li>Prépare.</li></ul>",
+    "masses": [{"nom": "bloc", "polygone": rect(40, 30, 159, 69)}],
+    "axes": [{"nom": "axe", "points": [[40, 50], [159, 50]]}],
+    "texte_masses": "<ul><li>Masses.</li></ul>",
+    "reperes": [
+        {"id": "A", "nom": "coin", "x": 40, "y": 30},
+        {"id": "B", "nom": "autre coin", "x": 159, "y": 69},
+    ],
+    "tete": {"cercles": [{"cx": 70, "cy": 50, "r": 15}], "texte": "<ul><li>Tête.</li></ul>"},
+    "corps": {
+        "lignes": [{"nom": "ligne", "points": [[110, 30], [110, 69]]}],
+        "texte": "<ul><li>Corps.</li></ul>",
+    },
+    "controles": {
+        "c1": {
+            "titre": "Contrôle n° 1",
+            "mesures": [{"texte": "AB", "lignes": [[40, 30], [159, 69]]}],
+        },
+        "c2": {
+            "titre": "Contrôle n° 2",
+            "mesures": [{"texte": "L", "lignes": [[40, 30], [159, 30]]}],
+        },
+    },
+    "parties": [
+        {
+            "id": "cheveux",
+            "titre": "Les cheveux",
+            "groupe": "tete",
+            "polygones": [rect(0, 0, 109, 99)],
+            "texte": "<ul><li>C.</li></ul>",
+            "pourquoi": "P.",
+        },
+        {
+            "id": "vetement",
+            "titre": "Le vêtement",
+            "groupe": "corps",
+            "polygones": [rect(110, 0, 199, 99)],
+            "texte": "<ul><li>V.</li></ul>",
+            "pourquoi": "P.",
+        },
+    ],
+    "separations": [{"id": "nuque", "points": [[100, 20], [100, 80]]}],
+    "sequence_croquis": ["cheveux", "vetement"],
+}
+
+
+@pytest.fixture(scope="module")
+def dossier(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Un dossier d'analyse prêt : outils copiés, case, analyse, couches calculées."""
+    dossier = tmp_path_factory.mktemp("analyse")
+    preparer_dossier_analyse(dossier)
+    encre = RECTANGLE | BLOC_249 | BLOC_251 | BLOC_RESTE_79 | BLOC_RESTE_80 | HACHURE_1 | HACHURE_2
+    case = np.where(encre, 0, 255).astype(np.uint8)
+    # Contenu PNG sous le nom attendu par les outils : sans perte, les comptes restent exacts.
+    Image.fromarray(case).save(dossier / "case.jpg", format="PNG")
+    (dossier / "analyse.json").write_text(json.dumps(ANALYSE), encoding="utf8")
+    lancer(dossier, "couches.py")
+    return dossier
+
+
+def lancer(dossier: Path, outil: str, *arguments: str) -> str:
+    resultat = subprocess.run(
+        [sys.executable, f"outils/{outil}", *arguments],
+        cwd=dossier,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return resultat.stdout
+
+
+def couches(dossier: Path) -> dict[str, Masque]:
+    with np.load(dossier / "couches.npz") as fichier:
+        return {nom: fichier[nom].astype(bool) for nom in fichier.files}
+
+
+def masques_du_moteur(dossier: Path) -> dict[str, Any]:
+    """Les masques `Moteur.M` (en listes de pixels) et le compteur, lus dans un processus à part."""
+    programme = (
+        "import sys, json; sys.path.insert(0, 'outils')\n"
+        "import numpy as np\n"
+        "from moteur import Moteur, charger\n"
+        "E = Moteur(charger())\n"
+        "print(json.dumps({'M': {k: np.argwhere(v).tolist() for k, v in E.M.items()},"
+        " 'couverture': int(E.couverture)}))\n"
+    )
+    resultat = subprocess.run(
+        [sys.executable, "-c", programme], cwd=dossier, capture_output=True, text=True, check=True
+    )
+    donnees: dict[str, Any] = json.loads(resultat.stdout)
+    return donnees
+
+
+def pixels(masque: Masque) -> set[tuple[int, int]]:
+    return {(int(y), int(x)) for y, x in np.argwhere(masque)}
+
+
+def test_couches_comptes(dossier: Path) -> None:
+    """Caractérisation : couches.py affiche la taille et les comptes de chaque couche."""
+    sortie = lancer(dossier, "couches.py")
+    # encre : 4 800 + 249 + 251 + 301 + 356 + 2 × 10 ; aplats : 4 800 + 251 + 301 + 356.
+    assert sortie == "taille 200 100 encre 5977 aplats 5708 traits 269 petits 10\n"
+    for nom in ("aplats", "traits", "petits"):
+        assert (dossier / f"couche_{nom}.png").is_file()
+
+
+def test_couches_seuil_250(dossier: Path) -> None:
+    """Caractérisation : un bloc de 251 px est un aplat, un bloc de 249 px reste du trait."""
+    c = couches(dossier)
+    assert pixels(c["aplats"] & BLOC_251) == pixels(BLOC_251)
+    assert not (c["aplats"] & BLOC_249).any()
+    assert pixels(c["lines"] & BLOC_249) == pixels(BLOC_249)
+
+
+def test_couches_rectangle_entier_en_aplat(dossier: Path) -> None:
+    """Caractérisation : les coins du rectangle, rognés par l'ouverture, reviennent à l'aplat."""
+    c = couches(dossier)
+    assert pixels(c["aplats"] & RECTANGLE) == pixels(RECTANGLE)
+
+
+def test_couches_premiere_hachure_ecartee(dossier: Path) -> None:
+    """Caractérisation : des deux hachures, la première trouvée est écartée."""
+    c = couches(dossier)
+    assert not (c["small"] & HACHURE_1).any()
+    assert pixels(c["small"]) == pixels(HACHURE_2)
+
+
+def test_attribution_aplats_sans_tenir_compte_des_separations(dossier: Path) -> None:
+    """Caractérisation : tout le rectangle va à cheveux, ligne nuque ignorée."""
+    # 70 de ses colonnes sont dans cheveux, 50 dans vetement.
+    M = masques_du_moteur(dossier)["M"]
+    assert set(M) == {"cheveux", "vetement", "_hachures", "_aplat_cheveux"}
+    aplat = {(y, x) for y, x in M["_aplat_cheveux"]}
+    assert pixels(RECTANGLE) <= aplat
+
+
+def test_attribution_seuil_80(dossier: Path) -> None:
+    """Caractérisation : un aplat de 80 px est attribué, un de 79 px n'est pas dessiné."""
+    M = masques_du_moteur(dossier)["M"]
+    reste_80 = BLOC_RESTE_80.copy()
+    reste_80[:, list(range(0, 70)) + list(range(78, 200))] = False
+    reste_79 = BLOC_RESTE_79.copy()
+    reste_79[:, 13:] = False
+    assert len(pixels(reste_80)) == 80 and len(pixels(reste_79)) == 79
+    aplat = {(y, x) for y, x in M["_aplat_cheveux"]}
+    assert aplat == pixels(RECTANGLE) | pixels(BLOC_251) | pixels(reste_80)
+    dessine = {(y, x) for cle in M for y, x in M[cle]}
+    assert not pixels(reste_79) & dessine
+
+
+def test_compteur_ignore_les_aplats_non_dessines(dossier: Path) -> None:
+    """Caractérisation : le compteur vaut 0 malgré les 79 px jamais dessinés."""
+    assert masques_du_moteur(dossier)["couverture"] == 0
+
+
+@pytest.mark.parametrize(
+    ("arguments", "image"),
+    [
+        ((), "verif_construction.jpg"),
+        (("partie:cheveux",), "verif_partie_cheveux.jpg"),
+        (("controle:c1",), "verif_controle_c1.jpg"),
+        (("construction", "30", "20", "170", "80"), "verif_construction.jpg"),
+    ],
+)
+def test_verifier(dossier: Path, arguments: tuple[str, ...], image: str) -> None:
+    """Caractérisation : verifier.py écrit son image et affiche l'échelle et le compteur."""
+    (dossier / image).unlink(missing_ok=True)
+    sortie = lancer(dossier, "verifier.py", *arguments)
+    assert sortie == (f"{image} | échelle 20.0 px/cm | encre du personnage non couverte : 0 px\n")
+    assert (dossier / image).is_file()
+
+
+def test_verifier_parties(dossier: Path) -> None:
+    """Caractérisation : verifier.py parties compte les pixels de chaque partie et des hachures."""
+    sortie = lancer(dossier, "verifier.py", "parties")
+    # cheveux : le bloc de 249 px, plus le bord (5 px d'épaisseur) des trois aplats attribués.
+    assert sortie == (
+        "verif_parties.jpg | échelle 20.0 px/cm | encre du personnage non couverte : 0 px\n"
+        "  cheveux              1057 px\n"
+        "  vetement               10 px\n"
+        "  (hachures)             10 px\n"
+    )
+
+
+def test_mesurer_point(dossier: Path) -> None:
+    """Caractérisation : mesurer.py point convertit un point en cm depuis le coin du cadre."""
+    assert lancer(dossier, "mesurer.py", "point", "40", "30") == "(2.0 ; 1.5) cm\n"
+
+
+def test_mesurer_partie(dossier: Path) -> None:
+    """Caractérisation : mesurer.py donne les extrémités des traits d'une partie."""
+    assert lancer(dossier, "mesurer.py", "vetement") == (
+        "10 px : gauche (180,10)px=(9.0;0.5)cm | droite (189,10)px=(9.4;0.5)cm"
+        " | haut (180,10)px=(9.0;0.5)cm | bas (180,10)px=(9.0;0.5)cm\n"
+    )
+
+
+def test_mesurer_partie_inconnue_refusee(dossier: Path) -> None:
+    """Caractérisation : mesurer.py s'arrête en erreur sur une partie absente de l'analyse."""
+    resultat = subprocess.run(
+        [sys.executable, "outils/mesurer.py", "inconnue"],
+        cwd=dossier,
+        capture_output=True,
+        text=True,
+    )
+    assert resultat.returncode != 0
+    assert "KeyError: 'inconnue'" in resultat.stderr
+
+
+def test_grille(dossier: Path) -> None:
+    """Caractérisation : grille.py agrandit le recadrage (facteur 4 au plus) et l'écrit."""
+    assert (
+        lancer(dossier, "grille.py", "0", "0", "200", "100", "20", "g.jpg") == "g.jpg (800, 400)\n"
+    )
+    with Image.open(dossier / "g.jpg") as image:
+        assert image.size == (800, 400)
+
+
+def test_construire(dossier: Path) -> None:
+    """Caractérisation : construire.py écrit la page, ses étapes et affiche le compteur."""
+    sortie = lancer(dossier, "construire.py", "sortie.html")
+    assert re.fullmatch(r"sortie\.html \d+ Ko, 15 écrans, couverture non couverte = 0\n", sortie)
+    page = (dossier / "sortie.html").read_text(encoding="utf8")
+    titres = [
+        re.sub(r"<[^>]+>", " ", t).strip().split(maxsplit=1)
+        for t in re.findall(r"<h3>.*?</h3>", page)
+    ]
+    assert titres == [
+        ["00", "Préparer et cadrer"],
+        ["01", "Le cadre et les tiers"],
+        ["02", "Les grandes masses et les axes"],
+        ["03", "Les repères clés"],
+        ["04", "✔ Contrôle n° 1"],
+        ["05", "La tête en volume"],
+        ["06", "Le corps en volume"],
+        ["07", "✔ Contrôle n° 2"],
+        ["08", "Les cheveux"],
+        ["09", "Le vêtement"],
+        ["10", "Repasser le trait : la tête"],
+        ["11", "Repasser le trait : le corps"],
+        ["12", "Les aplats : la tête"],
+        ["13", "Les hachures"],
+        ["14", "Gommer et contrôle final"],
+    ]
+    etapes = sorted(p.name for p in (dossier / "etapes").iterdir())
+    assert etapes == [f"etape-{n:02d}.jpg" for n in range(1, 15)]
