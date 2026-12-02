@@ -300,7 +300,7 @@
           "message": "feat: bring the avowal into view and announce each state",
           "content": "Au clic sur « Commander », défilement jusqu'à l'aveu et focus dessus, `aria-expanded` sur le bouton (REQ-21) ; champs fautifs en `aria-invalid` et focus sur le premier (REQ-26) ; confirmation annoncée (REQ-34) ; textes alternatifs des quatre étapes (design.md, T1). Critique Impeccable F1, F7, F10, F11, F18.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {

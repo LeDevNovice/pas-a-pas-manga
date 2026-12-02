@@ -24,8 +24,11 @@ const formulaire = document.getElementById("formulaire");
 formulaire.elements.canal.value =
   new URLSearchParams(window.location.search).get("ref") || "direct";
 
-document.getElementById("commander").addEventListener("click", () => {
+// Au clic, l'aveu vient à l'écran avec le focus (REQ-21 ; critique F1, F18).
+document.getElementById("commander").addEventListener("click", (evenement) => {
   document.getElementById("suite").hidden = false;
+  evenement.currentTarget.setAttribute("aria-expanded", "true");
+  document.getElementById("aveu").focus();
 });
 
 function bloc(type, name, value) {
@@ -70,12 +73,32 @@ function confirmer(echange) {
   }
   formulaire.hidden = true;
   confirmation.hidden = false;
+  // Le focus suit la confirmation : il ne se perd pas avec le formulaire (REQ-34 ; critique F11).
+  confirmation.focus();
 }
 
 function afficherMessage(texte) {
   const message = document.getElementById("message");
   message.textContent = texte;
   message.hidden = false;
+}
+
+// Refus par la page (design.md §1.9) : seuls les champs fautifs sont marqués, le premier reçoit le
+// focus (REQ-26 ; critique F10). Un groupe de boutons radio est marqué choix par choix.
+function effacerMarques() {
+  for (const champ of formulaire.querySelectorAll("[aria-invalid]")) {
+    champ.removeAttribute("aria-invalid");
+  }
+}
+
+function refuser(texte, noms) {
+  effacerMarques();
+  const fautifs = [...formulaire.elements].filter((champ) => noms.includes(champ.name));
+  for (const champ of fautifs) {
+    champ.setAttribute("aria-invalid", "true");
+  }
+  afficherMessage(texte);
+  fautifs[0].focus();
 }
 
 let envoiEnCours = false;
@@ -98,21 +121,25 @@ formulaire.addEventListener("submit", async (evenement) => {
   }
   const manquantes = PRECISIONS.filter(([nom]) => formulaire.elements[nom].value.trim() === "");
   if (manquantes.length > 0) {
-    afficherMessage(`Il manque : ${manquantes.map(([, libelle]) => libelle).join(", ")}.`);
+    refuser(
+      `Il manque : ${manquantes.map(([, libelle]) => libelle).join(", ")}.`,
+      manquantes.map(([nom]) => nom),
+    );
     return;
   }
   if (formulaire.elements.email.validity.typeMismatch) {
-    afficherMessage(REFUS_EMAIL);
+    refuser(REFUS_EMAIL, ["email"]);
     return;
   }
   if (!prixValable()) {
-    afficherMessage(REFUS_PRIX);
+    refuser(REFUS_PRIX, ["prix_accepte"]);
     return;
   }
   if (!formulaire.elements.consentement.checked) {
-    afficherMessage(REFUS_CONSENTEMENT);
+    refuser(REFUS_CONSENTEMENT, ["consentement"]);
     return;
   }
+  effacerMarques();
   marquerEnvoiEnCours(true);
   const abandon = new AbortController();
   const delai = setTimeout(() => abandon.abort(), DELAI_ENVOI_MS);

@@ -35,6 +35,30 @@ def test_aveu_avant_le_formulaire_au_clic(fausse_porte: Page) -> None:
     assert apres
 
 
+def test_commander_annonce_le_formulaire_deplie(fausse_porte: Page) -> None:
+    """REQ-21 (critique F18) : « Commander » annonce s'il a déplié l'aveu et le formulaire."""
+    page = fausse_porte
+    commander = page.get_by_role("button", name="Commander", exact=True)
+    expect(commander).to_have_attribute("aria-expanded", "false")
+    expect(commander).to_have_attribute("aria-controls", "suite")
+
+    commander.click()
+
+    expect(commander).to_have_attribute("aria-expanded", "true")
+
+
+def test_au_clic_l_aveu_vient_a_l_ecran_avec_le_focus(fausse_porte: Page) -> None:
+    """REQ-21 (critique F1) : sur téléphone, l'aveu vient à l'écran et reçoit le focus."""
+    page = fausse_porte
+    page.set_viewport_size({"width": 390, "height": 844})
+
+    page.get_by_role("button", name="Commander", exact=True).click()
+
+    aveu = page.get_by_text(AVEU, exact=True)
+    expect(aveu).to_be_focused()
+    expect(aveu).to_be_in_viewport(ratio=1)
+
+
 def afficher_formulaire(page: Page) -> None:
     page.get_by_role("button", name="Commander", exact=True).click()
     expect(page.locator("form")).to_be_visible()
@@ -276,6 +300,20 @@ def test_confirmation_remplace_le_formulaire(fausse_porte: Page) -> None:
     expect(page.get_by_text(AVEU, exact=True)).to_be_visible()
 
 
+def test_confirmation_recoit_le_focus(fausse_porte: Page) -> None:
+    """REQ-34 (critique F11) : le focus suit la confirmation, qui est annoncée."""
+    page = fausse_porte
+    simuler_service(page)
+    remplir_inscription_valide(page)
+    page.get_by_label("J'accepte un échange de 20 minutes pour parler de mes dessins.").check()
+
+    envoyer(page)
+
+    confirmation = page.locator("#confirmation")
+    expect(confirmation).to_be_focused()
+    expect(confirmation).to_have_text(CONFIRMATION + CONFIRMATION_ECHANGE)
+
+
 def test_pas_de_confirmation_si_le_service_refuse(fausse_porte: Page) -> None:
     """REQ-34 : un refus du service n'affiche pas la confirmation et laisse le formulaire."""
     page = fausse_porte
@@ -345,6 +383,107 @@ def test_plusieurs_precisions_manquantes_un_seul_message(
     page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
     assert recus == []
     assert requetes_sortantes == []
+
+
+def champs_fautifs(page: Page) -> list[str]:
+    """Les noms des champs marqués `aria-invalid="true"`, dans l'ordre du formulaire."""
+    noms: list[str] = page.locator("form [aria-invalid=true]").evaluate_all(
+        "(champs) => champs.map((c) => c.name)"
+    )
+    return noms
+
+
+def test_precisions_manquantes_marquees_focus_sur_la_premiere(fausse_porte: Page) -> None:
+    """REQ-26 (critique F10) : précisions manquantes marquées, focus sur la première."""
+    page = fausse_porte
+    simuler_service(page)
+    afficher_formulaire(page)
+    page.get_by_label("Case voulue", exact=True).fill("Itachi sous la pluie")
+    page.get_by_label(CONSENTEMENT, exact=True).check()
+
+    envoyer(page)
+
+    assert champs_fautifs(page) == [
+        "email",
+        "prix_accepte",
+        "abonnement_ia",
+        "abonnement_ia",
+        "abonnement_ia",
+    ]
+    expect(page.get_by_label("E-mail", exact=True)).to_be_focused()
+
+
+def test_abonnement_seul_manquant_focus_sur_son_premier_choix(fausse_porte: Page) -> None:
+    """REQ-26 (critique F10) : l'abonnement manquant reçoit le focus sur son premier choix."""
+    page = fausse_porte
+    simuler_service(page)
+    remplir_inscription_valide(page)
+    page.evaluate("() => { document.querySelector('[value=chatgpt]').checked = false; }")
+
+    envoyer(page)
+
+    assert champs_fautifs(page) == ["abonnement_ia", "abonnement_ia", "abonnement_ia"]
+    expect(page.get_by_role("radio", name="Claude", exact=True)).to_be_focused()
+
+
+@pytest.mark.parametrize(
+    ("defaut", "fautif", "libelle"),
+    [
+        ("e-mail mal formé", "email", "E-mail"),
+        ("prix non valable", "prix_accepte", "Prix accepté"),
+        ("sans consentement", "consentement", CONSENTEMENT),
+    ],
+)
+def test_refus_marque_le_champ_fautif_et_lui_donne_le_focus(
+    fausse_porte: Page, defaut: str, fautif: str, libelle: str
+) -> None:
+    """REQ-25, REQ-26, REQ-39 (critique F10) : le champ refusé est marqué et reçoit le focus."""
+    page = fausse_porte
+    simuler_service(page)
+    remplir_inscription_valide(page)
+    if defaut == "e-mail mal formé":
+        page.get_by_label("E-mail", exact=True).fill("dessin@")
+    elif defaut == "prix non valable":
+        page.get_by_label("Prix accepté", exact=True).fill("-3")
+    else:
+        page.get_by_label(CONSENTEMENT, exact=True).uncheck()
+
+    envoyer(page)
+
+    assert champs_fautifs(page) == [fautif]
+    expect(page.get_by_label(libelle, exact=True)).to_be_focused()
+
+
+def test_champ_corrige_n_est_plus_marque(fausse_porte: Page) -> None:
+    """REQ-26 (critique F10) : un champ corrigé perd sa marque au refus suivant."""
+    page = fausse_porte
+    simuler_service(page)
+    remplir_inscription_valide(page, prix="")
+    page.get_by_label(CONSENTEMENT, exact=True).uncheck()
+    envoyer(page)
+    assert champs_fautifs(page) == ["prix_accepte"]
+
+    page.get_by_label("Prix accepté", exact=True).fill("5")
+    envoyer(page)
+
+    expect(page.get_by_text(REFUS_CONSENTEMENT, exact=True)).to_be_visible()
+    assert champs_fautifs(page) == ["consentement"]
+
+
+def test_envoi_valide_ne_laisse_aucun_champ_marque(fausse_porte: Page) -> None:
+    """REQ-35 (critique F10) : après un refus corrigé, l'échec du service ne marque aucun champ."""
+    page = fausse_porte
+    simuler_service(page, statut=500)
+    remplir_inscription_valide(page)
+    page.get_by_label(CONSENTEMENT, exact=True).uncheck()
+    envoyer(page)
+    assert champs_fautifs(page) == ["consentement"]
+
+    page.get_by_label(CONSENTEMENT, exact=True).check()
+    envoyer(page)
+
+    expect(page.get_by_text(ECHEC, exact=True)).to_be_visible()
+    assert champs_fautifs(page) == []
 
 
 def test_precisions_requises_dans_le_html(fausse_porte: Page) -> None:
@@ -649,6 +788,30 @@ def test_extrait_de_l_exemple_et_sa_note(fausse_porte: Page) -> None:
         assert image.evaluate("(img) => img.complete && img.naturalWidth > 0")
 
     expect(page.get_by_text(NOTE_DE_L_EXEMPLE, exact=True)).to_be_visible()
+
+
+TEXTES_ALTERNATIFS = {
+    "exemple/etape-03.jpg": (
+        "Étape 03 : à gauche, la case d'origine et ses repères clés en rouge ; "
+        "à droite, les mêmes repères seuls sur la feuille."
+    ),
+    "exemple/etape-05.jpg": (
+        "Étape 05 : la tête construite en volume, sur la case et sur la feuille."
+    ),
+    "exemple/etape-06.jpg": (
+        "Étape 06 : le corps construit en volume, sur la case et sur la feuille."
+    ),
+    "exemple/etape-08.jpg": (
+        "Étape 08 : les yeux fermés et les sourcils posés, avec un zoom sur une grille de 1 cm."
+    ),
+}
+
+
+def test_textes_alternatifs_des_etapes(fausse_porte: Page) -> None:
+    """design.md §1.3, T1 (critique F7) : chaque étape a son texte alternatif."""
+    page = fausse_porte
+    for fichier, texte in TEXTES_ALTERNATIFS.items():
+        expect(page.get_by_role("img", name=texte, exact=True)).to_have_attribute("src", fichier)
 
 
 LICENCE = "https://creativecommons.org/licenses/by/4.0/deed.fr"

@@ -25,19 +25,19 @@
       <h2>Un exemple</h2>
       <p>Quelques étapes d'un pas-à-pas fait sur une case de bande dessinée sous licence libre, d'un style proche du manga.</p>
       <figure>
-        <img src="exemple/etape-03.jpg" alt="">
+        <img src="exemple/etape-03.jpg" alt="Étape 03 : à gauche, la case d'origine et ses repères clés en rouge ; à droite, les mêmes repères seuls sur la feuille.">
         <figcaption>03 Les repères clés</figcaption>
       </figure>
       <figure>
-        <img src="exemple/etape-05.jpg" alt="">
+        <img src="exemple/etape-05.jpg" alt="Étape 05 : la tête construite en volume, sur la case et sur la feuille.">
         <figcaption>05 La tête en volume</figcaption>
       </figure>
       <figure>
-        <img src="exemple/etape-06.jpg" alt="">
+        <img src="exemple/etape-06.jpg" alt="Étape 06 : le corps construit en volume, sur la case et sur la feuille.">
         <figcaption>06 Le corps en volume</figcaption>
       </figure>
       <figure>
-        <img src="exemple/etape-08.jpg" alt="">
+        <img src="exemple/etape-08.jpg" alt="Étape 08 : les yeux fermés et les sourcils posés, avec un zoom sur une grille de 1 cm.">
         <figcaption>08 Les yeux fermés et les sourcils</figcaption>
       </figure>
       <div class="credit">
@@ -51,11 +51,11 @@
 
     <section id="offre">
       <p class="prix">9,99 € la case</p>
-      <button type="button" id="commander">Commander</button>
+      <button type="button" id="commander" aria-expanded="false" aria-controls="suite">Commander</button>
     </section>
 
     <section id="suite" hidden>
-      <p id="aveu">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
+      <p id="aveu" tabindex="-1">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
       <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
 
       <form id="formulaire" novalidate>
@@ -103,7 +103,7 @@
           <button type="submit">Envoyer mes précisions</button>
         </p>
       </form>
-      <div id="confirmation" hidden></div>
+      <div id="confirmation" tabindex="-1" hidden></div>
     </section>
   </main>
 </body>
