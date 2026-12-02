@@ -53,15 +53,29 @@ décision D2 du 2026-12-02)
   (source : docs/cadrage/02-recherche.md R10 §6 : « c'est un style influencé par le manga, pas un manga :
   l'exemple montre la méthode, pas la promesse exacte » ; le dire évite de laisser croire à une case de
   manga ; proposition)
-- Extrait : `[À TRANCHER D5]` étapes du pas-à-pas de l'exemple, chacune avec sa légende telle que le
-  pas-à-pas l'écrit (source : décision Q8). Elles ne sont connues qu'après B2 et B2'.
-- Note : « Note : `[À TRANCHER D4]` » — le résultat de la grille pour cette analyse (source : CONTEXT.md
-  « Note » ; docs/cadrage/03-pitch.md §3 « L'exemple public », noté en semaine 3). La forme de la note
-  dépend de la grille de A1, pas encore écrite.
+- Extrait : quatre étapes du pas-à-pas de l'exemple, dans cet ordre, chacune avec sa légende telle que
+  le pas-à-pas l'écrit (source : décision Q8 ; choix : décision D5 du 2026-12-02) :
+
+  | Fichier | Légende |
+  |---|---|
+  | `site/exemple/etape-03.jpg` | « 03 Les repères clés » |
+  | `site/exemple/etape-05.jpg` | « 05 La tête en volume » |
+  | `site/exemple/etape-06.jpg` | « 06 Le corps en volume » |
+  | `site/exemple/etape-08.jpg` | « 08 Les yeux fermés et les sourcils » |
+
+  Ce sont les images du moteur figé, telles quelles (`~/analyses/exemple/etapes/`, analyse du
+  2026-12-02). Pas d'écran du rendu final : le modèle est un crayonné, dont les traits pâles ne
+  comptent pas comme encre (docs/cadrage/notes/exemple.md).
+- Note : « Note : réussie. Construction juste à 8 étapes sur 8, contrôles justes à 4 sur 4, parties
+  tirées au sort justes à 3 sur 3. » — le résultat de la grille pour cette analyse (source : CONTEXT.md
+  « Note » ; docs/cadrage/04-grille.md §5 ; docs/cadrage/notes/exemple.md ; décision D4 du 2026-12-02).
 - Crédit, juste sous l'extrait (REQ-32, CA-32) :
   - « Dessin d'origine : David Revoy, sous licence CC BY 4.0. » — « CC BY 4.0 » est un lien vers
     `https://creativecommons.org/licenses/by/4.0/deed.fr`.
-  - « Voir l'œuvre d'origine. » — lien vers l'œuvre d'origine, adresse `[À TRANCHER D6]`.
+  - « Voir l'œuvre d'origine. » — lien vers l'œuvre d'origine,
+    `https://www.peppercarrot.com/fr/viewer/sketchbook__2023-07-24_Pepper-feels-sorry_by-David-Revoy.html`
+    (décision D6 du 2026-12-02 : l'adresse cachée derrière le lien convient, CA-33 ne vise que le texte
+    visible).
   - « Case réduite à ses traits en noir et blanc et découpée en étapes. »
     (source : la licence CC BY 4.0 demande d'indiquer si l'œuvre a été modifiée,
     https://creativecommons.org/licenses/by/4.0/deed.fr ; docs/cadrage/03-pitch.md §3, calque de traits)
@@ -188,12 +202,6 @@ s'applique (proposition).
 
 ## 4. Questions encore ouvertes
 
-Tranchées le 2026-12-02 : D1, D2, D3, D7, D8, D9, D10, D11, D12, D13 (voir les sections citées).
-Restent ouvertes, à trancher avec l'exemple noté (B2', lignes M1.21 et M1.22) :
+Tranchées le 2026-12-02 : D1 à D13 (voir les sections citées ; D4, D5 et D6 au §1.3, avec l'exemple
+noté de B2').
 
-- **D4** — Quelle forme a la note de l'exemple (un score, un verdict, une phrase par critère) ? Elle
-  dépend de la grille de A1, qui n'est pas encore écrite.
-- **D5** — Quelles étapes, et combien, montre l'extrait ? À choisir après B2', sur le pas-à-pas noté.
-- **D6** — Quelle adresse pour « l'œuvre d'origine » ? Elle n'est connue qu'une fois la case choisie,
-  et l'adresse du site de l'auteur contient le nom de la série. Le texte visible du lien n'en contient
-  pas (§1.3). CA-33 parle du « texte visible » : l'adresse cachée derrière le lien convient-elle ?

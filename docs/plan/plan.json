@@ -217,7 +217,7 @@
           "message": "chore: add the noted example extract to the fake door",
           "content": "Humain, semaine 3, après B2 et B2' (hors plan) : Grégory dépose dans `site/exemple/` l'extrait du pas-à-pas de l'exemple Pepper&Carrot sous CC BY 4.0 et sa note, sous la forme décrite par `docs/specs/design.md`. Aucun autre dessin.",
           "verification": "`ls site/exemple/` montre les fichiers que nomme `docs/specs/design.md`, tous tirés de l'exemple sous CC BY 4.0",
-          "status": "todo",
+          "status": "done",
           "humanGate": "H",
           "dependsOn": ["M1.12", "M1.14"],
           "touches": ["site/exemple/**"],
