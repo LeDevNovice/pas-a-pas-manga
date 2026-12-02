@@ -266,7 +266,7 @@
           "message": "docs: close milestone M1",
           "content": "Humain : l'agent prépare le paquet de preuves `docs/plan/checkpoints/J.md` (skill close-milestone, commit `docs: prepare checkpoint J`) ; Grégory le relit (script de coût lancé sur une vraie analyse, moteur figé et lignes de B1 faites ou non, fausse porte publiée, script de stabilité), décide de la suite et marque la ligne terminée.",
           "verification": "`test -f docs/plan/checkpoints/J.md` ; `node scripts/harness/verify.mjs --ci` est vert",
-          "status": "todo",
+          "status": "done",
           "humanGate": "J",
           "dependsOn": ["M1.23", "M1.25"],
           "notes": "Les lignes de B1 non faites au moment du gel (M1.6 à M1.10) ne bloquent pas cette clôture : elles ne sont pas dans ses dépendances."
