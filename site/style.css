@@ -645,3 +645,163 @@ input[type="checkbox"] {
     grid-column: 1 / 9;
   }
 }
+
+/* ---- Mouvement : crayonné bleu, puis encrage (design.md §5.4) ----
+   Seulement transform, opacity, clip-path et traits SVG. Hors de cette requête (mouvement réduit),
+   tout est dessiné et encré d'emblée. Chaque animation ne remplit que sa phase d'attente
+   (`backwards`) : finie, elle rend l'élément à son style fixe. */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --sortie: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes tracer-trame {
+    from { clip-path: inset(0 0 100% 0); }
+    to { clip-path: inset(0); }
+  }
+
+  /* Les marques de coupe débordent du cadre : la découpe les laisse passer. */
+  @keyframes tracer-cadre {
+    from { clip-path: inset(-2rem 100% -2rem -2rem); }
+    to { clip-path: inset(-2rem); }
+  }
+
+  @keyframes encrer {
+    from { opacity: 0; clip-path: inset(0 100% 0 0); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+
+  /* Arrivée : la trame puis le cadre se tracent, puis le texte du premier écran s'encre. */
+  .trame {
+    animation: tracer-trame 800ms var(--sortie) backwards;
+  }
+
+  .cadre {
+    animation: tracer-cadre 700ms var(--sortie) 100ms backwards;
+  }
+
+  h1,
+  .case-accroche {
+    animation: encrer 600ms var(--sortie) 350ms backwards;
+  }
+
+  #exemple > h2,
+  #exemple > .presentation {
+    animation: encrer 450ms var(--sortie) 550ms backwards;
+  }
+
+  /* Le guide se trace, reste le temps que l'encre passe dessus, puis s'efface. */
+  @keyframes crayonner {
+    0% { opacity: 1; clip-path: inset(0 100% 100% 0); animation-timing-function: var(--sortie); }
+    35% { opacity: 1; clip-path: inset(0); animation-timing-function: linear; }
+    85% { opacity: 1; clip-path: inset(0); animation-timing-function: linear; }
+    100% { opacity: 0; clip-path: inset(0); }
+  }
+
+  @keyframes tracer-trait {
+    from { stroke-dashoffset: 16; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Au défilement : chaque case de l'exemple reçoit son guide bleu, puis s'encre. Le trait d'encre
+     de la case passe sur un pseudo-élément pour s'encrer avec son contenu, sans toucher la mise en
+     page. */
+  .etape,
+  .case-aveu {
+    --trait: var(--trait-case);
+    --couleur-trait: var(--encre);
+
+    position: relative;
+    border-color: transparent;
+  }
+
+  .case-aveu {
+    --trait: 3px;
+    --couleur-trait: var(--rouge);
+    --ecart-guide: -0.875rem;
+  }
+
+  .etape::before,
+  .etape::after,
+  .case-aveu::before,
+  .case-aveu::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .etape::before,
+  .case-aveu::before {
+    /* Le guide de l'aveu passe au-delà de l'anneau de focus, qui le cacherait. */
+    inset: var(--ecart-guide, -0.375rem);
+    border: 1px solid var(--bleu);
+    opacity: 0;
+  }
+
+  .etape::after,
+  .case-aveu::after {
+    inset: calc(-1 * var(--trait));
+    border: var(--trait) solid var(--couleur-trait);
+  }
+
+  /* L'encre passe sur l'image et la légende, jamais sur le lien : son anneau de focus reste
+     visible. */
+  .etape.a-encrer img,
+  .etape.a-encrer figcaption,
+  .etape.a-encrer::after {
+    opacity: 0;
+  }
+
+  .etape.encree::before {
+    animation: crayonner 1000ms backwards;
+  }
+
+  .etape.encree img,
+  .etape.encree figcaption,
+  .etape.encree::after {
+    animation: encrer 600ms var(--sortie) 400ms backwards;
+  }
+
+  /* Une case déjà à l'écran à l'arrivée attend que l'accroche ait commencé de s'encrer. */
+  .etape.encree.a-l-arrivee::before {
+    animation-delay: 300ms;
+  }
+
+  .etape.encree.a-l-arrivee img,
+  .etape.encree.a-l-arrivee figcaption,
+  .etape.encree.a-l-arrivee::after {
+    animation-delay: 700ms;
+  }
+
+  /* Les trois cases de la note se cochent l'une après l'autre. */
+  .controles .coche polyline {
+    stroke-dasharray: 16;
+  }
+
+  .controles.a-encrer .coche polyline {
+    stroke-dashoffset: 16;
+  }
+
+  .controles.encree .coche polyline {
+    animation: tracer-trait 350ms var(--sortie) backwards;
+  }
+
+  .controles.encree li:nth-child(2) .coche polyline {
+    animation-delay: 150ms;
+  }
+
+  .controles.encree li:nth-child(3) .coche polyline {
+    animation-delay: 300ms;
+  }
+
+  /* À l'ouverture de l'aveu, seule sa case se crayonne puis s'encre en rouge : le texte de l'aveu
+     se lit aussitôt, et le formulaire ne bouge pas. */
+  .case-aveu::before {
+    animation: crayonner 1000ms backwards;
+  }
+
+  .case-aveu::after {
+    animation: encrer 500ms var(--sortie) 250ms backwards;
+  }
+}

@@ -162,3 +162,30 @@ formulaire.addEventListener("submit", async (evenement) => {
   marquerEnvoiEnCours(false);
   afficherMessage(ECHEC);
 });
+
+// Mouvement (design.md §5.4) : chaque case de l'exemple et la note s'encrent quand elles paraissent.
+// Sans script, ou en mouvement réduit, rien n'est masqué : tout est dessiné d'emblée.
+if (
+  window.matchMedia("(prefers-reduced-motion: no-preference)").matches &&
+  "IntersectionObserver" in window
+) {
+  let arrivee = true;
+  const observateur = new IntersectionObserver(
+    (entrees) => {
+      for (const entree of entrees) {
+        if (entree.isIntersecting) {
+          entree.target.classList.toggle("a-l-arrivee", arrivee);
+          entree.target.classList.replace("a-encrer", "encree");
+          observateur.unobserve(entree.target);
+        }
+      }
+      // Le premier relevé décrit le premier écran : ses cases s'encrent avec l'arrivée.
+      arrivee = false;
+    },
+    { threshold: 0.15 },
+  );
+  for (const element of document.querySelectorAll(".etape, .controles")) {
+    element.classList.add("a-encrer");
+    observateur.observe(element);
+  }
+}

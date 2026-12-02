@@ -316,7 +316,7 @@
           "message": "feat: pencil then ink the page as it is read",
           "content": "Mouvement de design.md : guides bleus tracés puis encrage à l'arrivée, au défilement des cases de l'exemple et à l'ouverture de l'aveu ; uniquement transform, opacity, clip-path et traits SVG, sans bibliothèque ; `prefers-reduced-motion` : tout est dessiné d'emblée ; jamais de retard sur l'aveu ni sur le bouton.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe, dont un test en mouvement réduit (aveu et bouton visibles sans attente) ; relecture impeccable-motion-reviewer ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {
