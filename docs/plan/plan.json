@@ -238,7 +238,7 @@
           "message": "ci: publish the fake door on GitHub Pages",
           "content": "Humain (action de publication ; technical.md §6, ADR-0005) : Grégory ajoute le workflow qui publie `site/` sur GitHub Pages, le déclenche, puis ouvre la page par le lien de suivi `ledevnovice` et vérifie la visite dans GoatCounter.",
           "verification": "`curl -fsS https://ledevnovice.github.io/pas-a-pas-manga/ | grep -F 'lang=\"fr\"'` (adresse à confirmer) ; la visite du lien `?campaign=fausse-porte&ref=ledevnovice` apparaît dans GoatCounter",
-          "status": "todo",
+          "status": "done",
           "humanGate": "I",
           "notes": "Fin de la semaine 3, ou début de la semaine 4 si l'exemple de repli sert."
         },
