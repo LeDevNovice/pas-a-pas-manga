@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Harness and foundations",
+      "lines": [
+        {
+          "id": "M0.1",
+          "message": "chore: add the agent harness",
+          "content": "AGENTS.md, skills, git hooks, harness scripts, plan, specification skeletons, harness adapters (claude-code, codex, deepseek-harness)",
+          "verification": "`node scripts/harness/verify.mjs` is green",
+          "status": "provided",
+          "notes": "Commit 0, made by the human from the template."
+        },
+        {
+          "id": "M0.2",
+          "message": "chore: add the TypeScript profile",
+          "content": "pnpm, strict TypeScript, Vitest, oxlint, Prettier, dependency-cruiser, `pnpm check` and `pnpm precommit`, one smoke test",
+          "verification": "`pnpm install && pnpm check`",
+          "status": "provided",
+          "notes": "Part of commit 0."
+        },
+        {
+          "id": "M0.3",
+          "message": "docs: specify the first slice and adopt its plan",
+          "content": "Human: write docs/specs/product.md and technical.md (ranked quality attributes), docs/requirements.md, ADRs for the stack, then the plan of milestone M1. The agent may draft requirements and plan as a proposal (skill plan-from-spec).",
+          "verification": "Specs, requirements and milestone M1 committed by the human; `node scripts/harness/verify.mjs` is green",
+          "status": "done",
+          "humanGate": "A",
+          "notes": "Specs adoptées depuis docs/plan/proposals/2026-11-30 (questions tranchées le 2026-11-30) ; profil TypeScript remplacé par Python (ADR-0003)."
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "title": "Appétit 1 — coût (A4), lignes de séparation (B1), fausse porte (C1), stabilité (B5)",
+      "lines": [
+        {
+          "id": "M1.1",
+          "message": "docs: confirm the form service and open the audience counter",
+          "content": "Humain, semaine 1 (part de A2 sur la fausse porte ; pitch §2) : Grégory revérifie l'offre gratuite de Forminit et le lieu d'hébergement des réponses (ADR-0007), crée le formulaire Forminit et le site GoatCounter (technical.md §6, aucun secret dans le dépôt), et note dans docs/plan/progress/M1.1.md, relevés du jour et sources : offre, lieu d'hébergement, adresse du point d'envoi du formulaire, code du site GoatCounter, format d'envoi documenté par Forminit (technical.md §4.3).",
+          "verification": "`grep -iE 'forminit|goatcounter' docs/plan/progress/M1.1.md` montre l'offre, le lieu d'hébergement, le point d'envoi et le code GoatCounter, chacun avec sa source et sa date",
+          "status": "done",
+          "humanGate": "B",
+          "touches": ["docs/plan/progress/M1.1.md"],
+          "notes": "Ligne humaine indépendante du code : à passer directement de todo à done. Si l'offre ou l'hébergement diffèrent du relevé du 2026-11-30, ADR-0007 et CA-29 (REQ-29) sont à revoir avant M1.13. Le reste de A2 (communautés de dessin) est hors du plan (absent.md)."
+        },
+        {
+          "id": "M1.2",
+          "message": "docs: record the Claude Code log format seen on the analysis machine",
+          "content": "Humain, semaine 1, avant le script de coût : sur son poste, Grégory revérifie les faits de technical.md §4.2 (emplacement des journaux des sessions et des sous-agents, champs `cwd`, `requestId`, `message.model`, `message.usage` et `cache_creation`) et note dans docs/plan/progress/M1.2.md les noms de champs et l'arborescence observés, sans aucun contenu de journal.",
+          "verification": "`test -f docs/plan/progress/M1.2.md` ; la note liste l'arborescence des journaux et chacun des champs de technical.md §4.2, présent ou absent",
+          "status": "done",
+          "humanGate": "C",
+          "dependsOn": ["M0.3"],
+          "touches": ["docs/plan/progress/M1.2.md"],
+          "notes": "Indépendante de M1.1. Si un champ manque ou diffère, le script de coût (M1.3, M1.4) suit l'observation et technical.md §4.2 est à corriger par Grégory. À passer directement de todo à done."
+        },
+        {
+          "id": "M1.3",
+          "message": "feat: price the requests of a Claude Code log",
+          "content": "A4, cœur pur de `pas_a_pas.cout` (technical.md §2, §4.2) : lit les lignes `assistant` d'un journal ; garde la dernière ligne de chaque `requestId` (REQ-03, CA-03) ; ignore les lignes dont tous les compteurs de tokens sont nuls (REQ-09, CA-09) ; valorise chaque catégorie de tokens au tarif du modèle de la requête, l'écriture de cache au tarif 5 min quand `cache_creation` n'est pas détaillé (REQ-04, CA-01, CA-02) ; s'arrête sans montant en nommant un modèle absent de la table des tarifs (REQ-06, CA-06). Table des tarifs versionnée dans le paquet, avec sa date, sa source et les cinq tarifs de `claude-opus-5-5` (technical.md §4.2). Journaux de test synthétiques.",
+          "verification": "`uv run --frozen pytest tests/test_cout.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Semaine 1, dans les 2 h de A4 (préparation du dossier d'analyse comprise, hors plan)."
+        },
+        {
+          "id": "M1.4",
+          "message": "feat: add the cost script for analysis folders",
+          "content": "A4, commande `pas-a-pas-cout <dossier_analyse>…` (point d'entrée dans pyproject.toml ; CONTEXT.md) : retrouve dans `~/.claude/projects/` les journaux dont le champ `cwd` est le dossier d'analyse (REQ-01, CA-01), y compris les journaux des sous-agents (REQ-02, CA-04) ; affiche le coût estimé en dollars US avec la date et la source de la table des tarifs (REQ-05, CA-05) ; affiche la médiane quand plusieurs dossiers d'analyse sont donnés (REQ-08, CA-08) ; s'arrête en nommant le dossier d'analyse et le dossier de journaux parcouru quand aucun journal ne correspond (REQ-07, CA-07). Erreurs selon technical.md §4.5. Arborescence suivant l'observation de M1.2. Tests sur une arborescence synthétique, HOME pointé sur un dossier temporaire, jamais le vrai `~/.claude`.",
+          "verification": "`uv run --frozen pytest tests/test_cout_script.py` passe ; `uv run --frozen pas-a-pas-cout /tmp/aucune-analyse` sort avec un code non nul et un message qui contient `/tmp/aucune-analyse` ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Fin de A4, semaine 1. Premier lancement sur une vraie analyse : semaine 3 ; la table des tarifs s'enrichit alors des identifiants rencontrés (technical.md §4.2)."
+        },
+        {
+          "id": "M1.5",
+          "message": "refactor: move the engine and its tools into the package",
+          "content": "Avant B1, compté à part de ses 5 h (heures facultatives de la semaine 2 ; technical.md §2, décision Q4) : copie `moteur.py`, `couches.py`, `mesurer.py`, `grille.py`, `verifier.py`, `construire.py` et `SCHEMA.md` de `docs/cadrage/test-aveugle-itachi/` dans `src/pas_a_pas/moteur/`, sans changer leur comportement ni leur interface en ligne de commande : chaque outil reste lançable depuis un dossier d'analyse (`python3 outils/<outil>.py …`). L'archive du test reste intacte. Tests de caractérisation sur une case synthétique générée par le test (la case de test commune de product.md §4, plus des aplats juste au-dessus et au-dessous des seuils de 250 et 80 px) : couches, attribution des aplats, compteur actuel d'encre non couverte, sorties de `verifier.py` et `construire.py`. Code hérité exempté du mode strict de mypy par un réglage par module dans pyproject.toml ; traitement de Ruff selon la réponse à QP5 (questions.md).",
+          "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` passe ; `uv run --frozen mypy` passe ; `git status --porcelain docs/cadrage` est vide ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Ne cite aucune exigence : une ligne terminée qui cite une REQ exige un test qui la nomme, et ces tests fixent l'ancien comportement. La première ligne de docstring des tests de caractérisation suit la réponse à QP4. Choix du mode de copie vers le dossier d'analyse : skill decide, noté dans le commit et la note de progrès (QP6). Le moteur lit une police DejaVu à un chemin fixe : à vérifier en CI."
+        },
+        {
+          "id": "M1.6",
+          "message": "feat: read separation lines from the analysis",
+          "content": "B1. Module `pas_a_pas.analyse` (technical.md §2), typé strict : lit une analyse, son cadre et son échelle (px → cm) ; le moteur prend désormais son échelle de là, sans changer son résultat. Lit le champ facultatif `separations` (technical.md §4.1 ; champ absent = aucune ligne de séparation) et refuse une ligne de séparation de moins de deux points avec un message qui la nomme (REQ-15, CA-15).",
+          "verification": "`uv run --frozen pytest tests/test_analyse.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Début des 5 h de B1 (semaine 2). La règle d'échelle n'existe ensuite qu'ici, pour B5."
+        },
+        {
+          "id": "M1.7",
+          "message": "feat: split flat blacks along separation lines",
+          "content": "B1. Le moteur trace chaque ligne de séparation sur 1 px en connexité 4 et découpe chaque aplat qu'elle coupe en morceaux d'aplat disjoints, comptés en connexité 8 (REQ-10, CA-10) ; il rattache chaque pixel d'encre situé sous la ligne au morceau voisin le plus proche, au plus grand à égalité (REQ-12, CA-10, CA-12) ; il laisse entier un aplat qu'une ligne entame sans le couper (REQ-18, CA-18) (technical.md §4.1). Tests sur la case de test commune de product.md §4.",
+          "verification": "`uv run --frozen pytest tests/test_separations.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "B1, dans les 5 h."
+        },
+        {
+          "id": "M1.8",
+          "message": "feat: give each flat piece to its part and draw every piece",
+          "content": "B1. Chaque morceau d'aplat va à la partie qui en contient la plus grande part (REQ-11, CA-11) ; aucun morceau n'est plus écarté pour sa taille : le seuil de 80 px du moteur disparaît (REQ-17 ; CA-17, les 40 px de la colonne x = 40 sont dessinés dans une étape). Changement voulu par technical.md §4.1 : le test de caractérisation du seuil de 80 px laisse la place à CA-17.",
+          "verification": "`uv run --frozen pytest tests/test_separations.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "B1, dans les 5 h."
+        },
+        {
+          "id": "M1.9",
+          "message": "docs: describe separation lines in the analysis format",
+          "content": "B1. Le format d'analyse livré avec le moteur (`src/pas_a_pas/moteur/SCHEMA.md`) décrit le champ `separations` : polyligne ouverte d'au moins deux points, en pixels de la case, tracée sur 1 px, l'encre sous la ligne rattachée au morceau voisin, avec un exemple ; il signale que l'ancienne façon (petits polygones dans `a_omettre`) retire de l'encre du personnage (REQ-16, CA-16 ; technical.md §4.1). Un test lit le fichier livré.",
+          "verification": "`uv run --frozen pytest tests/test_format_analyse.py` passe ; `grep -n separations src/pas_a_pas/moteur/SCHEMA.md` montre le champ et son exemple ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Placée avant le compteur : sans elle, l'IA qui analyse ne sait pas déclarer une ligne de séparation et B1 ne sert à rien si les 5 h s'arrêtent là. Grégory peut inverser M1.9 et M1.10."
+        },
+        {
+          "id": "M1.10",
+          "message": "feat: count undrawn ink from what the steps draw",
+          "content": "B1. Les traits et les aplats du pas-à-pas ne couvrent que des pixels d'encre de la case, rebouchage des aplats de `construire.py` compris (REQ-13, CA-13) ; à la fin de la construction, le moteur affiche le nombre de pixels d'encre du personnage qu'aucune étape ne dessine, calculé sur ce que les étapes dessinent vraiment, aplats compris (REQ-14, CA-14 ; REQ-17, CA-17 affiche « 0 »). Changement voulu (décision Q3) : le test de caractérisation de l'ancien compteur suit le nouveau calcul.",
+          "verification": "`uv run --frozen pytest tests/test_separations.py tests/test_moteur_caracterisation.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "notes": "Fin des 5 h de B1."
+        },
+        {
+          "id": "M1.11",
+          "message": "chore: freeze the engine at tag moteur-fige-1",
+          "content": "Humain, à la fin des 5 h de B1, fini ou non (pitch §2 B1 ; technical.md §6) : Grégory pose l'étiquette signée `moteur-fige-1` sur le commit en cours et note dans docs/plan/progress/M1.11.md les lignes de B1 faites et celles qui manquent.",
+          "verification": "`git tag -v moteur-fige-1` vérifie la signature ; la note docs/plan/progress/M1.11.md liste l'état de M1.6 à M1.10",
+          "status": "done",
+          "humanGate": "D",
+          "dependsOn": ["M1.5"],
+          "touches": ["docs/plan/progress/M1.11.md"],
+          "notes": "Dépend de M1.5 et non de M1.10 : le moteur se fige fini ou non. Les lignes de B1 non faites restent alors à retirer ou reporter par Grégory (HARNESS_PLAN_EDIT=1). À passer directement de todo à done."
+        },
+        {
+          "id": "M1.12",
+          "message": "chore: copy the frozen engine into the analysis folder",
+          "content": "Humain, avant la première analyse de la semaine 3 (technical.md §2, décision Q11) : Grégory copie dans le dossier d'analyse le moteur, ses outils et le format d'analyse tels qu'à l'étiquette `moteur-fige-1`, selon la procédure notée en M1.5 ; il relève `cleanupPeriodDays` dans `~/.claude/settings.json` au-delà de la fin du bilan (technical.md §6).",
+          "verification": "`mkdir -p /tmp/moteur-fige-1 && git archive moteur-fige-1 src/pas_a_pas | tar -x -C /tmp/moteur-fige-1` puis `diff -r` avec la copie du dossier d'analyse, selon la procédure de M1.5 : aucune différence ; `grep cleanupPeriodDays ~/.claude/settings.json` montre la nouvelle valeur",
+          "status": "done",
+          "humanGate": "E",
+          "notes": "Rien à committer hors de la note de progrès et du statut."
+        },
+        {
+          "id": "M1.13",
+          "message": "docs: propose the fake door copy",
+          "content": "Avant C1 (décision Q8) : brouillon de `docs/specs/design.md` écrit dans `docs/plan/proposals/<date>/docs/specs/design.md` : le texte exact de la page (promesse, extrait de l'exemple et sa note, prix, bouton, aveu, libellés et choix du formulaire, consentement, mention RGPD avec le service et le lieu relevés en M1.1, crédit de l'exemple, messages de champ manquant, de confirmation et d'échec) et ses états (chargée, formulaire affiché, envoi en cours, confirmé, échoué). Chaque phrase porte sa source ; un manque devient une question. Aucun nom de série.",
+          "verification": "`grep -lF \"Ce n'est pas encore ouvert, et rien ne vous sera demandé.\" docs/plan/proposals/*/docs/specs/design.md` trouve le brouillon ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "dependsOn": ["M1.1"],
+          "touches": ["docs/plan/proposals/**"],
+          "notes": "Couvre le texte de REQ-20 à REQ-39, cités ici seulement : une ligne terminée qui cite une REQ exige un test qui la nomme. Indépendante du moteur : peut tourner en parallèle de B1 (lanes.mjs)."
+        },
+        {
+          "id": "M1.14",
+          "message": "docs: adopt the fake door copy",
+          "content": "Humain : Grégory relit le brouillon de M1.13, tranche ses questions et l'adopte dans `docs/specs/design.md` (fichier qui lui appartient), avant le code de la page (décision Q8).",
+          "verification": "`grep -F \"Ce n'est pas encore ouvert, et rien ne vous sera demandé.\" docs/specs/design.md` ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "humanGate": "F"
+        },
+        {
+          "id": "M1.15",
+          "message": "ci: install the Playwright browser in CI",
+          "content": "Humain (fichier qui appartient à Grégory) : `.github/workflows/ci.yml` installe Chromium pour pytest-playwright après `uv sync --frozen` (ADR-0004, Conséquences), pour que les tests de bout en bout de la fausse porte tournent en CI comme en local (technical.md §5).",
+          "verification": "`grep -n 'playwright install' .github/workflows/ci.yml` ; `gh run list --workflow ci --limit 1` montre la dernière exécution verte",
+          "status": "done",
+          "humanGate": "G",
+          "dependsOn": ["M0.3"],
+          "touches": [".github/workflows/ci.yml"],
+          "notes": "Voir QP3. Indépendante du reste ; nécessaire avant M1.16. À passer directement de todo à done."
+        },
+        {
+          "id": "M1.16",
+          "message": "feat: add the fake door with its order button and notice",
+          "content": "C1. Dossier `site/` (ADR-0005) : `index.html`, une feuille de style et un script sans dépendance, au texte de `docs/specs/design.md`. Promesse, prix de 9,99 € et bouton « Commander » ; au clic, l'aveu puis le formulaire (REQ-21, CA-21) ; champs E-mail, Case voulue, Prix accepté, Abonnement payant à une IA (Claude, ChatGPT, aucun), « D'où venez-vous ? » (REQ-23, CA-23) ; aucun champ ni aucune requête de paiement (REQ-22, CA-22) ; page en français seulement, `lang=\"fr\"`, aucun lien vers une autre langue (REQ-38, CA-38). Banc de bout en bout pytest-playwright : `site/` servi en local par le test, réseau sortant intercepté par `page.route` (technical.md §5).",
+          "verification": "`uv run --frozen playwright install chromium` puis `uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "dependsOn": ["M1.14", "M1.15"],
+          "touches": ["site/**", "tests/fausse_porte/**"],
+          "notes": "C1, semaine 3 (3 h pour M1.16 à M1.20 et M1.22). Les lignes de C1 sont indépendantes de B5 : touches disjoints pour les voies parallèles."
+        },
+        {
+          "id": "M1.17",
+          "message": "feat: send the sign-up with its channel",
+          "content": "C1. Le script lit `ref` dans l'URL et envoie l'inscription par `fetch` au point d'envoi Forminit noté en M1.1, avec les champs de technical.md §4.3 : canal du lien de suivi (REQ-27, CA-27) ou `direct` sans `ref` (REQ-37, CA-37) ; échange de 20 minutes proposé sans être imposé, « non » s'il n'est pas coché (REQ-24, CA-24) ; prix accepté en nombre libre en euros, sans liste de choix (REQ-39, CA-39) ; confirmation qui remplace le formulaire quand le service accepte (REQ-34, CA-34). Service simulé par `page.route`, jamais appelé.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M1.18",
+          "message": "feat: refuse incomplete sign-ups and report failed ones",
+          "content": "C1. Envoi refusé sans requête quand le consentement n'est pas coché (REQ-25, CA-25) ; envoi refusé en nommant la précision manquante (REQ-26, CA-26) ; message d'échec quand le service répond par une erreur ou ne répond pas en 10 s (REQ-35, CA-35), les 10 s avancées par l'horloge de Playwright pour que le test reste rapide.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M1.19",
+          "message": "feat: count visits by channel without cookies",
+          "content": "C1. Script GoatCounter avec le code de site noté en M1.1 : chaque visite part vers la mesure d'audience avec l'adresse de la page, `ref` compris (REQ-28, CA-28 ; ADR-0006, technical.md §4.4) ; aucun cookie après chargement, clic sur « Commander » et inscription (REQ-36, CA-36). GoatCounter simulé par `page.route`.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M1.20",
+          "message": "feat: add the GDPR notice to the form",
+          "content": "C1. Mention RGPD au texte de `docs/specs/design.md` : elle nomme Forminit et le lieu d'hébergement confirmé en M1.1 (REQ-29, CA-29), dit que les réponses servent seulement à prévenir de l'ouverture et à proposer un échange (REQ-30, CA-30), et annonce la suppression des e-mails au plus tard le 30 juin 2027 (REQ-31, CA-31) ; la case de consentement suit.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M1.21",
+          "message": "chore: add the noted example extract to the fake door",
+          "content": "Humain, semaine 3, après B2 et B2' (hors plan) : Grégory dépose dans `site/exemple/` l'extrait du pas-à-pas de l'exemple Pepper&Carrot sous CC BY 4.0 et sa note, sous la forme décrite par `docs/specs/design.md`. Aucun autre dessin.",
+          "verification": "`ls site/exemple/` montre les fichiers que nomme `docs/specs/design.md`, tous tirés de l'exemple sous CC BY 4.0",
+          "status": "done",
+          "humanGate": "H",
+          "dependsOn": ["M1.12", "M1.14"],
+          "touches": ["site/exemple/**"],
+          "notes": "Voir QP2. Si l'exemple échoue à la grille, la case de repli le remplace et la page sort au début de la semaine 4 (pitch §2 B2')."
+        },
+        {
+          "id": "M1.22",
+          "message": "feat: show the noted example and its credit",
+          "content": "C1. La page montre la promesse, l'extrait du pas-à-pas de l'exemple et sa note, le prix et le bouton « Commander » (REQ-20, CA-20) ; elle crédite l'exemple à David Revoy avec un lien vers la licence CC BY 4.0, un lien vers l'œuvre d'origine et la précision que l'auteur n'est pas associé au projet (REQ-32, CA-32) ; le seul dessin de la page est l'exemple, et son texte ne contient ni « Pepper&Carrot » ni aucun nom de la liste des séries de Grégory (REQ-33, CA-33).",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "dependsOn": ["M1.20", "M1.21"],
+          "touches": ["site/**", "tests/fausse_porte/**"],
+          "notes": "La liste des séries de CA-33 (au moins celles de la règle de choix et de docs/cadrage/00-capture.md) doit être lisible par le test : voir QP7."
+        },
+        {
+          "id": "M1.23",
+          "message": "ci: publish the fake door on GitHub Pages",
+          "content": "Humain (action de publication ; technical.md §6, ADR-0005) : Grégory ajoute le workflow qui publie `site/` sur GitHub Pages, le déclenche, puis ouvre la page par le lien de suivi `ledevnovice` et vérifie la visite dans GoatCounter.",
+          "verification": "`curl -fsS https://ledevnovice.github.io/pas-a-pas-manga/ | grep -F 'lang=\"fr\"'` (adresse à confirmer) ; la visite du lien `?campaign=fausse-porte&ref=ledevnovice` apparaît dans GoatCounter",
+          "status": "done",
+          "humanGate": "I",
+          "notes": "Fin de la semaine 3, ou début de la semaine 4 si l'exemple de repli sert."
+        },
+        {
+          "id": "M1.24",
+          "message": "feat: pair the landmarks of two analyses",
+          "content": "B5, cœur pur de `pas_a_pas.stabilite` (technical.md §2, §4.6) : lit les repères et l'échelle par `pas_a_pas.analyse` ; apparie les repères un à un par assignation optimale à deux niveaux (`scipy.optimize.linear_sum_assignment`), qui maximise les paires à moins de 0,5 cm puis minimise la somme des distances (REQ-40, CA-40, CA-47) ; mesure chaque paire en cm à la moyenne des deux échelles, quel que soit l'ordre des dossiers (REQ-41, CA-41) ; calcule la part des paires à moins de 0,5 cm (REQ-42) et conclut « stable » dès 80 %, « instable » sinon (REQ-43, CA-42).",
+          "verification": "`uv run --frozen pytest tests/test_stabilite.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "dependsOn": ["M1.11"],
+          "touches": ["src/pas_a_pas/analyse.py", "src/pas_a_pas/stabilite*", "src/pas_a_pas/stabilite/**", "tests/test_stabilite*.py"],
+          "notes": "Semaine 5. Dépend du moteur figé, pour que l'ajout à `analyse` ne tombe pas dans l'étiquette ; indépendante de C1."
+        },
+        {
+          "id": "M1.25",
+          "message": "feat: add the stability script",
+          "content": "B5, commande `pas-a-pas-stabilite <dossier_analyse_1> <dossier_analyse_2>` (point d'entrée dans pyproject.toml ; CONTEXT.md) : affiche la part des paires à moins de 0,5 cm et la conclusion (REQ-42, REQ-43, CA-42) ; liste les repères restés sans paire, avec leur nom (REQ-44, CA-43) ; affiche les deux cadres à côté de la conclusion quand ils diffèrent (REQ-46, CA-45) ; s'arrête quand les fichiers de case des deux dossiers diffèrent (REQ-45, CA-44) ou quand une analyse n'a aucun repère, en nommant son dossier d'analyse (REQ-47, CA-46). Erreurs selon technical.md §4.5.",
+          "verification": "`uv run --frozen pytest tests/test_stabilite_script.py` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "touches": ["src/pas_a_pas/analyse.py", "src/pas_a_pas/stabilite*", "src/pas_a_pas/stabilite/**", "tests/test_stabilite*.py", "pyproject.toml"],
+          "notes": "Semaine 5, avant la relance de la case 1 (B5, 0,5 h d'attention, hors plan)."
+        },
+        {
+          "id": "M1.26",
+          "message": "docs: close milestone M1",
+          "content": "Humain : l'agent prépare le paquet de preuves `docs/plan/checkpoints/J.md` (skill close-milestone, commit `docs: prepare checkpoint J`) ; Grégory le relit (script de coût lancé sur une vraie analyse, moteur figé et lignes de B1 faites ou non, fausse porte publiée, script de stabilité), décide de la suite et marque la ligne terminée.",
+          "verification": "`test -f docs/plan/checkpoints/J.md` ; `node scripts/harness/verify.mjs --ci` est vert",
+          "status": "done",
+          "humanGate": "J",
+          "dependsOn": ["M1.23", "M1.25"],
+          "notes": "Les lignes de B1 non faites au moment du gel (M1.6 à M1.10) ne bloquent pas cette clôture : elles ne sont pas dans ses dépendances."
+        }
+      ]
+    }
+  ]
+}

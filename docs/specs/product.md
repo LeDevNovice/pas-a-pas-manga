@@ -229,7 +229,8 @@ x = 100 (technical.md §4.1).
   l'exemple, **alors** il lit le nom de David Revoy, un lien vers la licence CC BY 4.0, un lien vers
   l'œuvre d'origine et la précision que l'auteur n'est pas associé au projet.
 - **CA-33** (REQ-33) — **Étant donné** la fausse porte publiée, **quand** on inventorie ses dessins et
-  son texte visible, **alors** le seul dessin de la page est l'exemple sous CC BY 4.0, et le texte ne
+  son texte visible, **alors** le seul dessin figuratif de la page est l'exemple sous CC BY 4.0 (aucune autre image ;
+  des SVG en ligne faits seulement de traits, de formes géométriques et de texte sont permis), et le texte ne
   contient ni « Pepper&Carrot » ni aucun nom de la liste des séries tenue par Grégory (au moins celles
   des cases de la règle de choix et des exemples de `docs/cadrage/00-capture.md`).
 - **CA-34** (REQ-34) — **Étant donné** un service de formulaire qui accepte l'envoi, **quand** le

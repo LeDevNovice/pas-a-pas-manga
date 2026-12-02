@@ -110,8 +110,9 @@ adoptés (source : conversation 2026-11-30).
   vers l'œuvre d'origine, en précisant que l'auteur n'est pas associé au projet.
   (source : docs/cadrage/03-pitch.md §3 « L'exemple public » ; docs/cadrage/02-recherche.md R10 §6 ; crédit
   sans titre de série : conversation 2026-11-30)
-- **REQ-33** La fausse porte ne doit contenir aucune case protégée ni aucun nom de série dans son texte.
+- **REQ-33** La fausse porte ne doit contenir aucune case protégée, aucune page tirée d'une case protégée ni aucun nom de série dans son texte. Le seul dessin figuratif de la page est l'exemple ; des formes graphiques non figuratives (guides, grille, cadre et tiers, marques de coupe, gouttières, repères lettrés, coches) peuvent l'accompagner.
   (source : docs/cadrage/03-pitch.md §3, « aucun nom de série », lu strictement : conversation 2026-11-30)
+  Assouplissement : décision de Grégory du 2026-12-02 (brief Impeccable, docs/plan/proposals/2026-12-02/teaser/brief.md).
 - **REQ-34** Quand le service de formulaire accepte une inscription, la fausse porte doit confirmer
   l'inscription au visiteur. (source : conversation 2026-11-30)
 - **REQ-35** Si le service de formulaire refuse l'inscription ou ne répond pas dans les 10 s, alors la

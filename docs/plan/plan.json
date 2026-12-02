@@ -272,6 +272,63 @@
           "notes": "Les lignes de B1 non faites au moment du gel (M1.6 à M1.10) ne bloquent pas cette clôture : elles ne sont pas dans ses dépendances."
         }
       ]
+    },
+    {
+      "id": "M2",
+      "title": "La fausse porte en teaser, avant la diffusion (C2)",
+      "lines": [
+        {
+          "id": "M2.1",
+          "message": "docs: adopt the teaser direction",
+          "content": "Humain : Grégory adopte la direction du brief Impeccable (docs/plan/proposals/2026-12-02/teaser/brief.md) : REQ-33 et CA-33 assouplis pour des formes non figuratives, section « Identité visuelle » et textes T1 à T4 dans docs/specs/design.md, PRODUCT.md, installation d'Impeccable, et ce jalon.",
+          "verification": "`grep -n \"Identité visuelle\" docs/specs/design.md` ; `node scripts/harness/verify.mjs` est vert",
+          "status": "done",
+          "humanGate": "K",
+          "dependsOn": ["M1.26"]
+        },
+        {
+          "id": "M2.2",
+          "message": "feat: refuse an invalid price and block double sends",
+          "content": "design.md §1.9 et §2 : « Prix accepté » non numérique ou négatif refusé avec son message, sans requête (REQ-39, décision D13) ; état « Envoi en cours » : champs et bouton inactifs, libellé « Envoi en cours… », un seul envoi, retour à l'état actif sur échec (REQ-35). Lève le BLOCK du checkpoint J.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "todo",
+          "dependsOn": ["M2.1"],
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M2.3",
+          "message": "feat: bring the avowal into view and announce each state",
+          "content": "Au clic sur « Commander », défilement jusqu'à l'aveu et focus dessus, `aria-expanded` sur le bouton (REQ-21) ; champs fautifs en `aria-invalid` et focus sur le premier (REQ-26) ; confirmation annoncée (REQ-34) ; textes alternatifs des quatre étapes (design.md, T1). Critique Impeccable F1, F7, F10, F11, F18.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
+          "status": "todo",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M2.4",
+          "message": "feat: dress the fake door as a manuscript page",
+          "content": "Identité visuelle de design.md : jetons de couleur, polices hébergées dans `site/` (choix par skill decide), composition en planche (case d'accroche, planche de l'exemple, cartouche de l'offre, aveu en case), grille, cadre, tiers, marques de coupe et repères lettrés en SVG non figuratif (REQ-33) ; formulaire regroupé, « (facultatif) » (T2), note en trois cases (T3), mention RGPD compacte ; images plus grandes avec lien pleine taille, `width`/`height`, `loading=\"lazy\"`. Critique F4 à F6, F8, F9, F12 à F14, F16, F17, F19.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `.claude/skills/impeccable/scripts/impeccable detect site/` sans constat ; captures 390 × 844 et 1440 × 900 dans la note de progrès ; `node scripts/harness/verify.mjs` est vert",
+          "status": "todo",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M2.5",
+          "message": "feat: pencil then ink the page as it is read",
+          "content": "Mouvement de design.md : guides bleus tracés puis encrage à l'arrivée, au défilement des cases de l'exemple et à l'ouverture de l'aveu ; uniquement transform, opacity, clip-path et traits SVG, sans bibliothèque ; `prefers-reduced-motion` : tout est dessiné d'emblée ; jamais de retard sur l'aveu ni sur le bouton.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` passe, dont un test en mouvement réduit (aveu et bouton visibles sans attente) ; relecture impeccable-motion-reviewer ; `node scripts/harness/verify.mjs` est vert",
+          "status": "todo",
+          "touches": ["site/**", "tests/fausse_porte/**"]
+        },
+        {
+          "id": "M2.6",
+          "message": "docs: republish the teaser",
+          "content": "Humain : Grégory relance le workflow Pages, vérifie que la page publiée est `site/index.html`, fait un envoi réel de test vers Forminit depuis la page publiée puis le supprime, avant la diffusion C2.",
+          "verification": "`curl -fsS https://ledevnovice.github.io/pas-a-pas-manga/ | sha256sum` égale `sha256sum site/index.html` ; l'envoi de test apparaît dans Forminit",
+          "status": "todo",
+          "humanGate": "L",
+          "dependsOn": ["M2.5"]
+        }
+      ]
     }
   ]
 }

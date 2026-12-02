@@ -2,9 +2,9 @@
 
 > Adoptée par Grégory le 2026-12-02 (ligne M1.14, décision Q8), à partir du brouillon de M1.13
 > (`docs/plan/proposals/2026-12-02/docs/specs/design.md`).
-> **Portée** : le texte exact de la page et ses états. Pas d'identité visuelle écrite ici : une
-> feuille de style minimale et lisible, choisie au moment du code (ADR-0005, page jetable ; décision D11
-> du 2026-12-02).
+> **Portée** : le texte exact de la page, ses états et, depuis le 2026-12-02 (ligne M2.1), son
+> identité visuelle (§5), qui remplace la décision D11 (feuille de style minimale). Source de §5 : brief
+> Impeccable `docs/plan/proposals/2026-12-02/teaser/brief.md`, adopté par Grégory le 2026-12-02.
 >
 > Conventions :
 > - Entre « », le texte exact affiché, au caractère près.
@@ -56,12 +56,12 @@ décision D2 du 2026-12-02)
 - Extrait : quatre étapes du pas-à-pas de l'exemple, dans cet ordre, chacune avec sa légende telle que
   le pas-à-pas l'écrit (source : décision Q8 ; choix : décision D5 du 2026-12-02) :
 
-  | Fichier | Légende |
-  |---|---|
-  | `site/exemple/etape-03.jpg` | « 03 Les repères clés » |
-  | `site/exemple/etape-05.jpg` | « 05 La tête en volume » |
-  | `site/exemple/etape-06.jpg` | « 06 Le corps en volume » |
-  | `site/exemple/etape-08.jpg` | « 08 Les yeux fermés et les sourcils » |
+  | Fichier | Légende | Texte alternatif (T1, 2026-12-02) |
+  |---|---|---|
+  | `site/exemple/etape-03.jpg` | « 03 Les repères clés » | « Étape 03 : à gauche, la case d'origine et ses repères clés en rouge ; à droite, les mêmes repères seuls sur la feuille. » |
+  | `site/exemple/etape-05.jpg` | « 05 La tête en volume » | « Étape 05 : la tête construite en volume, sur la case et sur la feuille. » |
+  | `site/exemple/etape-06.jpg` | « 06 Le corps en volume » | « Étape 06 : le corps construit en volume, sur la case et sur la feuille. » |
+  | `site/exemple/etape-08.jpg` | « 08 Les yeux fermés et les sourcils » | « Étape 08 : les yeux fermés et les sourcils posés, avec un zoom sur une grille de 1 cm. » |
 
   Ce sont les images du moteur figé, telles quelles (`~/analyses/exemple/etapes/`, analyse du
   2026-12-02). Pas d'écran du rendu final : le modèle est un crayonné, dont les traits pâles ne
@@ -69,6 +69,8 @@ décision D2 du 2026-12-02)
 - Note : « Note : réussie. Construction juste à 8 étapes sur 8, contrôles justes à 4 sur 4, parties
   tirées au sort justes à 3 sur 3. » — le résultat de la grille pour cette analyse (source : CONTEXT.md
   « Note » ; docs/cadrage/04-grille.md §5 ; docs/cadrage/notes/exemple.md ; décision D4 du 2026-12-02).
+  La phrase reste affichée telle quelle ; elle est doublée de trois cases cochées : « Construction 8/8 »,
+  « Contrôles 4/4 », « Parties tirées au sort 3/3 » (T3, 2026-12-02).
 - Crédit, juste sous l'extrait (REQ-32, CA-32) :
   - « Dessin d'origine : David Revoy, sous licence CC BY 4.0. » — « CC BY 4.0 » est un lien vers
     `https://creativecommons.org/licenses/by/4.0/deed.fr`.
@@ -121,6 +123,8 @@ décision D2 du 2026-12-02)
 - Pas de valeur préremplie dans « Prix accepté » : un exemple chiffré orienterait la réponse
   (proposition).
 - 0 € est une réponse valable : le visiteur ne paierait pas (décision D13 du 2026-12-02).
+- Les champs facultatifs (lignes 5 et 6) portent à côté de leur libellé, sans le changer, la mention
+  « facultatif » (T2, 2026-12-02).
 - Bouton d'envoi : « Envoyer mes précisions » (source : CONTEXT.md « Précisions » ; proposition).
 - Les trois choix de l'abonnement reprennent CA-23 (« Claude, ChatGPT, aucun »), avec une majuscule
   à « Aucun » comme premier mot de son choix.
@@ -203,5 +207,56 @@ s'applique (proposition).
 ## 4. Questions encore ouvertes
 
 Tranchées le 2026-12-02 : D1 à D13 (voir les sections citées ; D4, D5 et D6 au §1.3, avec l'exemple
-noté de B2').
+noté de B2'). T1 à T4 du brief teaser tranchées le 2026-12-02 : T1 (§1.3), T2 (§1.6), T3 (§1.3),
+T4 : aucun intertitre pour l'offre.
+
+## 5. Identité visuelle
+
+(source : brief Impeccable du 2026-12-02, §3 à §5 ; critique et audit Impeccable du 2026-12-02 ;
+choix de Grégory du 2026-12-02 : ton « feuille de construction » mêlé à la planche de manga, mouvement
+ambitieux, direction « papier manuscrit du mangaka » mise en planche)
+
+### 5.1 Monde
+
+- La page est une feuille de manuscrit manga avant encrage : fond papier blanc épais (pas crème),
+  guides au crayon bleu non reproductible, cadre intérieur, marques de coupe aux coins, encre noire,
+  et le rouge des repères de l'exemple comme seul accent.
+- Composition en **planche** : des cases de tailles différentes séparées par des gouttières, une grande
+  case pour l'accroche, une case qui déborde du cadre intérieur ; pas une colonne unique.
+- Trame de construction : grille de 1 cm et tiers ; repères lettrés rouges (A, B, C…) comme marqueurs de
+  section ; numéros d'étape comme numérotation.
+- Formes ajoutées uniquement non figuratives (REQ-33) : guides, grille, cadre, tiers, marques de coupe,
+  gouttières, repères lettrés, coches. Aucun autre dessin que les quatre étapes de l'exemple.
+
+### 5.2 Couleur et typographie
+
+- Couleur, stratégie restreinte : blanc papier, encre noire, bleu non reproductible pour toute la
+  structure, rouge des repères pour l'action principale et l'aveu. Contrastes WCAG AA au moins.
+- Typographie : une face d'affiche au caractère de lettrage de titre de chapitre pour l'accroche, une
+  face de texte très lisible pour le corps et le formulaire, des chiffres tabulaires pour les mesures.
+  Faces sous licence libre, fichiers `woff2` dans `site/`, deux au plus ; aucune police chez un tiers.
+
+### 5.3 Parcours visuel
+
+1. Premier écran : le nom en petit, comme un titre de série dans la marge ; la première phrase de la
+   promesse en accroche dans la grande case ; l'étape 03 dans une case voisine ; le cartouche « 9,99 € la
+   case — Commander » visible au premier écran sur ordinateur, juste sous le pli sur téléphone.
+2. L'exemple en planche de quatre cases (03, 05, 06, 08), puis la note (phrase et trois cases cochées),
+   puis le crédit, plus discret. Chaque image mène à sa version pleine taille.
+3. L'offre : prix et bouton réunis dans un cartouche ; « Commander » est l'action principale de la page.
+4. Au clic : la page amène l'aveu à l'écran et lui donne le focus ; l'aveu est une case à part, de plus
+   grand poids visuel que le prix.
+5. Le formulaire reste sobre et lisible, sans effet ; champs obligatoires d'abord ; mention RGPD en bloc
+   compact entre le consentement et le bouton d'envoi.
+6. La confirmation remplace le formulaire dans une case, annoncée aux lecteurs d'écran.
+
+### 5.4 Mouvement
+
+- Une seule idée : **crayonné bleu, puis encrage**. Les guides et le cadre se tracent, puis images et
+  texte apparaissent à l'encre.
+- À l'arrivée (premier écran, en moins d'une seconde et demie), au défilement (cases de l'exemple) et à
+  l'ouverture de l'aveu. Jamais sur le formulaire.
+- Seulement `transform`, `opacity`, `clip-path` et traits SVG ; aucune bibliothèque (ADR-0005).
+- Avec `prefers-reduced-motion`, tout est dessiné et encré d'emblée.
+- Le mouvement ne retarde jamais la lecture de l'aveu ni l'accès au bouton.
 
