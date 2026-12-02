@@ -185,7 +185,7 @@
           "message": "feat: send the sign-up with its channel",
           "content": "C1. Le script lit `ref` dans l'URL et envoie l'inscription par `fetch` au point d'envoi Forminit noté en M1.1, avec les champs de technical.md §4.3 : canal du lien de suivi (REQ-27, CA-27) ou `direct` sans `ref` (REQ-37, CA-37) ; échange de 20 minutes proposé sans être imposé, « non » s'il n'est pas coché (REQ-24, CA-24) ; prix accepté en nombre libre en euros, sans liste de choix (REQ-39, CA-39) ; confirmation qui remplace le formulaire quand le service accepte (REQ-34, CA-34). Service simulé par `page.route`, jamais appelé.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {

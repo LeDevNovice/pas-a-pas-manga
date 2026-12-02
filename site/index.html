@@ -27,6 +27,7 @@
       <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
 
       <form id="formulaire">
+        <input type="hidden" name="canal" value="direct">
         <p>
           <label for="email">E-mail</label>
           <input id="email" name="email" type="email" autocomplete="email">
@@ -52,7 +53,17 @@
           <small id="aide-provenance">Le groupe, le forum ou le site qui vous a mené ici.</small>
           <input id="provenance" name="provenance" type="text" aria-describedby="aide-provenance">
         </p>
+        <p>
+          <label><input type="checkbox" name="echange_20_min"> J'accepte un échange de 20 minutes pour parler de mes dessins.</label>
+        </p>
+        <p>
+          <label><input type="checkbox" name="consentement"> J'accepte que mes réponses soient conservées et utilisées comme l'indique la mention ci-dessous.</label>
+        </p>
+        <p>
+          <button type="submit">Envoyer mes précisions</button>
+        </p>
       </form>
+      <div id="confirmation" hidden></div>
     </section>
   </main>
 </body>

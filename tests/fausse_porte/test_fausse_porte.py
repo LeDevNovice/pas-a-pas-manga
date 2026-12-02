@@ -1,8 +1,15 @@
 """Tests de bout en bout de la fausse porte (lot C1) : promesse, prix, bouton, aveu, formulaire."""
 
-from playwright.sync_api import Page, expect
+import json
+from typing import Any
+
+from playwright.sync_api import Page, Route, expect
 
 AVEU = "Ce n'est pas encore ouvert, et rien ne vous sera demandé."
+CONSENTEMENT = (
+    "J'accepte que mes réponses soient conservées et utilisées "
+    "comme l'indique la mention ci-dessous."
+)
 
 
 def test_aveu_avant_le_formulaire_au_clic(fausse_porte: Page) -> None:
@@ -71,7 +78,7 @@ def test_aucune_donnee_de_paiement(fausse_porte: Page, requetes_sortantes: list[
         champ = champs.nth(i)
         autocomplete = champ.get_attribute("autocomplete") or ""
         assert not autocomplete.startswith("cc-"), autocomplete
-        libelles = champ.evaluate("c => [...c.labels].map(l => l.textContent).join(' ')")
+        libelles = champ.evaluate("c => [...(c.labels ?? [])].map(l => l.textContent).join(' ')")
         attributs = [champ.get_attribute("name") or "", champ.get_attribute("id") or ""]
         description = " ".join([*attributs, libelles]).lower()
         for mot in ("carte", "card", "iban", "bic", "cvc", "cvv", "expiration", "paiement"):
@@ -90,3 +97,191 @@ def test_page_en_francais_seulement(fausse_porte: Page) -> None:
     noms = page.locator("a, button").all_inner_texts()
     for nom in noms:
         assert nom.strip().lower() not in {"en", "english", "anglais", "es", "español", "de"}, nom
+
+
+POINT_ENVOI = "https://forminit.com/f/ezpgk8t716h"
+CONFIRMATION = (
+    "Merci, votre inscription est enregistrée. Un e-mail vous préviendra si le service ouvre."
+)
+CONFIRMATION_ECHANGE = (
+    "Vous avez accepté un échange de 20 minutes : un e-mail vous proposera un moment."
+)
+
+
+def simuler_service(page: Page, statut: int = 200) -> list[dict[str, Any]]:
+    """Simule Forminit (technical.md §5) et note le corps JSON de chaque envoi reçu."""
+    recus: list[dict[str, Any]] = []
+
+    def repondre(route: Route) -> None:
+        requete = route.request
+        assert requete.method == "POST"
+        assert requete.headers["content-type"] == "application/json"
+        recus.append(json.loads(requete.post_data or ""))
+        corps: dict[str, Any]
+        if statut == 200:
+            corps = {"success": True, "redirectUrl": None, "submission": {}}
+        else:
+            corps = {"success": False, "error": "FORM_DISABLED", "code": statut, "message": "-"}
+        route.fulfill(status=statut, content_type="application/json", body=json.dumps(corps))
+
+    page.route(POINT_ENVOI, repondre)
+    return recus
+
+
+def remplir_inscription_valide(page: Page, prix: str = "5") -> None:
+    afficher_formulaire(page)
+    page.get_by_label("E-mail", exact=True).fill("dessin@example.org")
+    page.get_by_label("Case voulue", exact=True).fill("Itachi sous la pluie")
+    page.get_by_label("Prix accepté", exact=True).fill(prix)
+    page.get_by_role("radio", name="ChatGPT", exact=True).check()
+    page.get_by_label("D'où venez-vous ?", exact=True).fill("un serveur Discord")
+    page.get_by_label(CONSENTEMENT, exact=True).check()
+
+
+def envoyer(page: Page) -> None:
+    page.get_by_role("button", name="Envoyer mes précisions", exact=True).click()
+
+
+def valeurs(envoi: dict[str, Any]) -> dict[str, Any]:
+    """Les blocs d'un envoi Forminit (`{"blocks": [{type, name, value}]}`), par nom."""
+    return {bloc["name"]: bloc["value"] for bloc in envoi["blocks"]}
+
+
+def test_canal_du_lien_de_suivi(
+    page: Page, adresse_site: str, requetes_sortantes: list[str]
+) -> None:
+    """REQ-27 / CA-27 : arrivé par `ref=discord-manga`, l'inscription porte ce canal."""
+    recus = simuler_service(page)
+    page.goto(f"{adresse_site}?campaign=fausse-porte&ref=discord-manga")
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert len(recus) == 1
+    assert valeurs(recus[0])["canal"] == "discord-manga"
+    assert requetes_sortantes == []
+
+
+def test_canal_direct_sans_lien_de_suivi(fausse_porte: Page, requetes_sortantes: list[str]) -> None:
+    """REQ-37 / CA-37 : arrivé sans paramètre `ref`, l'inscription porte le canal `direct`."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert valeurs(recus[0])["canal"] == "direct"
+
+
+def test_echange_propose_sans_etre_impose(fausse_porte: Page) -> None:
+    """REQ-24 / CA-24 : échange non coché d'avance ; non coché, l'inscription part avec « non »."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+    echange = page.get_by_label(
+        "J'accepte un échange de 20 minutes pour parler de mes dessins.", exact=True
+    )
+    expect(echange).not_to_be_checked()
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    expect(page.get_by_text(CONFIRMATION_ECHANGE, exact=True)).to_have_count(0)
+    envoi = valeurs(recus[0])
+    assert envoi["echange_20_min"] == "non"
+    assert envoi["consentement"] == "oui"
+
+
+def test_echange_coche(fausse_porte: Page) -> None:
+    """REQ-24 : échange coché, l'inscription part avec « oui » et la confirmation l'annonce."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+    page.get_by_label(
+        "J'accepte un échange de 20 minutes pour parler de mes dessins.", exact=True
+    ).check()
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION_ECHANGE, exact=True)).to_be_visible()
+    assert valeurs(recus[0])["echange_20_min"] == "oui"
+
+
+def test_prix_nombre_libre_en_euros(fausse_porte: Page) -> None:
+    """REQ-39 / CA-39 : « 7,50 » part comme 7,50 € ; le champ n'offre aucune liste de choix."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="7,50")
+    prix = page.get_by_label("Prix accepté", exact=True)
+    assert prix.evaluate("c => c.tagName") == "INPUT"
+    assert prix.get_attribute("list") is None
+    expect(page.locator("form select, form datalist")).to_have_count(0)
+    expect(prix).to_have_value("7,50")
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert {"type": "number", "name": "prix_accepte", "value": 7.5} in recus[0]["blocks"]
+
+
+def test_prix_avec_point_decimal(fausse_porte: Page) -> None:
+    """REQ-39 : « 7.50 » vaut aussi 7,50 € (design.md §1.6)."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="7.50")
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert valeurs(recus[0])["prix_accepte"] == 7.5
+
+
+def test_inscription_complete_au_format_forminit(fausse_porte: Page) -> None:
+    """REQ-23 / REQ-27 : chaque champ de technical.md §4.3 part une fois, en bloc Forminit."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert sorted(recus[0]["blocks"], key=lambda b: b["name"]) == [
+        {"type": "radio", "name": "abonnement_ia", "value": "chatgpt"},
+        {"type": "text", "name": "canal", "value": "direct"},
+        {"type": "text", "name": "case_voulue", "value": "Itachi sous la pluie"},
+        {"type": "text", "name": "consentement", "value": "oui"},
+        {"type": "text", "name": "echange_20_min", "value": "non"},
+        {"type": "email", "name": "email", "value": "dessin@example.org"},
+        {"type": "number", "name": "prix_accepte", "value": 5},
+        {"type": "text", "name": "provenance", "value": "un serveur Discord"},
+    ]
+
+
+def test_confirmation_remplace_le_formulaire(fausse_porte: Page) -> None:
+    """REQ-34 / CA-34 : le service accepte, la confirmation remplace le formulaire, l'aveu reste."""
+    page = fausse_porte
+    simuler_service(page)
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    expect(page.locator("form")).to_be_hidden()
+    expect(page.get_by_text(AVEU, exact=True)).to_be_visible()
+
+
+def test_pas_de_confirmation_si_le_service_refuse(fausse_porte: Page) -> None:
+    """REQ-34 : un refus du service n'affiche pas la confirmation et laisse le formulaire."""
+    page = fausse_porte
+    recus = simuler_service(page, statut=403)
+    remplir_inscription_valide(page)
+
+    with page.expect_response(POINT_ENVOI):
+        envoyer(page)
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+
+    assert len(recus) == 1
+    expect(page.locator("form")).to_be_visible()
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_have_count(0)
