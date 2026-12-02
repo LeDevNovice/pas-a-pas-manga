@@ -24,5 +24,8 @@ jobs:
       - name: Install Python and dependencies
         run: uv sync --frozen
 
+      - name: Install the Playwright browser
+        run: uv run --frozen playwright install --with-deps chromium
+
       # Same gate as pre-push: harness self-tests, plan, requirements, project check.
       - run: node scripts/harness/verify.mjs --ci

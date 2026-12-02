@@ -164,7 +164,7 @@
           "message": "ci: install the Playwright browser in CI",
           "content": "Humain (fichier qui appartient à Grégory) : `.github/workflows/ci.yml` installe Chromium pour pytest-playwright après `uv sync --frozen` (ADR-0004, Conséquences), pour que les tests de bout en bout de la fausse porte tournent en CI comme en local (technical.md §5).",
           "verification": "`grep -n 'playwright install' .github/workflows/ci.yml` ; `gh run list --workflow ci --limit 1` montre la dernière exécution verte",
-          "status": "todo",
+          "status": "done",
           "humanGate": "G",
           "dependsOn": ["M0.3"],
           "touches": [".github/workflows/ci.yml"],
