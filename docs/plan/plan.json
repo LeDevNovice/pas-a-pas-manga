@@ -156,7 +156,7 @@
           "message": "docs: adopt the fake door copy",
           "content": "Humain : Grégory relit le brouillon de M1.13, tranche ses questions et l'adopte dans `docs/specs/design.md` (fichier qui lui appartient), avant le code de la page (décision Q8).",
           "verification": "`grep -F \"Ce n'est pas encore ouvert, et rien ne vous sera demandé.\" docs/specs/design.md` ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "humanGate": "F"
         },
         {
