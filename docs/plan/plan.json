@@ -291,7 +291,7 @@
           "message": "feat: refuse an invalid price and block double sends",
           "content": "design.md §1.9 et §2 : « Prix accepté » non numérique ou négatif refusé avec son message, sans requête (REQ-39, décision D13) ; état « Envoi en cours » : champs et bouton inactifs, libellé « Envoi en cours… », un seul envoi, retour à l'état actif sur échec (REQ-35). Lève le BLOCK du checkpoint J.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "dependsOn": ["M2.1"],
           "touches": ["site/**", "tests/fausse_porte/**"]
         },

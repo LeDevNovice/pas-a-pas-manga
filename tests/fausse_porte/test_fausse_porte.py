@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
 from playwright.sync_api import Page, Route, expect
 
 AVEU = "Ce n'est pas encore ouvert, et rien ne vous sera demandé."
@@ -371,6 +372,70 @@ def test_envoi_refuse_avec_un_e_mail_mal_forme(
     assert requetes_sortantes == []
 
 
+REFUS_PRIX = "Prix accepté : indiquez un nombre positif ou nul, en euros."
+
+
+def test_envoi_refuse_avec_un_prix_negatif(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """REQ-39, décision D13 (design §1.9) : un prix négatif est refusé par la page, rien ne part."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="-3")
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text(REFUS_PRIX)
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+
+
+@pytest.mark.parametrize("prix", ["sept", "7,5,0", "1e3", "Infinity", "0x10"])
+def test_envoi_refuse_avec_un_prix_qui_n_est_pas_un_nombre(
+    fausse_porte: Page, requetes_sortantes: list[str], prix: str
+) -> None:
+    """REQ-39 : « nombre libre, en euros » ; ce qui n'est pas un nombre décimal est refusé."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix=prix)
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text(REFUS_PRIX)
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+
+
+def test_prix_nul_accepte(fausse_porte: Page) -> None:
+    """Décision D13 (design §1.6) : 0 € est une réponse valable, l'inscription part avec 0."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="0")
+
+    envoyer(page)
+
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+    assert valeurs(recus[0])["prix_accepte"] == 0
+
+
+def test_prix_refuse_avant_le_consentement(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """Design §1.9 : prix non valable et consentement non coché, seul le message du prix."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="-1")
+    page.get_by_label(CONSENTEMENT, exact=True).uncheck()
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text(REFUS_PRIX)
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+
+
 def test_echec_quand_le_service_repond_par_une_erreur(fausse_porte: Page) -> None:
     """REQ-35 / CA-35 : le service répond par une erreur, la page dit que l'inscription a échoué."""
     page = fausse_porte
@@ -421,6 +486,47 @@ def test_echec_quand_le_service_ne_repond_pas_en_10_s(
 
     expect(page.get_by_role("alert")).to_have_text(ECHEC)
     assert len(retenues) == 1
+
+
+def test_envoi_en_cours_un_seul_envoi_puis_retour_actif_sur_echec(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """Design §2, état « Envoi en cours » ; REQ-35 : champs et bouton inactifs, un seul envoi,
+    formulaire de nouveau actif et rempli après l'échec."""
+    page = fausse_porte
+    retenues: list[Route] = []
+    page.route(POINT_ENVOI, lambda route: retenues.append(route))
+    remplir_inscription_valide(page)
+    formulaire = page.locator("form")
+    bouton = formulaire.locator("button[type=submit]")
+
+    with page.expect_request(POINT_ENVOI):
+        envoyer(page)
+
+    expect(bouton).to_have_text("Envoi en cours…")
+    expect(bouton).to_be_disabled()
+    for nom in (
+        "email",
+        "case_voulue",
+        "prix_accepte",
+        "provenance",
+        "echange_20_min",
+        "consentement",
+    ):
+        expect(formulaire.locator(f"[name={nom}]")).to_be_disabled()
+    for choix in formulaire.locator("[name=abonnement_ia]").all():
+        expect(choix).to_be_disabled()
+    formulaire.evaluate("f => f.requestSubmit()")
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert len(retenues) == 1
+
+    retenues[0].fulfill(status=500, content_type="application/json", body="{}")
+
+    expect(page.get_by_role("alert")).to_have_text(ECHEC)
+    expect(page.get_by_role("button", name="Envoyer mes précisions", exact=True)).to_be_enabled()
+    expect(page.get_by_label("Prix accepté", exact=True)).to_be_enabled()
+    expect(page.get_by_label("Case voulue", exact=True)).to_have_value("Itachi sous la pluie")
+    assert requetes_sortantes == []
 
 
 ADRESSE_PUBLIEE = "https://fausse-porte.test/"
