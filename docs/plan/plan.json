@@ -137,7 +137,7 @@
           "message": "chore: copy the frozen engine into the analysis folder",
           "content": "Humain, avant la première analyse de la semaine 3 (technical.md §2, décision Q11) : Grégory copie dans le dossier d'analyse le moteur, ses outils et le format d'analyse tels qu'à l'étiquette `moteur-fige-1`, selon la procédure notée en M1.5 ; il relève `cleanupPeriodDays` dans `~/.claude/settings.json` au-delà de la fin du bilan (technical.md §6).",
           "verification": "`mkdir -p /tmp/moteur-fige-1 && git archive moteur-fige-1 src/pas_a_pas | tar -x -C /tmp/moteur-fige-1` puis `diff -r` avec la copie du dossier d'analyse, selon la procédure de M1.5 : aucune différence ; `grep cleanupPeriodDays ~/.claude/settings.json` montre la nouvelle valeur",
-          "status": "todo",
+          "status": "done",
           "humanGate": "E",
           "notes": "Rien à committer hors de la note de progrès et du statut."
         },
