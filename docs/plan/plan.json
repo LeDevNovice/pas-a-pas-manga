@@ -228,7 +228,7 @@
           "message": "feat: show the noted example and its credit",
           "content": "C1. La page montre la promesse, l'extrait du pas-à-pas de l'exemple et sa note, le prix et le bouton « Commander » (REQ-20, CA-20) ; elle crédite l'exemple à David Revoy avec un lien vers la licence CC BY 4.0, un lien vers l'œuvre d'origine et la précision que l'auteur n'est pas associé au projet (REQ-32, CA-32) ; le seul dessin de la page est l'exemple, et son texte ne contient ni « Pepper&Carrot » ni aucun nom de la liste des séries de Grégory (REQ-33, CA-33).",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "dependsOn": ["M1.20", "M1.21"],
           "touches": ["site/**", "tests/fausse_porte/**"],
           "notes": "La liste des séries de CA-33 (au moins celles de la règle de choix et de docs/cadrage/00-capture.md) doit être lisible par le test : voir QP7."

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -505,3 +506,122 @@ def test_mention_rgpd_au_texte_du_design_sous_le_consentement(fausse_porte: Page
         "ne dépose aucun cookie.",
         "Envoyer mes précisions",
     ]
+
+
+ETAPES_DE_L_EXEMPLE = [
+    ("exemple/etape-03.jpg", "03 Les repères clés"),
+    ("exemple/etape-05.jpg", "05 La tête en volume"),
+    ("exemple/etape-06.jpg", "06 Le corps en volume"),
+    ("exemple/etape-08.jpg", "08 Les yeux fermés et les sourcils"),
+]
+NOTE_DE_L_EXEMPLE = (
+    "Note : réussie. Construction juste à 8 étapes sur 8, contrôles justes à 4 sur 4, "
+    "parties tirées au sort justes à 3 sur 3."
+)
+
+
+def test_extrait_de_l_exemple_et_sa_note(fausse_porte: Page) -> None:
+    """REQ-20 / CA-20 : la page montre quatre étapes de l'exemple dans l'ordre et sa note."""
+    page = fausse_porte
+    expect(page.get_by_role("heading", name="Un exemple", exact=True)).to_be_visible()
+    expect(
+        page.get_by_text(
+            "Quelques étapes d'un pas-à-pas fait sur une case de bande dessinée sous licence "
+            "libre, d'un style proche du manga.",
+            exact=True,
+        )
+    ).to_be_visible()
+
+    etapes = page.locator("figure")
+    expect(etapes).to_have_count(len(ETAPES_DE_L_EXEMPLE))
+    for i, (fichier, legende) in enumerate(ETAPES_DE_L_EXEMPLE):
+        etape = etapes.nth(i)
+        expect(etape.locator("figcaption")).to_have_text(legende)
+        image = etape.locator("img")
+        expect(image).to_be_visible()
+        expect(image).to_have_attribute("src", fichier)
+        assert image.evaluate("(img) => img.complete && img.naturalWidth > 0")
+
+    expect(page.get_by_text(NOTE_DE_L_EXEMPLE, exact=True)).to_be_visible()
+
+
+LICENCE = "https://creativecommons.org/licenses/by/4.0/deed.fr"
+OEUVRE_D_ORIGINE = (
+    "https://www.peppercarrot.com/fr/viewer/"
+    "sketchbook__2023-07-24_Pepper-feels-sorry_by-David-Revoy.html"
+)
+
+
+def test_credit_de_l_exemple(fausse_porte: Page) -> None:
+    """REQ-32 / CA-32 : David Revoy, lien vers la licence CC BY 4.0 et vers l'œuvre, non associé."""
+    page = fausse_porte
+    credit = page.locator("#exemple")
+    expect(
+        credit.get_by_text("Dessin d'origine : David Revoy, sous licence CC BY 4.0.", exact=True)
+    ).to_be_visible()
+    expect(credit.get_by_role("link", name="CC BY 4.0", exact=True)).to_have_attribute(
+        "href", LICENCE
+    )
+    expect(
+        credit.get_by_role("link", name="Voir l'œuvre d'origine.", exact=True)
+    ).to_have_attribute("href", OEUVRE_D_ORIGINE)
+    expect(
+        credit.get_by_text(
+            "Case réduite à ses traits en noir et blanc et découpée en étapes.", exact=True
+        )
+    ).to_be_visible()
+    expect(
+        credit.get_by_text("David Revoy n'est pas associé à ce projet.", exact=True)
+    ).to_be_visible()
+
+
+SERIES = Path(__file__).resolve().parent / "series.txt"
+SCRIPT_DE_LA_PAGE = Path(__file__).resolve().parents[2] / "site" / "fausse-porte.js"
+
+
+def series_de_gregory() -> list[str]:
+    """La liste des séries de CA-33 (QP7) : un nom par ligne, `#` pour un commentaire."""
+    lignes = (ligne.strip() for ligne in SERIES.read_text(encoding="utf-8").splitlines())
+    return [ligne for ligne in lignes if ligne and not ligne.startswith("#")]
+
+
+def test_seul_dessin_l_exemple(fausse_porte: Page) -> None:
+    """REQ-33 / CA-33 : formulaire affiché, le seul dessin de la page est l'exemple."""
+    page = fausse_porte
+    afficher_formulaire(page)
+
+    sources = page.locator("img").evaluate_all(
+        "(imgs) => imgs.map((img) => img.getAttribute('src'))"
+    )
+    assert sources == [fichier for fichier, _ in ETAPES_DE_L_EXEMPLE]
+    expect(page.locator("svg, canvas, picture, video, object, embed, iframe")).to_have_count(0)
+    fonds = page.evaluate(
+        """() => [...document.querySelectorAll('*'), document.documentElement]
+            .flatMap((el) => [el, ...['::before', '::after']].map((pseudo) =>
+                pseudo === el ? getComputedStyle(el) : getComputedStyle(el, pseudo)))
+            .map((style) => style.backgroundImage + style.content)
+            .filter((valeur) => valeur.includes('url('))"""
+    )
+    assert fonds == []
+
+
+def test_aucun_nom_de_serie_dans_le_texte(fausse_porte: Page) -> None:
+    """REQ-33 / CA-33 : ni « Pepper&Carrot » ni série de la liste de Grégory dans le texte."""
+    page = fausse_porte
+    series = series_de_gregory()
+    assert "Pepper&Carrot" in series
+    afficher_formulaire(page)
+
+    texte = "\n".join(
+        [
+            page.title(),
+            page.locator("body").inner_text(),
+            *page.locator("[alt], [title], [aria-label], [placeholder]").evaluate_all(
+                "(els) => els.flatMap((el) => ['alt', 'title', 'aria-label', 'placeholder']"
+                ".map((nom) => el.getAttribute(nom) ?? ''))"
+            ),
+            SCRIPT_DE_LA_PAGE.read_text(encoding="utf-8"),
+        ]
+    ).casefold()
+    trouvees = [serie for serie in series if serie.casefold() in texte]
+    assert trouvees == []

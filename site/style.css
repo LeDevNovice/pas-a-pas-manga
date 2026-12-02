@@ -55,3 +55,24 @@ fieldset label {
   font-size: 0.875rem;
   color: #555;
 }
+
+figure {
+  margin: 1.5rem 0;
+}
+
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #ddd;
+}
+
+.credit,
+figcaption {
+  font-size: 0.875rem;
+  color: #555;
+}
+
+.note {
+  font-weight: bold;
+}

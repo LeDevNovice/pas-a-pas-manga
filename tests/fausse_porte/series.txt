@@ -1,0 +1,6 @@
+# Séries de la liste tenue par Grégory (REQ-33, CA-33, QP7) : un nom par ligne ; # commente.
+# À compléter par Grégory avec les séries des 5 cases de la règle de choix, une fois ses volumes figés.
+Pepper&Carrot
+Dragon Ball
+Dragon Ball Z
+Naruto
