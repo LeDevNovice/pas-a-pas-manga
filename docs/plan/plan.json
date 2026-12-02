@@ -41,7 +41,7 @@
           "message": "docs: confirm the form service and open the audience counter",
           "content": "Humain, semaine 1 (part de A2 sur la fausse porte ; pitch §2) : Grégory revérifie l'offre gratuite de Forminit et le lieu d'hébergement des réponses (ADR-0007), crée le formulaire Forminit et le site GoatCounter (technical.md §6, aucun secret dans le dépôt), et note dans docs/plan/progress/M1.1.md, relevés du jour et sources : offre, lieu d'hébergement, adresse du point d'envoi du formulaire, code du site GoatCounter, format d'envoi documenté par Forminit (technical.md §4.3).",
           "verification": "`grep -iE 'forminit|goatcounter' docs/plan/progress/M1.1.md` montre l'offre, le lieu d'hébergement, le point d'envoi et le code GoatCounter, chacun avec sa source et sa date",
-          "status": "todo",
+          "status": "done",
           "humanGate": "B",
           "touches": ["docs/plan/progress/M1.1.md"],
           "notes": "Ligne humaine indépendante du code : à passer directement de todo à done. Si l'offre ou l'hébergement diffèrent du relevé du 2026-11-30, ADR-0007 et CA-29 (REQ-29) sont à revoir avant M1.13. Le reste de A2 (communautés de dessin) est hors du plan (absent.md)."
