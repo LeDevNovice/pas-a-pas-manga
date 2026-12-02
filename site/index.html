@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pas-à-pas manga</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="fausse-porte.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Pas-à-pas manga</h1>
+
+    <section id="promesse">
+      <p>Choisissez une case de manga. Recevez son pas-à-pas pour la redessiner au crayon, de la construction aux aplats.</p>
+      <p>Des repères et des contrôles placent les proportions avant le contour : l'erreur se voit tout de suite, pas au milieu du dessin.</p>
+      <p>Rien n'est inventé : chaque étape reprend les traits de votre case, et à la fin toute l'encre est dessinée.</p>
+    </section>
+
+    <section id="offre">
+      <p class="prix">9,99 € la case</p>
+      <button type="button" id="commander">Commander</button>
+    </section>
+
+    <section id="suite" hidden>
+      <p id="aveu">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
+      <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
+
+      <form id="formulaire">
+        <p>
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email">
+        </p>
+        <p>
+          <label for="case_voulue">Case voulue</label>
+          <small id="aide-case_voulue">La case que vous voudriez dessiner : la série, la scène.</small>
+          <input id="case_voulue" name="case_voulue" type="text" aria-describedby="aide-case_voulue">
+        </p>
+        <p>
+          <label for="prix_accepte">Prix accepté</label>
+          <small id="aide-prix_accepte">Le prix que vous accepteriez de payer pour une case, en euros.</small>
+          <span class="montant"><input id="prix_accepte" name="prix_accepte" type="text" inputmode="decimal" aria-describedby="aide-prix_accepte"> €</span>
+        </p>
+        <fieldset>
+          <legend>Abonnement payant à une IA</legend>
+          <label><input type="radio" name="abonnement_ia" value="claude"> Claude</label>
+          <label><input type="radio" name="abonnement_ia" value="chatgpt"> ChatGPT</label>
+          <label><input type="radio" name="abonnement_ia" value="aucun"> Aucun</label>
+        </fieldset>
+        <p>
+          <label for="provenance">D'où venez-vous ?</label>
+          <small id="aide-provenance">Le groupe, le forum ou le site qui vous a mené ici.</small>
+          <input id="provenance" name="provenance" type="text" aria-describedby="aide-provenance">
+        </p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

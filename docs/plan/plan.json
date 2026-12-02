@@ -175,7 +175,7 @@
           "message": "feat: add the fake door with its order button and notice",
           "content": "C1. Dossier `site/` (ADR-0005) : `index.html`, une feuille de style et un script sans dépendance, au texte de `docs/specs/design.md`. Promesse, prix de 9,99 € et bouton « Commander » ; au clic, l'aveu puis le formulaire (REQ-21, CA-21) ; champs E-mail, Case voulue, Prix accepté, Abonnement payant à une IA (Claude, ChatGPT, aucun), « D'où venez-vous ? » (REQ-23, CA-23) ; aucun champ ni aucune requête de paiement (REQ-22, CA-22) ; page en français seulement, `lang=\"fr\"`, aucun lien vers une autre langue (REQ-38, CA-38). Banc de bout en bout pytest-playwright : `site/` servi en local par le test, réseau sortant intercepté par `page.route` (technical.md §5).",
           "verification": "`uv run --frozen playwright install chromium` puis `uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "dependsOn": ["M1.14", "M1.15"],
           "touches": ["site/**", "tests/fausse_porte/**"],
           "notes": "C1, semaine 3 (3 h pour M1.16 à M1.20 et M1.22). Les lignes de C1 sont indépendantes de B5 : touches disjoints pour les voies parallèles."

@@ -1,0 +1,52 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.prix {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1.5rem;
+}
+
+label,
+small {
+  display: block;
+}
+
+small {
+  color: #555;
+}
+
+input[type="email"],
+input[type="text"] {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.montant input {
+  width: 8rem;
+}
+
+fieldset label {
+  display: inline-block;
+  margin-right: 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}
