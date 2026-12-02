@@ -1,5 +1,6 @@
 """Tests de bout en bout de la fausse porte (lot C1) : promesse, prix, bouton, aveu, formulaire."""
 
+import datetime
 import json
 from typing import Any
 
@@ -285,3 +286,136 @@ def test_pas_de_confirmation_si_le_service_refuse(fausse_porte: Page) -> None:
     assert len(recus) == 1
     expect(page.locator("form")).to_be_visible()
     expect(page.get_by_text(CONFIRMATION, exact=True)).to_have_count(0)
+
+
+REFUS_CONSENTEMENT = "Cochez la case de consentement pour envoyer vos précisions."
+ECHEC = "L'inscription a échoué. Vos réponses sont toujours là : réessayez dans quelques secondes."
+
+
+def test_envoi_refuse_sans_consentement(fausse_porte: Page, requetes_sortantes: list[str]) -> None:
+    """REQ-25 / CA-25 : tout rempli, consentement non coché : refus, aucune requête au service."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+    page.get_by_label(CONSENTEMENT, exact=True).uncheck()
+
+    envoyer(page)
+
+    expect(page.get_by_text(REFUS_CONSENTEMENT, exact=True)).to_be_visible()
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+    expect(page.locator("form")).to_be_visible()
+
+
+def test_envoi_refuse_en_nommant_la_precision_manquante(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """REQ-26 / CA-26 : tout rempli sauf « Prix accepté » : refus, le message nomme le champ."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page, prix="")
+
+    envoyer(page)
+
+    expect(page.get_by_text("Il manque : Prix accepté.", exact=True)).to_be_visible()
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+
+
+def test_plusieurs_precisions_manquantes_un_seul_message(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """REQ-26 : libellés manquants dans l'ordre du formulaire ; un seul message (design §1.9)."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    afficher_formulaire(page)
+    page.get_by_label("Case voulue", exact=True).fill("   ")
+    page.get_by_label("Prix accepté", exact=True).fill("5")
+
+    envoyer(page)
+
+    message = page.get_by_role("alert")
+    expect(message).to_have_text("Il manque : E-mail, Case voulue, Abonnement payant à une IA.")
+    expect(page.get_by_text(REFUS_CONSENTEMENT, exact=True)).to_have_count(0)
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+
+
+def test_precisions_requises_dans_le_html(fausse_porte: Page) -> None:
+    """ADR-0005, design §1.9 : `required` reste dans le HTML ; le script remplace les bulles."""
+    page = fausse_porte
+    for nom in ("email", "case_voulue", "prix_accepte", "abonnement_ia", "consentement"):
+        expect(page.locator(f"form [name={nom}]").first).to_have_attribute("required", "")
+    expect(page.locator("form")).to_have_attribute("novalidate", "")
+
+
+def test_envoi_refuse_avec_un_e_mail_mal_forme(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """ADR-0005, design §1.9 : une adresse mal formée est refusée par la page, rien ne part."""
+    page = fausse_porte
+    recus = simuler_service(page)
+    remplir_inscription_valide(page)
+    page.get_by_label("E-mail", exact=True).fill("dessin@")
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text("E-mail : cette adresse n'est pas valide.")
+    page.evaluate("() => new Promise((fini) => setTimeout(fini, 100))")
+    assert recus == []
+    assert requetes_sortantes == []
+
+
+def test_echec_quand_le_service_repond_par_une_erreur(fausse_porte: Page) -> None:
+    """REQ-35 / CA-35 : le service répond par une erreur, la page dit que l'inscription a échoué."""
+    page = fausse_porte
+    recus = simuler_service(page, statut=500)
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text(ECHEC)
+    assert len(recus) == 1
+    expect(page.locator("form")).to_be_visible()
+    expect(page.get_by_label("Case voulue", exact=True)).to_have_value("Itachi sous la pluie")
+
+
+def test_echec_quand_le_reseau_coupe_l_envoi(
+    fausse_porte: Page, requetes_sortantes: list[str]
+) -> None:
+    """REQ-35 : l'envoi n'aboutit pas (erreur réseau), la page dit que l'inscription a échoué."""
+    page = fausse_porte
+    remplir_inscription_valide(page)
+
+    envoyer(page)
+
+    expect(page.get_by_role("alert")).to_have_text(ECHEC)
+    assert requetes_sortantes == [POINT_ENVOI]
+
+
+def test_echec_quand_le_service_ne_repond_pas_en_10_s(
+    page: Page, adresse_site: str, requetes_sortantes: list[str]
+) -> None:
+    """REQ-35 / CA-35 : sans réponse du service en 10 s, la page dit que l'inscription a échoué."""
+    page.clock.install(time=datetime.datetime(2027, 1, 4, 9, 0, 0))
+    retenues: list[Route] = []
+
+    def retenir(route: Route) -> None:
+        retenues.append(route)
+
+    page.route(POINT_ENVOI, retenir)
+    page.goto(adresse_site)
+    page.clock.pause_at(datetime.datetime(2027, 1, 4, 10, 0, 0))
+    remplir_inscription_valide(page)
+
+    with page.expect_request(POINT_ENVOI):
+        envoyer(page)
+    page.clock.run_for(9_999)
+    expect(page.get_by_text(ECHEC, exact=True)).to_have_count(0)
+    page.clock.run_for(1)
+
+    expect(page.get_by_role("alert")).to_have_text(ECHEC)
+    assert len(retenues) == 1

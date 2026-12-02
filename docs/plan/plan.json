@@ -193,7 +193,7 @@
           "message": "feat: refuse incomplete sign-ups and report failed ones",
           "content": "C1. Envoi refusé sans requête quand le consentement n'est pas coché (REQ-25, CA-25) ; envoi refusé en nommant la précision manquante (REQ-26, CA-26) ; message d'échec quand le service répond par une erreur ou ne répond pas en 10 s (REQ-35, CA-35), les 10 s avancées par l'horloge de Playwright pour que le test reste rapide.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {

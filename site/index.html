@@ -26,27 +26,27 @@
       <p id="aveu">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
       <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
 
-      <form id="formulaire">
+      <form id="formulaire" novalidate>
         <input type="hidden" name="canal" value="direct">
         <p>
           <label for="email">E-mail</label>
-          <input id="email" name="email" type="email" autocomplete="email">
+          <input id="email" name="email" type="email" autocomplete="email" required>
         </p>
         <p>
           <label for="case_voulue">Case voulue</label>
           <small id="aide-case_voulue">La case que vous voudriez dessiner : la série, la scène.</small>
-          <input id="case_voulue" name="case_voulue" type="text" aria-describedby="aide-case_voulue">
+          <input id="case_voulue" name="case_voulue" type="text" required aria-describedby="aide-case_voulue">
         </p>
         <p>
           <label for="prix_accepte">Prix accepté</label>
           <small id="aide-prix_accepte">Le prix que vous accepteriez de payer pour une case, en euros.</small>
-          <span class="montant"><input id="prix_accepte" name="prix_accepte" type="text" inputmode="decimal" aria-describedby="aide-prix_accepte"> €</span>
+          <span class="montant"><input id="prix_accepte" name="prix_accepte" type="text" required inputmode="decimal" aria-describedby="aide-prix_accepte"> €</span>
         </p>
         <fieldset>
           <legend>Abonnement payant à une IA</legend>
-          <label><input type="radio" name="abonnement_ia" value="claude"> Claude</label>
-          <label><input type="radio" name="abonnement_ia" value="chatgpt"> ChatGPT</label>
-          <label><input type="radio" name="abonnement_ia" value="aucun"> Aucun</label>
+          <label><input type="radio" name="abonnement_ia" required value="claude"> Claude</label>
+          <label><input type="radio" name="abonnement_ia" required value="chatgpt"> ChatGPT</label>
+          <label><input type="radio" name="abonnement_ia" required value="aucun"> Aucun</label>
         </fieldset>
         <p>
           <label for="provenance">D'où venez-vous ?</label>
@@ -57,8 +57,9 @@
           <label><input type="checkbox" name="echange_20_min"> J'accepte un échange de 20 minutes pour parler de mes dessins.</label>
         </p>
         <p>
-          <label><input type="checkbox" name="consentement"> J'accepte que mes réponses soient conservées et utilisées comme l'indique la mention ci-dessous.</label>
+          <label><input type="checkbox" name="consentement" required> J'accepte que mes réponses soient conservées et utilisées comme l'indique la mention ci-dessous.</label>
         </p>
+        <p id="message" role="alert" hidden></p>
         <p>
           <button type="submit">Envoyer mes précisions</button>
         </p>
