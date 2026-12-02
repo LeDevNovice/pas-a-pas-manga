@@ -146,7 +146,7 @@
           "message": "docs: propose the fake door copy",
           "content": "Avant C1 (décision Q8) : brouillon de `docs/specs/design.md` écrit dans `docs/plan/proposals/<date>/docs/specs/design.md` : le texte exact de la page (promesse, extrait de l'exemple et sa note, prix, bouton, aveu, libellés et choix du formulaire, consentement, mention RGPD avec le service et le lieu relevés en M1.1, crédit de l'exemple, messages de champ manquant, de confirmation et d'échec) et ses états (chargée, formulaire affiché, envoi en cours, confirmé, échoué). Chaque phrase porte sa source ; un manque devient une question. Aucun nom de série.",
           "verification": "`grep -lF \"Ce n'est pas encore ouvert, et rien ne vous sera demandé.\" docs/plan/proposals/*/docs/specs/design.md` trouve le brouillon ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "dependsOn": ["M1.1"],
           "touches": ["docs/plan/proposals/**"],
           "notes": "Couvre le texte de REQ-20 à REQ-39, cités ici seulement : une ligne terminée qui cite une REQ exige un test qui la nomme. Indépendante du moteur : peut tourner en parallèle de B1 (lanes.mjs)."
