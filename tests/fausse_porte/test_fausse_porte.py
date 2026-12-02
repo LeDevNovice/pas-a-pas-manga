@@ -785,7 +785,8 @@ def test_extrait_de_l_exemple_et_sa_note(fausse_porte: Page) -> None:
         image = etape.locator("img")
         expect(image).to_be_visible()
         expect(image).to_have_attribute("src", fichier)
-        assert image.evaluate("(img) => img.complete && img.naturalWidth > 0")
+        image.scroll_into_view_if_needed()  # chargement à l'approche
+        assert image.evaluate("(img) => img.decode().then(() => img.naturalWidth > 0)")
 
     expect(page.get_by_text(NOTE_DE_L_EXEMPLE, exact=True)).to_be_visible()
 
@@ -854,6 +855,15 @@ def series_de_gregory() -> list[str]:
     return [ligne for ligne in lignes if ligne and not ligne.startswith("#")]
 
 
+ELEMENTS_SVG_NON_FIGURATIFS = frozenset(
+    {
+        "svg", "g", "defs", "pattern", "symbol", "use",
+        "line", "polyline", "rect", "circle",
+        "text", "tspan",
+    }
+)  # fmt: skip
+
+
 def test_seul_dessin_l_exemple(fausse_porte: Page) -> None:
     """REQ-33 / CA-33 : formulaire affiché, le seul dessin de la page est l'exemple."""
     page = fausse_porte
@@ -863,7 +873,24 @@ def test_seul_dessin_l_exemple(fausse_porte: Page) -> None:
         "(imgs) => imgs.map((img) => img.getAttribute('src'))"
     )
     assert sources == [fichier for fichier, _ in ETAPES_DE_L_EXEMPLE]
-    expect(page.locator("svg, canvas, picture, video, object, embed, iframe")).to_have_count(0)
+    expect(page.locator("canvas, picture, video, object, embed, iframe")).to_have_count(0)
+    # Les SVG en ligne sont permis s'ils ne sont faits que de traits, de formes géométriques et de
+    # texte (CA-33, 2026-12-02) : ni `path`, ni `image`, ni `foreignObject`, ni lien externe.
+    hors_traits = page.evaluate(
+        """(permis) => [...document.querySelectorAll('svg *')]
+            .map((e) => e.localName)
+            .filter((nom) => !permis.includes(nom))""",
+        list(ELEMENTS_SVG_NON_FIGURATIFS),
+    )
+    assert hors_traits == []
+    references = page.evaluate(
+        """() => [...document.querySelectorAll('svg [href], svg [*|href]')]
+            .map((e) => e.getAttribute('href') ?? e.getAttribute('xlink:href'))"""
+    )
+    assert all(ref.startswith("#") for ref in references), references
+    # Ces formes ne disent rien : elles restent muettes pour les lecteurs d'écran.
+    parlants = page.locator("svg:not(svg svg):not([aria-hidden='true'])")
+    expect(parlants).to_have_count(0)
     fonds = page.evaluate(
         """() => [...document.querySelectorAll('*'), document.documentElement]
             .flatMap((el) => [el, ...['::before', '::after']].map((pseudo) =>

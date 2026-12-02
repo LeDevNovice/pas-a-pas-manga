@@ -1,78 +1,647 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1a1a1a;
-  background: #fff;
+/* La feuille de manuscrit manga avant encrage, mise en planche (design.md §5). */
+
+/* Faces sous licence SIL OFL 1.1 (polices/OFL-*.txt), sous-ensemble latin (design.md §5.2). */
+@font-face {
+  font-family: "Dela Gothic One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("polices/dela-gothic-one-400-latin.woff2") format("woff2");
 }
 
-main {
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("polices/atkinson-hyperlegible-next-latin.woff2") format("woff2");
 }
 
-.prix {
-  font-size: 1.5rem;
-  font-weight: bold;
+:root {
+  /* Corps de 17 px, en proportion de la taille choisie par le lecteur. */
+  font-size: 106.25%;
+
+  /* Couleur, stratégie restreinte (design.md §5.2). */
+  --papier: #fdfdfc;
+  --bureau: #e6e9ed;
+  --encre: #161616;
+  --encre-douce: #3f4247;
+  --bleu: #7cc3e3;
+  --bleu-texte: #1a6189;
+  --rouge: #c9241b;
+  --rouge-fonce: #a01c15;
+
+  --affiche: "Dela Gothic One", "Atkinson Hyperlegible Next", sans-serif;
+  --texte: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  --marge: 0.75rem;
+  --cadre: 0.875rem;
+  --gouttiere: 1rem;
+  --trait-case: 2px;
+  --hauteur-cartouche: 4.5rem;
+
+  /* Le cartouche reste collé en bas : rien de focalisé ne doit passer dessous. */
+  scroll-padding-bottom: calc(var(--hauteur-cartouche) + 1rem);
+  color-scheme: light;
 }
 
-button {
-  font: inherit;
-  padding: 0.5rem 1.5rem;
-}
-
-label,
-small {
-  display: block;
-}
-
-small {
-  color: #555;
-}
-
-input[type="email"],
-input[type="text"] {
-  font: inherit;
-  width: 100%;
+* {
   box-sizing: border-box;
-}
-
-.montant input {
-  width: 8rem;
-}
-
-fieldset label {
-  display: inline-block;
-  margin-right: 1rem;
 }
 
 [hidden] {
   display: none !important;
 }
 
-#mention-rgpd {
+body {
+  margin: 0;
+  font-family: var(--texte);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--encre);
+  background: var(--papier);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--bleu);
+  color: var(--encre);
+}
+
+:focus-visible {
+  outline: 3px solid var(--bleu-texte);
+  outline-offset: 3px;
+}
+
+a {
+  color: var(--encre);
+  text-decoration-color: var(--rouge);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--rouge-fonce);
+}
+
+/* ---- La feuille ---- */
+
+.feuille {
+  position: relative;
+  overflow-x: clip;
+  background: var(--papier);
+  padding: calc(var(--marge) * 2.5) calc(var(--marge) * 2);
+}
+
+main {
+  position: relative;
+}
+
+/* ---- Guides au crayon bleu : grille de 1 cm, cadre intérieur, tiers, marques de coupe ---- */
+
+.trame,
+.cadre {
+  position: absolute;
+  pointer-events: none;
+}
+
+.trame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.trame line {
+  stroke: var(--bleu);
+  stroke-width: 1;
+  stroke-opacity: 0.32;
+}
+
+.cadre {
+  inset: var(--cadre);
+  width: calc(100% - 2 * var(--cadre));
+  height: calc(100% - 2 * var(--cadre));
+  overflow: visible;
+  fill: none;
+  stroke: var(--bleu);
+  stroke-width: 1.5;
+}
+
+/* Sur téléphone, les tiers traverseraient le texte : ils ne se tracent que sur ordinateur. */
+.cadre .tiers {
+  display: none;
+  stroke-dasharray: 6 6;
+  stroke-opacity: 0.6;
+}
+
+.cadre .coupe {
+  stroke: var(--encre);
+  stroke-width: 1;
+}
+
+/* ---- Repères lettrés rouges, marqueurs de section ---- */
+
+.repere {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  vertical-align: -0.2em;
+  margin-right: 0.5rem;
+  fill: none;
+  stroke: var(--rouge);
+  stroke-width: 1.75;
+}
+
+.repere text {
+  fill: var(--rouge);
+  stroke: none;
+  font-family: var(--texte);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--affiche);
+  font-weight: 400;
   font-size: 0.875rem;
-  color: #555;
+  letter-spacing: 0.04em;
+  color: var(--bleu-texte);
 }
 
-figure {
-  margin: 1.5rem 0;
+h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--affiche);
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.2;
 }
 
-figure img {
+p {
+  margin: 0 0 0.75em;
+}
+
+/* ---- Les cases ---- */
+
+.case {
+  margin: 0 0 var(--gouttiere);
+  border: var(--trait-case) solid var(--encre);
+  background: var(--papier);
+}
+
+.case-accroche {
+  padding: 1.125rem 1rem 1rem;
+}
+
+.case-accroche p:last-child {
+  margin-bottom: 0;
+}
+
+.accroche {
+  font-family: var(--affiche);
+  font-size: clamp(2rem, 1.5rem + 1.4vw, 2.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin-bottom: 0.6em;
+}
+
+.insecable {
+  white-space: nowrap;
+}
+
+.presentation {
+  color: var(--encre-douce);
+  max-width: 34rem;
+}
+
+.pleine-taille {
   display: block;
-  max-width: 100%;
-  height: auto;
-  border: 1px solid #ddd;
+  cursor: zoom-in;
 }
 
-.credit,
-figcaption {
-  font-size: 0.875rem;
-  color: #555;
+.etape img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.etape figcaption {
+  padding: 0.5rem 0.75rem;
+  border-top: var(--trait-case) solid var(--encre);
+  font-weight: 650;
+  font-size: 0.9375rem;
+}
+
+.rangee {
+  display: flex;
+  flex-direction: column;
+  gap: 0 var(--gouttiere);
+}
+
+.bilan {
+  padding: 0.25rem 0 var(--gouttiere);
 }
 
 .note {
-  font-weight: bold;
+  font-weight: 700;
+  max-width: 34rem;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.controles li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border: var(--trait-case) solid var(--encre);
+  font-weight: 700;
+}
+
+.coche {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke-width: 2;
+}
+
+.coche rect {
+  stroke: var(--encre);
+  stroke-width: 1.5;
+}
+
+.coche polyline {
+  stroke: var(--rouge);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+
+.credit {
+  font-size: 0.875rem;
+  color: var(--encre-douce);
+  max-width: 34rem;
+}
+
+.credit p {
+  margin-bottom: 0.35em;
+}
+
+/* ---- Le cartouche de l'offre ---- */
+
+.cartouche {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--hauteur-cartouche);
+  margin: 0 calc(var(--marge) * -2) var(--gouttiere);
+  padding: 0.625rem calc(var(--marge) * 2);
+  border-top: var(--trait-case) solid var(--encre);
+  background: var(--papier);
+  box-shadow: 0 -0.5rem 1.25rem -0.75rem rgb(22 22 22 / 0.35);
+}
+
+.prix {
+  margin: 0 auto 0 0;
+  font-family: var(--affiche);
+  font-size: 1.125rem;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+#commander {
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: var(--trait-case) solid var(--rouge);
+  background: var(--rouge);
+  color: var(--papier);
+  font-weight: 750;
+  font-size: 1rem;
+}
+
+#commander:hover {
+  background: var(--rouge-fonce);
+  border-color: var(--rouge-fonce);
+}
+
+#commander[aria-expanded="true"] {
+  background: var(--papier);
+  color: var(--rouge-fonce);
+}
+
+.cartouche .repere {
+  margin-right: 0;
+}
+
+/* ---- L'aveu et le formulaire ---- */
+
+.case-aveu {
+  padding: 1.25rem;
+  border-color: var(--rouge);
+  border-width: 3px;
+}
+
+#aveu {
+  font-family: var(--affiche);
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.25rem);
+  line-height: 1.3;
+  color: var(--rouge-fonce);
+  text-wrap: balance;
+}
+
+#aveu:focus {
+  outline: none;
+}
+
+.case-aveu:focus-within {
+  outline: 3px solid var(--bleu-texte);
+  outline-offset: 3px;
+}
+
+.case-aveu p:last-child {
+  margin-bottom: 0;
+}
+
+#formulaire,
+#confirmation {
+  max-width: 40rem;
+}
+
+#formulaire > p,
+#formulaire > fieldset {
+  margin: 0 0 1.25rem;
+}
+
+label {
+  display: block;
+  font-weight: 650;
+}
+
+small {
+  display: block;
+  color: var(--encre-douce);
+  font-size: 0.9375rem;
+}
+
+input[type="email"],
+input[type="text"] {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.625rem;
+  border: 1.5px solid var(--encre);
+  border-radius: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+}
+
+.montant {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.montant input[type="text"] {
+  width: 8rem;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--rouge);
+  outline: 2px solid var(--rouge);
+  outline-offset: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin-right: 1.25rem;
+  font-weight: 400;
+}
+
+#formulaire label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  flex: none;
+  accent-color: var(--encre);
+}
+
+/* Champs obligatoires d'abord ; les facultatifs forment un groupe à part (design.md §5.3.5). */
+#formulaire > .premier-facultatif {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--bleu);
+}
+
+.libelle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.625rem;
+}
+
+.facultatif {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--bleu-texte);
+}
+
+#mention-rgpd {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--bleu);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--encre-douce);
+}
+
+#mention-rgpd p {
+  margin: 0 0 0.3em;
+}
+
+#mention-rgpd p:last-child {
+  margin-bottom: 0;
+}
+
+#message {
+  font-weight: 700;
+  color: var(--rouge-fonce);
+}
+
+#formulaire button[type="submit"] {
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border: var(--trait-case) solid var(--encre);
+  background: var(--encre);
+  color: var(--papier);
+  font-weight: 700;
+}
+
+#formulaire button[type="submit"]:hover {
+  background: var(--encre-douce);
+}
+
+#formulaire :disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+#confirmation {
+  padding: 1.25rem;
+  border: var(--trait-case) solid var(--encre);
+  font-weight: 650;
+}
+
+#confirmation p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---- Ordinateur : la planche ---- */
+
+@media (min-width: 60rem) {
+  :root {
+    --marge: 1.5rem;
+    --cadre: 1.5rem;
+    --gouttiere: 1.25rem;
+  }
+
+  body {
+    background: var(--bureau);
+    padding: 1.5rem;
+  }
+
+  .feuille {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 2.5rem 3rem 1.5rem;
+    box-shadow: 0 0.25rem 1.5rem rgb(22 22 22 / 0.12);
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: var(--gouttiere);
+    align-items: start;
+  }
+
+  main > *,
+  #exemple > * {
+    grid-column: 1 / -1;
+  }
+
+  /* Les cases de l'exemple entrent dans la planche de la page. */
+  #exemple {
+    display: contents;
+  }
+
+  .cadre .tiers {
+    display: inline;
+  }
+
+  .case-accroche {
+    grid-column: 1 / 7;
+    grid-row: 2 / span 3;
+    align-self: stretch;
+    padding: 2rem 1.75rem 1.75rem;
+  }
+
+  #exemple > h2 {
+    grid-column: 7 / -1;
+    grid-row: 2;
+  }
+
+  #exemple > .presentation {
+    grid-column: 7 / -1;
+    grid-row: 3;
+  }
+
+  #exemple > .etape-voisine {
+    grid-column: 7 / -1;
+    grid-row: 4;
+  }
+
+  /* Rangées justifiées : chaque case prend la largeur de son image, à hauteur égale. */
+  .rangee {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  /* La rangée 05-06 déborde du cadre intérieur, jusque dans la marge (design.md §5.1). */
+  .rangee:first-of-type {
+    margin-right: calc(-3rem + var(--cadre) / 2);
+  }
+
+  .rangee > .etape-haute {
+    flex: 1.198 1 0;
+  }
+
+  .rangee > .etape-large {
+    flex: 2.055 1 0;
+  }
+
+  .rangee > .bilan {
+    flex: 1 1 0;
+    padding-top: 0;
+  }
+
+  .cartouche {
+    grid-column: 7 / -1;
+    justify-self: end;
+    margin: 0 0 var(--gouttiere);
+    padding: 0.625rem 0.625rem 0.625rem 1.25rem;
+    border: var(--trait-case) solid var(--encre);
+    gap: 1.5rem;
+    bottom: 1rem;
+    box-shadow: none;
+  }
+
+  .prix {
+    font-size: 1.625rem;
+  }
+
+  #suite {
+    grid-column: 1 / 9;
+  }
 }

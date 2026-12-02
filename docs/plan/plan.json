@@ -308,7 +308,7 @@
           "message": "feat: dress the fake door as a manuscript page",
           "content": "Identité visuelle de design.md : jetons de couleur, polices hébergées dans `site/` (choix par skill decide), composition en planche (case d'accroche, planche de l'exemple, cartouche de l'offre, aveu en case), grille, cadre, tiers, marques de coupe et repères lettrés en SVG non figuratif (REQ-33) ; formulaire regroupé, « (facultatif) » (T2), note en trois cases (T3), mention RGPD compacte ; images plus grandes avec lien pleine taille, `width`/`height`, `loading=\"lazy\"`. Critique F4 à F6, F8, F9, F12 à F14, F16, F17, F19.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `.claude/skills/impeccable/scripts/impeccable detect site/` sans constat ; captures 390 × 844 et 1440 × 900 dans la note de progrès ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {

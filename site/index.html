@@ -12,51 +12,87 @@
           integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 </head>
 <body>
+  <div class="feuille">
+    <svg class="trame" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="grille-1cm" width="1cm" height="1cm" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="1cm" y2="0"/>
+          <line x1="0" y1="0" x2="0" y2="1cm"/>
+        </pattern>
+      </defs>
+      <rect class="grille" width="100%" height="100%" fill="url(#grille-1cm)"/>
+    </svg>
+    <svg class="cadre" aria-hidden="true" focusable="false">
+      <rect width="100%" height="100%"/>
+      <line class="tiers" x1="33.333%" y1="0" x2="33.333%" y2="100%"/>
+      <line class="tiers" x1="66.667%" y1="0" x2="66.667%" y2="100%"/>
+      <g class="coupe">
+        <line x1="-4" y1="0" x2="-16" y2="0"/><line x1="0" y1="-4" x2="0" y2="-16"/>
+        <svg x="100%" overflow="visible"><line x1="4" y1="0" x2="16" y2="0"/><line x1="0" y1="-4" x2="0" y2="-16"/></svg>
+        <svg y="100%" overflow="visible"><line x1="-4" y1="0" x2="-16" y2="0"/><line x1="0" y1="4" x2="0" y2="16"/></svg>
+        <svg x="100%" y="100%" overflow="visible"><line x1="4" y1="0" x2="16" y2="0"/><line x1="0" y1="4" x2="0" y2="16"/></svg>
+      </g>
+    </svg>
   <main>
     <h1>Pas-à-pas manga</h1>
 
-    <section id="promesse">
-      <p>Choisissez une case de manga. Recevez son pas-à-pas pour la redessiner au crayon, de la construction aux aplats.</p>
+    <section id="promesse" class="case case-accroche">
+      <p class="accroche">Choisissez une case de manga. Recevez son <span class="insecable">pas-à-pas</span> pour la redessiner au crayon, de la construction aux aplats.</p>
       <p>Des repères et des contrôles placent les proportions avant le contour : l'erreur se voit tout de suite, pas au milieu du dessin.</p>
       <p>Rien n'est inventé : chaque étape reprend les traits de votre case, et à la fin toute l'encre est dessinée.</p>
     </section>
 
     <section id="exemple">
-      <h2>Un exemple</h2>
-      <p>Quelques étapes d'un pas-à-pas fait sur une case de bande dessinée sous licence libre, d'un style proche du manga.</p>
-      <figure>
-        <img src="exemple/etape-03.jpg" alt="Étape 03 : à gauche, la case d'origine et ses repères clés en rouge ; à droite, les mêmes repères seuls sur la feuille.">
+      <h2><svg class="repere" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5"/><text x="12" y="16.6" text-anchor="middle">A</text></svg>Un exemple</h2>
+      <p class="presentation">Quelques étapes d'un pas-à-pas fait sur une case de bande dessinée sous licence libre, d'un style proche du manga.</p>
+      <figure class="case etape etape-voisine">
+        <a class="pleine-taille" href="exemple/etape-03.jpg"><img src="exemple/etape-03.jpg" width="1580" height="769" alt="Étape 03 : à gauche, la case d'origine et ses repères clés en rouge ; à droite, les mêmes repères seuls sur la feuille."></a>
         <figcaption>03 Les repères clés</figcaption>
       </figure>
-      <figure>
-        <img src="exemple/etape-05.jpg" alt="Étape 05 : la tête construite en volume, sur la case et sur la feuille.">
-        <figcaption>05 La tête en volume</figcaption>
-      </figure>
-      <figure>
-        <img src="exemple/etape-06.jpg" alt="Étape 06 : le corps construit en volume, sur la case et sur la feuille.">
-        <figcaption>06 Le corps en volume</figcaption>
-      </figure>
-      <figure>
-        <img src="exemple/etape-08.jpg" alt="Étape 08 : les yeux fermés et les sourcils posés, avec un zoom sur une grille de 1 cm.">
-        <figcaption>08 Les yeux fermés et les sourcils</figcaption>
-      </figure>
-      <div class="credit">
-        <p>Dessin d'origine : David Revoy, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>.</p>
-        <p><a href="https://www.peppercarrot.com/fr/viewer/sketchbook__2023-07-24_Pepper-feels-sorry_by-David-Revoy.html">Voir l'œuvre d'origine.</a></p>
-        <p>Case réduite à ses traits en noir et blanc et découpée en étapes.</p>
-        <p>David Revoy n'est pas associé à ce projet.</p>
+      <div class="rangee">
+        <figure class="case etape etape-haute">
+          <a class="pleine-taille" href="exemple/etape-05.jpg"><img src="exemple/etape-05.jpg" width="1580" height="1319" loading="lazy" alt="Étape 05 : la tête construite en volume, sur la case et sur la feuille."></a>
+          <figcaption>05 La tête en volume</figcaption>
+        </figure>
+        <figure class="case etape etape-large">
+          <a class="pleine-taille" href="exemple/etape-06.jpg"><img src="exemple/etape-06.jpg" width="1580" height="769" loading="lazy" alt="Étape 06 : le corps construit en volume, sur la case et sur la feuille."></a>
+          <figcaption>06 Le corps en volume</figcaption>
+        </figure>
       </div>
-      <p class="note">Note : réussie. Construction juste à 8 étapes sur 8, contrôles justes à 4 sur 4, parties tirées au sort justes à 3 sur 3.</p>
+      <div class="rangee">
+        <figure class="case etape etape-haute">
+          <a class="pleine-taille" href="exemple/etape-08.jpg"><img src="exemple/etape-08.jpg" width="1580" height="1319" loading="lazy" alt="Étape 08 : les yeux fermés et les sourcils posés, avec un zoom sur une grille de 1 cm."></a>
+          <figcaption>08 Les yeux fermés et les sourcils</figcaption>
+        </figure>
+        <div class="bilan">
+          <p class="note" id="note">Note : réussie. Construction juste à 8 étapes sur 8, contrôles justes à 4 sur 4, parties tirées au sort justes à 3 sur 3.</p>
+          <ul class="controles" aria-labelledby="note">
+            <li><svg class="coche" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="1" y="1" width="18" height="18"/><polyline points="5,10.5 8.5,14 15,6"/></svg>Construction 8/8</li>
+            <li><svg class="coche" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="1" y="1" width="18" height="18"/><polyline points="5,10.5 8.5,14 15,6"/></svg>Contrôles 4/4</li>
+            <li><svg class="coche" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="1" y="1" width="18" height="18"/><polyline points="5,10.5 8.5,14 15,6"/></svg>Parties tirées au sort 3/3</li>
+          </ul>
+          <div class="credit">
+            <p>Dessin d'origine : David Revoy, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>.</p>
+            <p><a href="https://www.peppercarrot.com/fr/viewer/sketchbook__2023-07-24_Pepper-feels-sorry_by-David-Revoy.html">Voir l'œuvre d'origine.</a></p>
+            <p>Case réduite à ses traits en noir et blanc et découpée en étapes.</p>
+            <p>David Revoy n'est pas associé à ce projet.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="offre">
+    <section id="offre" class="cartouche">
+      <svg class="repere" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5"/><text x="12" y="16.6" text-anchor="middle">B</text></svg>
       <p class="prix">9,99 € la case</p>
       <button type="button" id="commander" aria-expanded="false" aria-controls="suite">Commander</button>
     </section>
 
     <section id="suite" hidden>
-      <p id="aveu" tabindex="-1">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
-      <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
+      <div class="case case-aveu">
+        <svg class="repere" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5"/><text x="12" y="16.6" text-anchor="middle">C</text></svg>
+        <p id="aveu" tabindex="-1">Ce n'est pas encore ouvert, et rien ne vous sera demandé.</p>
+        <p>Si l'offre vous intéresse, laissez quelques précisions : elles décideront si le service ouvre, et un e-mail vous préviendra s'il ouvre.</p>
+      </div>
 
       <form id="formulaire" novalidate>
         <input type="hidden" name="canal" value="direct">
@@ -80,13 +116,13 @@
           <label><input type="radio" name="abonnement_ia" required value="chatgpt"> ChatGPT</label>
           <label><input type="radio" name="abonnement_ia" required value="aucun"> Aucun</label>
         </fieldset>
-        <p>
-          <label for="provenance">D'où venez-vous ?</label>
+        <p class="premier-facultatif">
+          <span class="libelle"><label for="provenance">D'où venez-vous ?</label> <span class="facultatif" id="facultatif-provenance">facultatif</span></span>
           <small id="aide-provenance">Le groupe, le forum ou le site qui vous a mené ici.</small>
-          <input id="provenance" name="provenance" type="text" aria-describedby="aide-provenance">
+          <input id="provenance" name="provenance" type="text" aria-describedby="facultatif-provenance aide-provenance">
         </p>
-        <p>
-          <label><input type="checkbox" name="echange_20_min"> J'accepte un échange de 20 minutes pour parler de mes dessins.</label>
+        <p class="libelle">
+          <label><input type="checkbox" name="echange_20_min" aria-describedby="facultatif-echange"> J'accepte un échange de 20 minutes pour parler de mes dessins.</label> <span class="facultatif" id="facultatif-echange">facultatif</span>
         </p>
         <p>
           <label><input type="checkbox" name="consentement" required> J'accepte que mes réponses soient conservées et utilisées comme l'indique la mention ci-dessous.</label>
@@ -106,5 +142,6 @@
       <div id="confirmation" tabindex="-1" hidden></div>
     </section>
   </main>
+  </div>
 </body>
 </html>
