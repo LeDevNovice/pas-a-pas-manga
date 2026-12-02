@@ -324,7 +324,7 @@
           "message": "docs: republish the teaser",
           "content": "Humain : Grégory relance le workflow Pages, vérifie que la page publiée est `site/index.html`, fait un envoi réel de test vers Forminit depuis la page publiée puis le supprime, avant la diffusion C2.",
           "verification": "`curl -fsS https://ledevnovice.github.io/pas-a-pas-manga/ | sha256sum` égale `sha256sum site/index.html` ; l'envoi de test apparaît dans Forminit",
-          "status": "todo",
+          "status": "done",
           "humanGate": "L",
           "dependsOn": ["M2.5"]
         }
