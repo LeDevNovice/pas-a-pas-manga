@@ -3,6 +3,7 @@
 import datetime
 import json
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import Page, Route, expect
 
@@ -419,3 +420,30 @@ def test_echec_quand_le_service_ne_repond_pas_en_10_s(
 
     expect(page.get_by_role("alert")).to_have_text(ECHEC)
     assert len(retenues) == 1
+
+
+ADRESSE_PUBLIEE = "https://fausse-porte.test/"
+COMPTEUR_GOATCOUNTER = "https://pas-a-pas-manga.goatcounter.com/count"
+
+
+def test_visite_comptee_avec_l_adresse_de_la_page(page: Page, visites: list[str]) -> None:
+    """REQ-28 / CA-28 : arrivé par `ref=discord-dessin`, la visite part avec l'adresse de page."""
+    with page.expect_request(f"{COMPTEUR_GOATCOUNTER}**") as attendue:
+        page.goto(f"{ADRESSE_PUBLIEE}?campaign=fausse-porte&ref=discord-dessin")
+
+    parametres = parse_qs(urlsplit(attendue.value.url).query)
+    assert parametres["p"] == ["/?campaign=fausse-porte&ref=discord-dessin"]
+    assert parametres["q"] == ["?campaign=fausse-porte&ref=discord-dessin"]
+
+
+def test_aucun_cookie_apres_visite_commande_et_inscription(page: Page, visites: list[str]) -> None:
+    """REQ-36 / CA-36 : chargée, « Commander » cliqué, inscription envoyée : aucun cookie."""
+    recus = simuler_service(page)
+    page.goto(f"{ADRESSE_PUBLIEE}?campaign=fausse-porte&ref=discord-dessin")
+    remplir_inscription_valide(page)
+    envoyer(page)
+    expect(page.get_by_text(CONFIRMATION, exact=True)).to_be_visible()
+
+    assert visites and recus
+    assert page.context.cookies() == []
+    assert page.evaluate("document.cookie") == ""

@@ -201,7 +201,7 @@
           "message": "feat: count visits by channel without cookies",
           "content": "C1. Script GoatCounter avec le code de site noté en M1.1 : chaque visite part vers la mesure d'audience avec l'adresse de la page, `ref` compris (REQ-28, CA-28 ; ADR-0006, technical.md §4.4) ; aucun cookie après chargement, clic sur « Commander » et inscription (REQ-36, CA-36). GoatCounter simulé par `page.route`.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {
