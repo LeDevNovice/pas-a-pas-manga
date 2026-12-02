@@ -447,3 +447,61 @@ def test_aucun_cookie_apres_visite_commande_et_inscription(page: Page, visites: 
     assert visites and recus
     assert page.context.cookies() == []
     assert page.evaluate("document.cookie") == ""
+
+
+MENTION_HEBERGEMENT = (
+    "Vos réponses sont stockées par Forminit, "
+    "sur des serveurs situés en Irlande (Union européenne)."
+)
+MENTION_BUT = (
+    "Elles servent seulement à vous prévenir de l'ouverture du service "
+    "et à vous proposer un échange."
+)
+MENTION_SUPPRESSION = "Les e-mails seront supprimés au plus tard le 30 juin 2027."
+
+
+def test_mention_rgpd_nomme_forminit_et_son_hebergement(fausse_porte: Page) -> None:
+    """REQ-29 / CA-29 : la mention RGPD nomme Forminit et l'Irlande (UE), relevée en M1.1."""
+    page = fausse_porte
+    afficher_formulaire(page)
+
+    expect(page.get_by_text(MENTION_HEBERGEMENT, exact=True)).to_be_visible()
+
+
+def test_mention_rgpd_annonce_le_seul_but_des_reponses(fausse_porte: Page) -> None:
+    """REQ-30 / CA-30 : réponses utilisées seulement pour prévenir et proposer un échange."""
+    page = fausse_porte
+    afficher_formulaire(page)
+
+    expect(page.get_by_text(MENTION_BUT, exact=True)).to_be_visible()
+
+
+def test_mention_rgpd_annonce_la_suppression_des_e_mails(fausse_porte: Page) -> None:
+    """REQ-31 / CA-31 : e-mails supprimés au plus tard le 30 juin 2027."""
+    page = fausse_porte
+    afficher_formulaire(page)
+
+    expect(page.get_by_text(MENTION_SUPPRESSION, exact=True)).to_be_visible()
+
+
+def test_mention_rgpd_au_texte_du_design_sous_le_consentement(fausse_porte: Page) -> None:
+    """design.md §1.8 : la mention entière, juste sous le consentement, avant le bouton d'envoi."""
+    page = fausse_porte
+    afficher_formulaire(page)
+
+    textes = page.locator("form").evaluate(
+        "(formulaire) => [...formulaire.querySelectorAll('p, label, button')]"
+        ".filter((e) => !e.querySelector('p, label, button') && e.offsetParent !== null)"
+        ".map((e) => e.textContent.trim().replace(/\\s+/g, ' '))"
+    )
+    debut = textes.index(CONSENTEMENT)
+    assert textes[debut + 1 :] == [
+        MENTION_HEBERGEMENT,
+        MENTION_BUT,
+        MENTION_SUPPRESSION,
+        "Responsable des réponses : Grégory Saison. Pour consulter ou supprimer vos réponses, "
+        "écrivez à gregory.saison@proton.me.",
+        "La mesure d'audience, GoatCounter, hébergée en Finlande et en Allemagne, "
+        "ne dépose aucun cookie.",
+        "Envoyer mes précisions",
+    ]

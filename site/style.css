@@ -50,3 +50,8 @@ fieldset label {
 [hidden] {
   display: none !important;
 }
+
+#mention-rgpd {
+  font-size: 0.875rem;
+  color: #555;
+}

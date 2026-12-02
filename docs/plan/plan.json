@@ -209,7 +209,7 @@
           "message": "feat: add the GDPR notice to the form",
           "content": "C1. Mention RGPD au texte de `docs/specs/design.md` : elle nomme Forminit et le lieu d'hébergement confirmé en M1.1 (REQ-29, CA-29), dit que les réponses servent seulement à prévenir de l'ouverture et à proposer un échange (REQ-30, CA-30), et annonce la suppression des e-mails au plus tard le 30 juin 2027 (REQ-31, CA-31) ; la case de consentement suit.",
           "verification": "`uv run --frozen pytest tests/fausse_porte` passe ; `node scripts/harness/verify.mjs` est vert",
-          "status": "todo",
+          "status": "done",
           "touches": ["site/**", "tests/fausse_porte/**"]
         },
         {
