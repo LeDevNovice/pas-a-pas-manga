@@ -14,8 +14,8 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | In the product | In the code | Note |
 | --- | --- | --- |
 | Case | `case` | L'image source, une case de manga en noir et blanc. Synonymes écartés : image, planche. |
-| Zone à omettre | `a_omettre` | Polygones de la case que le pas-à-pas ne dessine pas (texte, décor). |
-| Personnage | `personnage` | Ce qu'on dessine : l'intérieur des polygones du personnage, hors zones à omettre. |
+| Zone à omettre | `a_omettre` | Polygones de la case que le pas-à-pas ne dessine pas (texte, décor). Dans une analyse v2 (avec `elements`), l'encre qu'elle retire compte comme non dessinée (appétit 2, proposé). |
+| Personnage | `personnage` | Le personnage principal : l'intérieur des polygones du personnage, hors zones à omettre. Les autres personnages sont des éléments de type `personnage` (appétit 2, proposé). |
 | Encre | `encre` | Les pixels noirs de la case (seuil sur le gris). Le code actuel dit `ink`. |
 | Aplat | `aplat` | Zone d'encre pleine d'au moins 250 px après ouverture morphologique (seuil de `couches.py`). |
 | Morceau d'aplat | `morceau` | Une des parties disjointes d'un aplat coupé par une ligne de séparation. |
@@ -33,7 +33,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Moteur figé | `moteur-fige-<n>` (étiquette) | Le moteur étiqueté à la fin de B1, utilisé pour toutes les analyses. |
 | Étape | `etape` | Un écran du pas-à-pas. |
 | Pas-à-pas | `pas_a_pas` | La page de toutes les étapes. |
-| Pixel d'encre non dessiné | `encre_non_dessinee` | Pixel d'encre du personnage qu'aucune étape ne dessine. Synonyme écarté : « encre non couverte ». |
+| Pixel d'encre non dessiné | `encre_non_dessinee` | Pixel d'encre du personnage (appétit 1) ou de la case dans le cadre (appétit 2, analyse v2) qu'aucune étape ne dessine. Synonyme écarté : « encre non couverte ». |
 | Grille | — | La grille de notation de Grégory (A1), qui juge les étapes d'une analyse. |
 | Note | — | Le résultat de la grille pour une analyse. « L'exemple noté » est un extrait du pas-à-pas de l'exemple, accompagné de sa note. |
 
@@ -87,6 +87,49 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Lien de suivi | `lien_suivi` | URL de la fausse porte avec `campaign` et `ref` (ADR-0006), un par canal. |
 | Bilan | — | La fin de la semaine 6 : chiffres des portails et décision écrite. |
 
+### La vente (appétit 2, proposé le 2026-12-02)
+
+| In the product | In the code | Note |
+| --- | --- | --- |
+| Élément | `element` | Une partie de la case à dessiner, en plus du personnage principal : `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`. Champ `elements` du format d'analyse v2. |
+| Fidélité entière | — | Toute l'encre de la case dans le cadre est dessinée, éléments compris, sans pixel ajouté (porte M2). |
+| Zone grossière | `zone` | Polygone, ligne ou point d'une analyse. Synonyme écarté : masque. Un masque au pixel est refusé (REQ-64). |
+| Prétraitement | `pas_a_pas.pretraitement` | Calcul, avant le premier tour, des bulles, du masque du texte, des trames et des composantes. |
+| Boucle d'analyse | `pas_a_pas.boucle` | L'analyse d'une case sur l'API, tour par tour, avec les outils du moteur. |
+| Tour | `tour` | Une requête de la boucle d'analyse au modèle et sa réponse. Une requête de Claude Code reste une `requete` (coût, A4). |
+| Plafond d'analyse | `plafond` | Les limites de tokens, de tours et de coût d'une analyse ; l'atteindre fait échouer l'analyse. |
+| Délai d'analyse | `delai_analyse` | La durée maximale d'une analyse. |
+| Analyse échouée | `echec` | Fin d'une analyse sans résultat : `refus`, `plafond` ou `delai`. |
+| Acheteur | `acheteur` | L'adulte qui commande et paie. Synonymes écartés : client, utilisateur. |
+| Commande | `commande` | Un achat d'un pas-à-pas pour une case, numérotée C-1, C-2… ; porte un état. |
+| État de la commande | `etat` | `en_attente_paiement`, `en_analyse`, `en_relecture`, `livree`, `remboursee`, `abandonnee`. |
+| Lien de la commande | `jeton` (dans l'URL) | L'adresse secrète de la page livrée d'une commande. |
+| Page de vente | `site/` | La page qui présente l'offre et mène à la commande ; prend la suite de la fausse porte à l'ouverture. |
+| Page de commande | `site/` | La page où l'acheteur choisit sa case, atteste, renonce et part payer. |
+| Page livrée | `site/` | La page du lien de la commande : état, puis pas-à-pas composé sur l'appareil. |
+| Exemple complet | `exemple` | Tout le pas-à-pas de l'exemple Pepper&Carrot, montré sur la page de vente. |
+| Recomposition | `recomposition` | Le moteur qui compose l'encre des étapes dans le navigateur, à partir de la case de l'acheteur (porte M1). Synonyme écarté : rendu. |
+| Case redonnée | — | La case que l'acheteur fournit à nouveau sur un autre appareil. |
+| Empreinte | `empreinte` | Hachage perceptif de la case aux dimensions analysées ; compare la case redonnée à la case analysée. |
+| Seuil d'empreinte | `seuil_empreinte` | L'écart d'empreinte au-delà duquel la case redonnée est refusée. |
+| Téléphone de référence | — | Le téléphone sur lequel REQ-52 est mesurée (question Q5). |
+| Attestation | `attestation` | Case cochée par l'acheteur : source licite, usage privé, majorité. |
+| Renoncement | `renoncement` | Case non pré-cochée : exécution immédiate et renoncement au droit de rétractation. |
+| Contrôle automatique | `controle` | Vérification d'une analyse avant livraison : format, toute l'encre, aucun pixel ajouté. |
+| Relecture | `relecture` | Décision de Grégory sur une des 20 premières commandes : livrer ou rembourser. |
+| Commande de relecture | `pas-a-pas-relecture` (commande), `pas_a_pas.relecture` | L'outil local de la relecture. |
+| Livraison | `livraison` | Le passage d'une commande à l'état `livree` : la page livrée montre le pas-à-pas. |
+| Remboursement | `remboursement` | Le remboursement de 9,99 € d'une commande, avec sa raison. |
+| Fonction de rétractation | `retractation` | Le lien « Se rétracter du contrat ici » et son formulaire. |
+| Mention IA | `mention_ia` | « Réalisé avec l'aide d'une IA (Anthropic Claude) » et la métadonnée lisible par machine. |
+| Adresse de retrait | — | L'adresse où un ayant droit demande un retrait. |
+| Session de paiement | `session_paiement` | La session Stripe Checkout d'une commande ; elle expire si l'acheteur ne paie pas. |
+| Prestataire de paiement | — | Stripe (ADR-0012). |
+| Porte | — | Une mesure qui décide de la suite : M1 (recomposition), M2 (fidélité entière), M3 (coût). |
+| Masque du texte | `masque_texte` | Produit du prétraitement : où se trouve le texte des bulles. Interne au service, jamais livré. |
+| Composante | `composante` | Ensemble connexe de pixels d'encre, calculé par le prétraitement. |
+| Service | `pas_a_pas.service` | Le programme sur l'instance : pages, API, analyses, paiements, e-mails. Synonyme écarté : serveur (le matériel). |
+
 ## Context map
 
 Dépendances, de l'aval vers l'amont, sans cycle :
@@ -96,4 +139,11 @@ pas_a_pas.moteur     ──► pas_a_pas.analyse
 pas_a_pas.stabilite  ──► pas_a_pas.analyse
 pas_a_pas.cout           (indépendant)
 site/                    (indépendant, aucun code Python)
+
+Appétit 2 (proposé) :
+pas_a_pas.service    ──► commande, boucle, moteur, empreinte, analyse
+pas_a_pas.boucle     ──► pretraitement, moteur, analyse, cout
+pas_a_pas.relecture  ──► (le service, par SSH)
+site/ (dans Pyodide) ──► moteur, analyse, empreinte
+pas_a_pas.commande, pas_a_pas.empreinte, pas_a_pas.pretraitement   (indépendants)
 ```

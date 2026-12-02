@@ -1,6 +1,6 @@
 # ADR-0005 — Fausse porte : page statique sans étape de construction, sur GitHub Pages
 
-- **Status**: Accepted (source : conversation 2026-11-30)
+- **Status**: Accepted (source : conversation 2026-11-30) — Superseded by ADR-0008 à l'ouverture de la page de vente (proposé le 2026-12-02)
 - **Date**: 2026-11-30
 - **Sources**: `docs/cadrage/03-pitch.md` §3 « La fausse porte » et §5 ; `docs/specs/product.md` §3.3 ;
   REQ-20 à REQ-35.

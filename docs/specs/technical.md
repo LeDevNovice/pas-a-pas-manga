@@ -1,11 +1,64 @@
-# Spécification technique — appétit 1, lots A4, B1, C1, B5
+# Spécification technique — appétit 1 (lots A4, B1, C1, B5) et appétit 2 (vente)
 
-> Brouillon proposé le 2026-11-30, tranché avec Grégory le même jour. L'agent lit la section 1 pour
-> tout choix ouvert (skill `decide`). Chaque choix porte sa source : `(source : …)`.
+> Appétit 1 : brouillon proposé le 2026-11-30, tranché avec Grégory le même jour. Appétit 2 : brouillon
+> proposé le 2026-12-02 (§1, §2.1, §3, §4.7 à §4.12, §5.1, §6.1, §7), à relire et adopter. L'agent lit la
+> section 1 pour tout choix ouvert (skill `decide`). Chaque choix porte sa source : `(source : …)` ;
+> `(proposed)` renvoie à `docs/plan/proposals/2026-12-02/appetit-2/questions.md`.
 
 ## 1. Attributs de qualité
 
-### 1.1 Classés (un attribut plus haut l'emporte sur n'importe quel nombre d'attributs plus bas)
+### 1.1 Classés pour l'appétit 2 (un attribut plus haut l'emporte sur n'importe quel nombre d'attributs plus bas)
+
+Adopté par Grégory (source : conversation 2026-12-02). Remplace le classement de l'appétit 1 (§1.3).
+
+1. **Exactitude** : le pas-à-pas dessine toute l'encre de la case dans le cadre et rien d'autre ; les
+   chiffres (coût, empreinte, contrôle automatique) sont justes ou l'opération s'arrête en erreur
+   (source : docs/cadrage/appetit-2/03-pitch.md §3 « L'offre », contrôle automatique ; §5 no-go 2).
+2. **Coût par analyse** : médiane ≤ 4,5 $ (source : même document, §3 « Les portes », M3 ; équilibre à
+   environ 6,7 $ avec 10 % d'échecs, §3 « L'économie »).
+3. **Coût de réalisation** : l'attention de Grégory est la vraie limite ; à exactitude et coût égaux,
+   l'option la plus simple gagne (source : même document, §2 « Travail » ; §4 piège 7).
+4. **Réduction du risque juridique** : la recomposition chez l'acheteur est préférée, pas une condition
+   (source : même document, §3 « Le principe », et §6 B5).
+5. **Maintenabilité** : un seul langage pour le moteur, des tests nommés par exigence, des modules
+   profonds (source : AGENTS.md ; ADR-0003).
+
+La performance n'est classée qu'à travers REQ-52 (30 s sur le téléphone de référence) et la promesse de
+livraison (24 h au plus, REQ-105).
+
+### 1.2 Contraintes dures de l'appétit 2 (jamais échangées)
+
+- **Argent** : 100 € au plus avant la première vente, sans avocat ; postes : médiateur ≤ 50 €, domaine
+  ~10 €, hébergement 0 à 5 €, crédits d'API ~35 € (~8 analyses) (source :
+  docs/cadrage/appetit-2/03-pitch.md §2).
+- **Où tournent les analyses** : M1 et M2 dans le Claude Code de Grégory (Pro), sur ses propres volumes ;
+  l'API seulement pour M3 et la recette (source : même document, §2).
+- **Droit d'auteur** : aucune case protégée dans le dépôt public, la page de vente, le référencement ou
+  les messages ; données de test synthétiques ou sous CC BY 4.0 (source : même document, §5 no-go 6 ;
+  §1.3 ci-dessous, inchangé).
+- **Le service ne livre jamais l'encre de la case** tant que M1 tient : il ne renvoie que des données
+  (zones grossières, construction, repères, contrôles, ordre des étapes) (source : même document, §3
+  « Le principe » et §5 no-go 1).
+- **La case ne reste pas sur le service** : supprimée à la fin de l'analyse (REQ-110), à la décision de
+  relecture pour les 20 premières commandes (REQ-111), ou à l'expiration d'une session de paiement non
+  payée (REQ-92) ; aucune copie dans un stockage d'objets, un journal ou une sauvegarde ; la seule autre
+  copie est celle, temporaire, de la relecture sur le poste de Grégory (§2.1, question Q14) (source :
+  docs/cadrage/appetit-2/02-recherche.md, conformité ; conversation 2026-12-02 ; (proposed) pour REQ-92
+  et la copie de relecture).
+- **API** : Opus 5.5 seul, image envoyée une fois en ligne, ni Batch API ni Files API, jamais de
+  reformulation après un refus (source : docs/cadrage/appetit-2/02-recherche.md, « Le cache coupe… » ;
+  pitch §5 no-go 7).
+- **Obligations de vente** : médiateur, CGV et mentions, case non pré-cochée de renoncement reprise sur
+  support durable, fonction de rétractation en ligne, confidentialité, registre CNIL, mention IA et
+  métadonnée (source : docs/cadrage/appetit-2/02-recherche.md, conformité).
+- **Public** : un adulte commande et paie ; aucune donnée d'enfant (source : pitch §2 « Public »).
+- **Secrets** : clés de l'API, de Stripe et du service d'e-mail hors du dépôt (source : AGENTS.md
+  « Boundaries »).
+- **Paternité** : inchangée (§1.3, dernière contrainte).
+
+### 1.3 Appétit 1 — classement et contraintes (historique)
+
+#### Classés (appétit 1) (un attribut plus haut l'emporte sur n'importe quel nombre d'attributs plus bas)
 
 Le classement appartient à Grégory ; proposé à partir du matériau, il l'a adopté (source : conversation 2026-11-30).
 
@@ -21,7 +74,7 @@ Le classement appartient à Grégory ; proposé à partir du matériau, il l'a a
 
 La performance n'est pas classée : aucun chiffre du matériau ne la contraint pour ces lots.
 
-### 1.2 Contraintes dures (jamais échangées)
+#### Contraintes dures (appétit 1) (jamais échangées)
 
 - **Argent** : 0 € en plus de l'abonnement Claude Pro ; plafond absolu de 20 € de crédits d'usage,
   seulement si les limites de Pro bloquent une analyse (source : docs/cadrage/03-pitch.md §2).
@@ -77,15 +130,53 @@ recevoir le moteur figé après B1, avant la première analyse de la semaine 3 (
 
 Les règles par couche pour l'agent iront dans `src/AGENTS.md`, à réécrire pour Python (fichier détenu par Grégory).
 
+### 2.1 Appétit 2 (proposé le 2026-12-02)
+
+Un seul paquet Python, `pas_a_pas`, sert trois endroits : le poste de Grégory (M1 à M3, relecture), le
+service (une instance, ADR-0010) et le navigateur de l'acheteur (Pyodide, ADR-0009). Le cœur reste pur ;
+les effets (HTTP, base, Stripe, e-mail, API) sont aux bords, derrière des adaptateurs que les tests
+remplacent (source : §2 ci-dessus, inchangé ; ADR-0002).
+
+| Module | Responsabilité | Dépend de | Tourne où |
+|---|---|---|---|
+| `pas_a_pas.analyse` | Format d'analyse v2 (§4.7) : éléments, zones grossières, refus des masques (REQ-64) | — | partout |
+| `pas_a_pas.moteur` | Étapes de toute la case (REQ-60 à REQ-63), images d'étape, décompte de l'encre non dessinée ; **aucune lecture de fichier dans le cœur** | `analyse` | partout |
+| `pas_a_pas.empreinte` | Mise aux dimensions et empreinte perceptive (§4.10) | — | service, navigateur |
+| `pas_a_pas.pretraitement` | Bulles, masque du texte, trames, composantes (REQ-65) | — | poste, service |
+| `pas_a_pas.boucle` | Boucle d'analyse sur l'API (ADR-0011) : outils du moteur, journal par tour, plafond, délai, refus | `analyse`, `moteur`, `pretraitement`, `cout` | poste, service |
+| `pas_a_pas.cout` | + coût d'une analyse de la boucle et médiane (REQ-72, REQ-73) | — | poste, service |
+| `pas_a_pas.commande` | États d'une commande et règles de temps (24 h, relecture des 20 premières, deux ans) ; pur, horloge injectée | — | service |
+| `pas_a_pas.service` | Application HTTP, adaptateurs Stripe, e-mail, base, file d'analyse | `commande`, `boucle`, `moteur`, `empreinte`, `analyse` | service |
+| `pas_a_pas.relecture` | Commande locale `pas-a-pas-relecture` : ouvrir, livrer, rembourser (REQ-108, REQ-109) | — (parle au service) | poste |
+| `site/` (HTML, CSS, JS) | Page de vente, page de commande, page livrée ; charge Pyodide et le paquet | `moteur`, `analyse`, `empreinte` (dans le navigateur) | navigateur |
+
+Sens des dépendances : sans cycle ; `commande` ne connaît ni HTTP ni Stripe. Le moteur, l'analyse et
+l'empreinte ne dépendent que de paquets disponibles dans Pyodide (NumPy, OpenCV, SciPy, Pillow, à
+revérifier dans `pyodide-lock.json` de la version retenue, ADR-0009).
+
+**Une seule empreinte.** Le service et la page livrée calculent l'empreinte avec le même code Python
+(`pas_a_pas.empreinte`), pour que CA-59 tienne par construction ((proposed)).
+
+**Relecture locale** (source : conversation 2026-12-02) : `pas-a-pas-relecture ouvrir C-20` rapatrie, par
+SSH, la case et l'analyse de la commande dans un dossier temporaire du poste et ouvre la page livrée en
+local ; `livrer` ou `rembourser` appelle le service par SSH, puis efface ce dossier. Aucune route
+d'administration n'est exposée sur le web (proposed, question Q14).
+
 ## 3. Pile
 
 | Choix | ADR |
 |---|---|
 | Python pour le moteur et les scripts ; retrait du profil TypeScript | ADR-0003 |
 | Python 3.14, uv, Ruff, mypy strict, pytest, pytest-playwright | ADR-0004 |
-| Fausse porte statique sans étape de construction, sur GitHub Pages | ADR-0005 |
+| Fausse porte statique sans étape de construction, sur GitHub Pages | ADR-0005 (remplacée par ADR-0008 à l'ouverture, proposé) |
 | Mesure d'audience GoatCounter, canal par paramètre d'URL | ADR-0006 |
 | Service de formulaire Forminit (UE), à revérifier en A2 | ADR-0007 |
+| Pages de vente, de commande et livrée : statiques, sans construction, servies par le service sur le nom de domaine | ADR-0008 (proposé) |
+| Recomposition dans le navigateur avec Pyodide et le moteur Python | ADR-0009 (proposé) |
+| Service : une petite instance à Paris, un processus Python, SQLite, case en mémoire | ADR-0010 (proposé) |
+| Boucle d'analyse écrite à la main sur l'API Messages, SDK `anthropic` | ADR-0011 (proposé) |
+| Paiement : Stripe Checkout en direct, renoncement recueilli sur notre page | ADR-0012 (proposé) |
+| E-mail transactionnel : Scaleway Transactional Email | ADR-0013 (proposé) |
 
 ## 4. Données et interfaces
 
@@ -175,6 +266,95 @@ sa distance. Le nombre de paires proches est ainsi maximisé d'abord, la somme d
 (REQ-40, CA-47) (source : conversation 2026-11-30). Échelle : moyenne des deux échelles, pour que le résultat ne dépende pas de
 l'ordre des dossiers (REQ-41).
 
+### 4.7 Format d'analyse v2 : les éléments de la case (M2)
+
+Proposé (source : docs/cadrage/appetit-2/01-probleme.md « Fidélité entière » ; recherche, dernière
+section, zones grossières ; (proposed) pour la forme). Ajout compatible : une analyse sans `elements` se
+lit comme aujourd'hui (le personnage seul).
+
+```json
+"elements": [
+  {"id": "p2", "type": "personnage", "titre": "Le second personnage", "polygones": [[[x, y], …]]},
+  {"id": "b1", "type": "bulle", "titre": "La bulle du haut", "polygones": [[[x, y], …]]}
+],
+"sequence_croquis": ["oeil", "…", "b1", "p2"]
+```
+
+- `type` parmi `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`.
+- Les identifiants d'éléments entrent dans `sequence_croquis` comme les parties ; leur place dans la
+  séquence fixe l'ordre des étapes (REQ-63).
+- Un pixel d'encre contenu dans plusieurs zones va au premier élément de la liste `elements` qui le
+  contient, comme la règle des parties du format actuel ; le personnage principal passe avant les éléments
+  ((proposed), question Q7).
+- **Zones grossières** : seuls des nombres, des chaînes et des listes de points ; une chaîne qui
+  commence par `data:` ou un champ inconnu fait refuser l'analyse (REQ-64). Limite du nombre de points par
+  polygone : question Q8.
+- Avec `elements`, `a_omettre` ne retire plus d'encre du décompte de REQ-61 : toute l'encre du cadre
+  compte. Le contrôle automatique échoue donc si une zone est omise (REQ-101).
+
+### 4.8 Boucle d'analyse (M3, service)
+
+Détail dans ADR-0011. Points fixés par le matériau (source : docs/cadrage/appetit-2/02-recherche.md, « Le
+cache coupe 70 à 85 % », recommandation) :
+
+- Modèle `claude-opus-5-5`, effort `low` ou `medium` (tranché par la mesure M3), sans cascade ; aucun
+  champ de raisonnement dans la sortie (déclencheur connu de refus `reasoning_extraction`).
+- La case part en base64 dans le premier message (REQ-70) ; l'historique ne fait que s'allonger par la
+  fin, sous cache ; les recadrages sont petits et ciblés.
+- Les outils sont ceux du moteur (`mesurer`, `couches`, `grille`, `verifier`, `construire`) et le
+  prétraitement, exposés comme outils client à schéma strict.
+- **Plafond d'analyse** (REQ-74) : un budget de tâche (minimum 20 000 tokens, fonction bêta) plus un
+  nombre de tours et un coût cumulé maximaux, calculés à chaque tour depuis `usage` ; valeurs : question Q4.
+- **Délai d'analyse** (REQ-76) : valeur : question Q4.
+- **Refus** (REQ-75) : `stop_reason: "refusal"` arrête tout ; le paramètre de repli serveur (`fallbacks`)
+  n'est pas envoyé (question Q3).
+- **Journal** : une ligne JSON par tour (numéro, `usage` complet, `stop_reason`, durée), sans la case ni
+  aucune image ; c'est ce que lit le script de coût (REQ-71 à REQ-73).
+
+### 4.9 Commande
+
+États : `en_attente_paiement` → `en_analyse` → (`en_relecture`) → `livree` ; tout état non final peut
+mener à `remboursee` (avec une raison : `refus`, `plafond`, `delai`, `controle`, `relecture`, `24h`), et
+`en_attente_paiement` à `abandonnee` (REQ-92) (proposed).
+
+Champs : `numero` (C-1, C-2…), `jeton` (lien), `email`, `empreinte`, `analyse` (JSON), dates de
+paiement, de livraison et de suppression, `raison`, identifiants Stripe, texte et heure des attestations
+et du renoncement (preuve de l'accord exprès). La case n'est **pas** un champ : elle vit en mémoire ou
+sur un disque temporaire en RAM, jamais dans la base (§1.2).
+
+### 4.10 Empreinte perceptive
+
+Proposé (source : docs/cadrage/appetit-2/03-pitch.md §3 point 3, « empreinte perceptive (tolérante à une
+recompression) » ; forme : (proposed)) : la case est ramenée aux dimensions analysées, convertie en gris,
+réduite à 32 × 32, puis une DCT (SciPy) donne un hachage de 64 bits (pHash). Deux cases concordent si
+leur distance de Hamming est au plus le seuil d'empreinte (question Q6, à mesurer sur des
+recompressions JPEG et des captures par messagerie).
+
+### 4.11 Lien de la commande et case gardée sur l'appareil
+
+- Lien : `https://<domaine>/c/<jeton>`, jeton de 128 bits tirés au hasard (`secrets.token_urlsafe(16)`)
+  (proposed). La page livrée demande au service l'état de la commande et, une fois livrée, l'analyse.
+- La page de commande garde la case dans l'IndexedDB du navigateur, sous le jeton de la commande (REQ-82)
+  (proposed). L'IndexedDB peut être vidée par le navigateur : la page livrée retombe alors sur REQ-55.
+- La case part vers le service au moment de payer, avant la redirection vers Stripe, pour qu'un onglet
+  fermé au retour du paiement ne bloque pas l'analyse ; sans paiement, elle est supprimée à l'expiration de
+  la session (REQ-92) (proposed, question Q2).
+
+### 4.12 Paiement et e-mails
+
+Détail dans ADR-0012 et ADR-0013 (proposed) :
+
+- Une session Stripe Checkout par commande, 9,99 € (REQ-90), `client_reference_id` = numéro de commande,
+  `consent_collection.terms_of_service = required` pour les CGV (REQ-89) ; expiration courte, à revérifier
+  (minimum de Stripe).
+- Attestations et renoncement recueillis sur notre page avant la création de la session (REQ-84 à
+  REQ-88), parce que les champs personnalisés de Checkout ne proposent pas de case à cocher (à revérifier).
+- Événements `checkout.session.completed` (REQ-91) et `checkout.session.expired` (REQ-92), signature
+  vérifiée ; remboursements par l'API Refunds (REQ-103 à REQ-105, REQ-109). Les frais Stripe ne sont pas
+  rendus (source : docs/cadrage/appetit-2/02-recherche.md, dernière section).
+- E-mails : confirmation (REQ-120, REQ-121), prêt (REQ-122), remboursement (REQ-123), commande à relire
+  (REQ-107), accusé de rétractation (REQ-133). Texte exact dans `design.md` (à étendre).
+
 ## 5. Stratégie de test
 
 - **Unitaires** (pytest) sur le cœur pur : dédoublonnage des requêtes, valorisation, médiane,
@@ -194,6 +374,22 @@ Changements du harnais que cela demande à Grégory (fichiers qui lui appartienn
 `tests.skipPatterns` (ceux de pytest, déjà prévus par le modèle craft-harness pour le profil `none`),
 `commands.check`, `commands.precommit`, `thresholds.files` (`pyproject.toml`), et la CI (installer uv).
 
+### 5.1 Appétit 2 (proposé le 2026-12-02)
+
+- **Identité Pyodide** (CA-50) : pytest-playwright ouvre la page livrée servie en local, compose la case
+  de test entière et l'exemple, et compare chaque étape, octet par octet après décodage, à l'image du
+  moteur en Python.
+- **Bords simulés** : Stripe, le modèle, le service d'e-mail et l'horloge sont des adaptateurs remplacés
+  dans les tests par des doubles (des faux de services tiers, pas de notre code). Aucun test n'appelle
+  l'API d'Anthropic ni Stripe pour de vrai ; les analyses réelles sont des actions de Grégory (M3,
+  recette), hors de `commands.check`.
+- **Webhooks** : charges utiles d'exemple de la documentation Stripe, signées dans le test avec un secret
+  de test.
+- **Temps** : horloge injectée pour REQ-105, REQ-126 (CA-105, CA-126).
+- **Mesures hors CI** : REQ-52 (téléphone de référence) et M2 sur Itachi et Goku se mesurent à la main,
+  sur le poste de Grégory, avec leurs résultats dans la note de progrès ; les cases protégées n'entrent
+  pas dans le dépôt.
+
 ## 6. Exploitation
 
 - **Figer le moteur** : à la fin des 5 h de B1, Grégory pose une étiquette signée `moteur-fige-1` sur le
@@ -210,7 +406,51 @@ Changements du harnais que cela demande à Grégory (fichiers qui lui appartienn
 - **Suppression des e-mails** : tâche datée de Grégory, au plus tard le 30 juin 2027, chez le service
   de formulaire (source : docs/cadrage/03-pitch.md §3 « RGPD » ; date : conversation 2026-11-30).
 
+### 6.1 Appétit 2 (proposé le 2026-12-02)
+
+Actions humaines (comptes, secrets, publication, paiements réels) ; l'agent prépare, Grégory exécute
+(source : AGENTS.md « Boundaries ») :
+
+- **Démarches, semaine 1** : déclaration de la micro-entreprise (BIC, prestation de services), compte
+  Stripe en mode test ; **dès le SIRET** : médiateur (≤ 50 € sur 3 ans), Stripe en mode réel (source :
+  docs/cadrage/appetit-2/03-pitch.md §3 calendrier ; §4 piège 1).
+- **Comptes** : clé d'API Anthropic avec une limite de dépense, instance, nom de domaine, service
+  d'e-mail ; secrets dans un fichier d'environnement de l'instance, jamais dans le dépôt.
+- **Déployer** : action de Grégory ; recette en semaine 7 (3 analyses réelles, une commande payée par un
+  proche) (source : même document, §3 calendrier).
+- **Purge** : une tâche quotidienne du service applique REQ-126 et REQ-127.
+- **Pièces comptables** : le livre des recettes et les justificatifs de paiement (Stripe) sont gardés
+  dix ans (C. com. L123-22 ; sources de la question Q1), hors
+  de la base du service ; la base ne garde pas l'e-mail au-delà de REQ-127 (proposed, question Q1).
+- **Refus en production** : chaque refus est remboursé et compté ; au-delà de 1 refus sur 10 commandes,
+  Grégory décide (source : même document, §4 piège 3).
+- **Adresse de retrait** : réponse sous 48 h, tâche de Grégory (source : docs/cadrage/appetit-2/02-recherche.md, conformité).
+- **Registre CNIL et politique de confidentialité** : rédigés par Grégory sur modèles, avec les durées de
+  REQ-110, REQ-111, REQ-126 (source : même document).
+
 ## 7. Délibérément absent
+
+### 7.1 Appétit 2 (proposé le 2026-12-02)
+
+| Absent | Condition qui le ferait revenir |
+|---|---|
+| Encre de la case livrée par le service (page ou PDF fait sur le service) | La porte M1 échoue (repli décidé d'avance) (source : docs/cadrage/appetit-2/03-pitch.md §5 no-go 1) |
+| Ouverture sans la fidélité entière | — (no-go 2) |
+| Prix modulé, abonnement, packs, prix libre, case gratuite | Des acheteurs qui reviennent (packs) (no-go 3) |
+| Kit dans l'IA de l'acheteur, appli native, Etsy, Gumroad, Fiverr | Une demande explicite ; la fin de la règle Etsy (no-go 4) |
+| Avocat, RC Pro avec option PI | Des revenus réels, ou une mise en demeure (no-go 5) |
+| Nom de série ou case protégée dans la page, le référencement, les messages | Une licence (no-go 6) |
+| Batch API, Files API pour l'analyse | — (no-go 7) |
+| Ventes aux mineurs, couleur, vidéo | Une demande explicite des acheteurs (no-go 8) |
+| Diffusion C2 de la fausse porte | — (no-go 9) |
+| Cascade de modèles, Sonnet ou Haiku pour l'analyse, fast mode | Une mesure qui montre la qualité tenue à moindre coût (source : docs/cadrage/appetit-2/02-recherche.md, leviers écartés) |
+| Réutilisation d'une analyse par empreinte | Un volume de commandes et une réponse sur H23 (même source) |
+| Marchand de référence (Stripe Managed Payments, Creem) | Plus de 10 000 € HT de ventes vers d'autres pays de l'UE (même source, conformité) |
+| Interface d'administration web | La relecture locale ne suffit plus (source : conversation 2026-12-02) |
+| Traits crayonnés pâles comptés comme encre ; report en pleine page A4 | Une décision de Grégory (source : docs/cadrage/appetit-2/01-probleme.md, « non retenus à ce stade ») |
+| Profil TypeScript | Inchangé : seulement si un moteur JavaScript remplace Pyodide (ADR-0003, ADR-0009) |
+
+### 7.2 Appétit 1 (historique)
 
 | Absent | Condition qui le ferait revenir |
 |---|---|
