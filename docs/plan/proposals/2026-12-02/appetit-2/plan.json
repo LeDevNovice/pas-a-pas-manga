@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "milestones": [
+    {
+      "id": "M3",
+      "title": "Appétit 2 — porte M1 : le moteur rejoue la case dans le navigateur (semaine 1)",
+      "lines": [
+        {
+          "id": "M3.1",
+          "message": "docs: declare the micro-enterprise and open Stripe in test mode",
+          "content": "Humain, semaine 1, premier jour (pitch §3 calendrier S1, §4 piège 1 ; technical.md §6.1) : Grégory déclare la micro-entreprise au guichet unique (BIC, prestation de services) et ouvre un compte Stripe en mode test. Il note dans docs/plan/progress/M3.1.md la date de la déclaration et l'ouverture du compte, sans aucune clé ni donnée personnelle.",
+          "verification": "docs/plan/progress/M3.1.md donne la date de déclaration et l'ouverture du compte Stripe en test ; `git grep -nE 'sk_(test|live)_|whsec_'` ne trouve rien",
+          "status": "todo",
+          "humanGate": "M",
+          "dependsOn": [
+            "M2.6"
+          ],
+          "touches": [
+            "docs/plan/progress/M3.1.md"
+          ],
+          "notes": "Démarche indépendante du code : prête dès l'adoption, en parallèle de M3.2 à M3.12. Le SIRET (1 à 4 semaines) débloque M6.16."
+        },
+        {
+          "id": "M3.2",
+          "message": "docs: choose the reference phone",
+          "content": "Humain, décision Q5 (questions.md) : Grégory choisit le téléphone de référence de CA-52 et l'écrit dans product.md (CA-52, parcours §3.5) à la place de « question Q5 ». Décidé le 2026-12-05 : le vivo Y33s de Grégory (2021, MediaTek Helio G80, 8 Go), à la place de la cible « milieu de gamme 2022-2023, 4 à 6 Go » du 2026-12-02 : processeur plus lent, donc porte M1 plus sévère sur les 30 s ; mémoire un peu plus large ; aucun achat.",
+          "verification": "`grep -n 'téléphone de référence' docs/specs/product.md` nomme le vivo Y33s et ne renvoie plus à Q5 ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "N",
+          "dependsOn": [
+            "M2.6"
+          ]
+        },
+        {
+          "id": "M3.3",
+          "message": "chore: add the example case and its full analysis",
+          "content": "Humain, avec l'agent si Grégory le veut (comme M1.21) : la case de l'exemple Pepper&Carrot (David Revoy, CC BY 4.0) et son analyse complète, aujourd'hui dans ~/analyses/exemple, entrent dans le dépôt sous tests/donnees/exemple/ avec un fichier de crédit (auteur, œuvre, licence, adresse). CA-50 compare l'exemple, et CA-80 montre toutes ses étapes : les deux en ont besoin. Aucune autre case n'entre (technical.md §1.2). La taille réelle de la case est 2556 × 1786 px (note de M1.21).",
+          "verification": "`ls tests/donnees/exemple/` montre la case, `analyse.json` et le crédit ; `uv run --frozen python -c \"import json,pas_a_pas.analyse as a; a.lire_analyse(json.load(open('tests/donnees/exemple/analyse.json')))\"` sort sans erreur",
+          "status": "todo",
+          "humanGate": "O"
+        },
+        {
+          "id": "M3.4",
+          "message": "build: pin the engine libraries to those of the pinned Pyodide",
+          "content": "ADR-0009 (« des versions épinglées des deux côtés ») : épingler dans pyproject.toml et uv.lock les versions du pyodide-lock.json officiel de la version de Pyodide retenue. Relevé le 2026-12-05 dans https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide-lock.json (Pyodide 314.0.8, dernière stable, Python 3.14.2, roues cp314 pyemscripten_2026_0_wasm32) : OpenCV 4.11.0.86, NumPy 2.4.6, Pillow 12.2.0, SciPy 1.18.0 ; la ligne relit ce fichier si une version plus récente est retenue. Aujourd'hui uv.lock porte OpenCV 5.1.0.95, Pillow 13.0.0, NumPy 2.5.5, SciPy 1.18.1 : les quatre descendent. Le poste utilise opencv-python-headless : vérifier que 4.11.0.86 existe en headless pour CPython 3.14 sur PyPI. Les tests de caractérisation et tous les autres restent verts ; un test qui change de résultat avec une version plus ancienne arrête la ligne (stop and report), il ne se plie pas. Si une version de Pyodide n'existe pas sur PyPI pour CPython 3.14 : stop and report. Décidé le 2026-12-02 (G3) : si un test de caractérisation change avec la version de Pyodide, la ligne montre le diff des images avant et après, Grégory le valide, puis la nouvelle référence est adoptée dans un commit `refactor:` séparé. Jamais de changement de référence sans cette revue.",
+          "verification": "La note de progrès cite l'adresse et la version du pyodide-lock.json lu ; `uv run --frozen python -c \"import cv2,numpy,scipy,PIL;print(cv2.__version__,numpy.__version__,scipy.__version__,PIL.__version__)\"` affiche les versions de ce fichier ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.5",
+          "message": "refactor: compute the layers of a case in memory",
+          "content": "technical.md §2.1 (« aucune lecture de fichier dans le cœur ») et ADR-0009 : la logique de couches.py (aujourd'hui case.jpg lu, couches.npz écrit) devient une fonction pure qui prend la case en tableau et rend les couches ; Moteur reçoit les couches au lieu de lire couches.npz. Les outils du dossier d'analyse gardent leur comportement et leur interface en ligne de commande. Aucun changement de comportement : test de caractérisation qui compare les couches de la fonction pure à celles de couches.npz sur la case synthétique.",
+          "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` vert, y compris le nouveau test ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.6",
+          "message": "refactor: render the steps from the case and the analysis in memory",
+          "content": "technical.md §2.1, ADR-0009 : le cœur de construire.py devient une fonction pure `case (tableau) + analyse (dict) → pas-à-pas (étapes : titre, images)` et le décompte d'encre non dessinée ; construire.py n'en est plus que l'enveloppe qui lit et écrit les fichiers. La police DejaVu Sans Bold, lue aujourd'hui dans /usr/share/fonts (absente de Pyodide), est livrée dans le paquet avec sa licence et chargée par importlib.resources (même fichier, donc mêmes pixels). Caractérisation : les images d'étape de la fonction pure sont identiques octet pour octet à celles de construire.py d'avant la ligne, sur la case synthétique.",
+          "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` vert ; `grep -nE \"open\\(|imread|imwrite|/usr/share\" <module du cœur>` ne trouve rien ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.7",
+          "message": "build: fetch the pinned Pyodide and build the engine wheel",
+          "content": "ADR-0008, ADR-0009 : un script (hors de scripts/harness) télécharge la distribution épinglée de Pyodide et les paquets dont le moteur a besoin dans un dossier de cache ignoré par git, contrôle leurs SHA-256, et construit la roue de `pas_a_pas` (`uv build --wheel`). La roue s'installe dans Pyodide sans ses dépendances (`deps=False`) : NumPy, OpenCV, SciPy et Pillow viennent de Pyodide, et les dépendances du service (SDK d'Anthropic et de Stripe, plus tard) ne doivent jamais y entrer. Choix à faire avec skill `decide` : Pyodide servi par nous (proposé par ADR-0008 : même origine, aucun tiers ne voit l'adresse IP de l'acheteur) ou par un CDN.",
+          "verification": "Le script, lancé deux fois, ne télécharge rien la seconde et échoue si une empreinte diffère (test) ; `git status --ignored` montre le cache ignoré ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.8",
+          "message": "ci: fetch the pinned Pyodide in CI",
+          "content": "Humain (.github/ appartient à Grégory, comme M1.15) : une étape de .github/workflows/ci.yml lance le script de M3.7 avant `verify.mjs --ci`, avec un cache d'Actions sur son dossier.",
+          "verification": "Le workflow ci passe sur la branche principale avec l'étape Pyodide (lien du run dans la note)",
+          "status": "todo",
+          "humanGate": "P"
+        },
+        {
+          "id": "M3.9",
+          "message": "feat: compose the steps of a case in the browser",
+          "content": "REQ-50, ADR-0009 : une première page livrée (servie en local, sans service) charge Pyodide et la roue, reçoit une case et son analyse, compose toutes les étapes sur l'appareil et les affiche. CA-50, première moitié : chaque étape composée dans Chromium est identique pixel pour pixel à l'image du moteur en Python, pour la case synthétique de l'appétit 1 et pour l'exemple (M3.3). La case de test entière de CA-50 demande le format v2 : elle entre en M4.6. Le test accepte une case et une analyse locales en option de pytest, pour que Grégory rejoue Itachi sur son poste sans rien mettre dans le dépôt (M3.11). La page affiche le temps de composition.",
+          "verification": "`uv run --frozen pytest tests/navigateur` vert (identité sur la case synthétique et l'exemple) ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.10",
+          "message": "feat: time the composition of a synthetic 4,000 px case",
+          "content": "REQ-52 (CA-52) : un générateur de la case synthétique de 4 000 × 1 910 px et de son analyse ; la page de M3.9 affiche le temps entre l'ouverture et la dernière étape composée ; une commande sert la page sur le réseau local pour que Grégory l'ouvre sur le téléphone de référence. Le test nommé REQ-52 vérifie les dimensions de la case générée et l'affichage du temps dans Chromium ; la limite de 30 s se mesure à la main en M3.11 (technical.md §5.1, mesures hors CI).",
+          "verification": "`uv run --frozen pytest tests/navigateur` vert ; la commande de service local affiche une adresse joignable depuis le réseau local ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M3.11",
+          "message": "docs: measure the browser engine on Itachi and the reference phone",
+          "content": "Humain, sur le poste de Grégory (parcours §3.5 ; technical.md §5.1) : rejouer Itachi (case de ses volumes, hors du dépôt ; analyse docs/cadrage/test-aveugle-itachi/analyse.json) avec le test d'identité de M3.9 en option locale ; ouvrir la case de 4 000 px de M3.10 sur le téléphone de référence (M3.2) et relever le temps jusqu'à la dernière étape, trois fois. Seuls les résultats entrent dans la note : nombre d'étapes identiques sur le total, temps mesurés, modèle du téléphone, versions. Aucune image d'Itachi, même une capture d'étape.",
+          "verification": "docs/plan/progress/M3.11.md donne « N étapes identiques sur N » pour Itachi et les trois temps sur le téléphone ; `git status --porcelain` ne montre aucune image ajoutée",
+          "status": "todo",
+          "humanGate": "Q"
+        },
+        {
+          "id": "M3.12",
+          "message": "docs: close the M1 gate",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/R.md réunit les preuves de M3.4 à M3.11 et une relecture neuve du jalon. Porte M1 réussie si toutes les étapes sont identiques au pixel près (synthétique, exemple, Itachi) et la composition tient en 30 s au plus sur le téléphone de référence. Sinon, le repli décidé d'avance s'applique (pitch §3 « Les portes » ; plan.md de cette proposition, « Repli de M1 ») : Grégory écrit l'ADR qui remplace ADR-0009 et adopte les lignes de remplacement avant M6.",
+          "verification": "docs/plan/checkpoints/R.md existe, avec le verdict de la porte M1 et, en cas d'échec, le repli adopté",
+          "status": "todo",
+          "humanGate": "R"
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "Appétit 2 — porte M2 : toute la case est dessinée (semaines 2 et 3)",
+      "lines": [
+        {
+          "id": "M4.1",
+          "message": "docs: decide how elements are ordered and how coarse their zones are",
+          "content": "Humain, décisions Q7 et Q8 (questions.md) : ordre des étapes des éléments déclaré par l'analyse dans `sequence_croquis` (décidé le 2026-12-02) ; limite chiffrée des zones grossières (proposé : aucune avant M2, points par polygone relevés pendant M4.9). Grégory reporte le choix dans technical.md §4.7 et, si l'ordre est imposé, réécrit CA-63.",
+          "verification": "technical.md §4.7 ne renvoie plus aux questions Q7 et Q8 ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "S"
+        },
+        {
+          "id": "M4.2",
+          "message": "feat: read the elements of an analysis and refuse pixel masks",
+          "content": "REQ-64 (CA-64), technical.md §4.7 : `pas_a_pas.analyse` lit `elements` (id, type parmi les sept, titre, polygones) et les identifiants d'éléments dans `sequence_croquis` ; refus nommé d'un champ inconnu (`masque`) et d'une chaîne qui commence par `data:`. Une analyse sans `elements` se lit comme avant (tests existants verts).",
+          "verification": "`uv run --frozen pytest tests/test_analyse.py tests/test_format_analyse.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.3",
+          "message": "feat: draw every element of the case in its own step",
+          "content": "REQ-60, REQ-62 (CA-60, CA-62), technical.md §4.7 : chaque pixel d'encre du cadre va au personnage principal, puis au premier élément de `elements` dont la zone le contient ; chaque élément a une étape qui porte son titre et dessine son encre. Données : la case de test entière de product.md §4 (9 736 px), générée par le test. REQ-13 (aucun pixel ajouté) reste vrai.",
+          "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.4",
+          "message": "feat: order element steps and count undrawn ink over the whole frame",
+          "content": "REQ-63 (CA-63) selon la décision de M4.1 ; REQ-61 (CA-61) : avec `elements`, le décompte final porte sur toute l'encre du cadre et `a_omettre` n'en retire plus (« 0 », et « 300 » sans `tr1`).",
+          "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.5",
+          "message": "feat: preprocess balloons, text, screentones and components",
+          "content": "REQ-65 (CA-65), module `pas_a_pas.pretraitement` (technical.md §2.1) : bulles (boîtes englobantes), masque du texte, trames, liste des composantes, sur la case de test entière. Un outil `pretraiter.py` rejoint les outils du dossier d'analyse, pour les analyses de M2 dans Claude Code ; la boucle d'analyse le remettra avant son premier tour (M5.3).",
+          "verification": "`uv run --frozen pytest tests/test_pretraitement.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.6",
+          "message": "test: compose the whole test case in the browser",
+          "content": "REQ-50, CA-50 seconde moitié : la case de test entière et son analyse v2 sont composées dans Chromium, identiques pixel pour pixel au moteur en Python (roue reconstruite après M4.2 à M4.5).",
+          "verification": "`uv run --frozen pytest tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.7",
+          "message": "docs: describe the elements in the analysis format",
+          "content": "Comme M1.9 (REQ-16 s'applique au format v2, questions.md « Notes ») : la description du format livrée avec le moteur décrit `elements`, les sept types, la règle du premier élément, les zones grossières et le refus des masques ; la consigne du dossier d'analyse demande de déclarer tous les éléments de la case et de lancer le prétraitement.",
+          "verification": "`grep -nE 'elements|onomatopee|trame' <description du format>` montre chaque point ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M4.8",
+          "message": "chore: copy the whole-case engine into the analysis folder",
+          "content": "Humain (comme M1.12) : Grégory copie le moteur, ses outils (dont `pretraiter.py`), la description du format et la consigne de M4.7 dans le modèle du dossier d'analyse sur son poste, et vérifie la copie par `cmp`.",
+          "verification": "Note de progrès : sortie de `cmp` vide pour chaque fichier copié",
+          "status": "todo",
+          "humanGate": "T"
+        },
+        {
+          "id": "M4.9",
+          "message": "docs: score whole-case fidelity on four cases",
+          "content": "Humain, sur le poste de Grégory, dans son Claude Code (Pro), sur ses propres volumes (pitch §2 et §3 S2-3 ; parcours §3.6) : Itachi complet, Goku avec bulles et deux cases nouvelles. Pour chaque case : encre non dessinée (« 0 » attendu), aucun pixel ajouté, notation des étapes avec la grille (docs/cadrage/04-grille.md), nombre de points par polygone des zones (Q8), coût estimé par `pas-a-pas-cout` à titre d'information. Seuls les résultats entrent dans la note, dans docs/cadrage/notes/ ; aucune case ni capture.",
+          "verification": "Quatre notes datées dans docs/cadrage/notes/ avec décompte, pixels ajoutés et grille ; `git status --porcelain` ne montre aucune image ajoutée",
+          "status": "todo",
+          "humanGate": "U"
+        },
+        {
+          "id": "M4.10",
+          "message": "docs: close the M2 gate",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/V.md. Porte M2 réussie si, sur les quatre cases, 100 % de l'encre est dessinée, aucun pixel n'est ajouté et les étapes sont justes à la grille. Sinon : on corrige le moteur avant tout le reste (pitch §2 « Exception ») ; Grégory ajoute les lignes de correction ici, avant M5, et l'ouverture recule.",
+          "verification": "docs/plan/checkpoints/V.md existe, avec le verdict de la porte M2",
+          "status": "todo",
+          "humanGate": "V"
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "title": "Appétit 2 — porte M3 : le coût réel de la boucle d'analyse sur l'API (semaine 4)",
+      "lines": [
+        {
+          "id": "M5.1",
+          "message": "docs: decide the refusal fallback and the ceilings used for M3",
+          "content": "Humain, transcription des décisions du 2026-12-02 (Q3, Q4 provisoire) dans technical.md §4.8 et ADR-0011 : aucun repli vers un autre modèle après un refus ; pour M3, plafond de coût cumulé 6 $ par analyse, délai 30 min, budget de tâche ≥ 20 000 tokens, tours maximum à fixer. Les valeurs définitives viennent à la porte M3.",
+          "verification": "technical.md §4.8 donne les valeurs provisoires et ne renvoie plus à Q3 ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "W"
+        },
+        {
+          "id": "M5.2",
+          "message": "feat: send the case once and log each turn of the analysis loop",
+          "content": "REQ-70, REQ-71 (CA-70, CA-71), ADR-0011, technical.md §4.8 : module `pas_a_pas.boucle`, boucle écrite à la main sur l'API Messages avec le SDK `anthropic` (dépendance nommée par ADR-0011 ; version épinglée par uv.lock, types lus dans le paquet installé avant tout appel) ; modèle `claude-opus-5-5`, système et outils figés en tête, case en base64 dans le seul premier message ; journal d'une ligne JSON par tour (numéro, `usage` complet, `stop_reason`, durée), sans image. Le modèle est un adaptateur remplacé par un faux dans les tests : aucun appel réel.",
+          "verification": "`uv run --frozen pytest tests/test_boucle.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M5.3",
+          "message": "feat: give the engine tools and the preprocessing to the analysis loop",
+          "content": "REQ-65 (remis avant le premier tour), technical.md §4.8 : `mesurer`, `couches`, `grille`, `verifier`, `construire` et le prétraitement deviennent des outils client à schéma strict, exécutés par la boucle sur la case en mémoire (cœur pur de M3.5 et M3.6) ; erreurs d'outil rendues au modèle ; sortie finale validée par le format d'analyse v2 (M4.2).",
+          "verification": "`uv run --frozen pytest tests/test_boucle.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M5.4",
+          "message": "feat: stop the analysis at the ceiling, the deadline or a refusal",
+          "content": "REQ-74, REQ-75, REQ-76 (CA-74 à CA-76) : plafond d'analyse (budget de tâche, tours et coût cumulé calculés depuis `usage` à chaque tour), délai d'analyse avec horloge injectée, `stop_reason: \"refusal\"` qui arrête tout sans renvoi ni autre modèle (décision de M5.1) ; états « échouée : plafond / refus / délai ». Les valeurs de CA-74 et CA-76 sont des paramètres du test.",
+          "verification": "`uv run --frozen pytest tests/test_boucle.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M5.5",
+          "message": "feat: price a loop analysis and the median of several",
+          "content": "REQ-72 (CA-72) : à la fin d'une analyse, la boucle affiche son coût en dollars US depuis le journal, avec la table de tarifs de `pas_a_pas.cout` ; REQ-73 (CA-73) : le script de coût lit plusieurs journaux de la boucle et affiche la médiane.",
+          "verification": "`uv run --frozen pytest tests/test_cout.py tests/test_boucle.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M5.6",
+          "message": "feat: add the command that analyses a case on the API",
+          "content": "Parcours §3.7 : une commande `pas-a-pas-analyser <case> <dossier de sortie>` lance la boucle avec l'adaptateur réel (clé lue dans l'environnement, jamais dans un fichier du dépôt), l'effort en option (`low` ou `medium`, technical.md §4.8), et écrit l'analyse et le journal. Testée avec un faux transport HTTP : aucun appel réel.",
+          "verification": "`uv run --frozen pytest tests/test_boucle_commande.py` vert ; le journal écrit par le test ne contient pas `base64` ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M5.7",
+          "message": "chore: open the API key with a spending limit",
+          "content": "Humain, semaine 4 (technical.md §6.1) : clé d'API Anthropic avec une limite de dépense dans le budget (~35 € pour M3 et la recette), gardée hors du dépôt. Note : limite choisie, date.",
+          "verification": "Note de progrès : limite de dépense et date ; `git grep -n 'sk-ant-'` ne trouve rien",
+          "status": "todo",
+          "humanGate": "X",
+          "dependsOn": [
+            "M4.10"
+          ],
+          "touches": [
+            "docs/plan/progress/M5.7.md"
+          ]
+        },
+        {
+          "id": "M5.8",
+          "message": "docs: measure the cost of the loop on five cases",
+          "content": "Humain, sur le poste de Grégory (parcours §3.7 ; pitch §3 S4) : `pas-a-pas-analyser` sur cinq cases de ses volumes, puis le script de coût sur les cinq journaux. Note : coût de chaque analyse, médiane, tours, effort, cache lu par tour, refus éventuel. Un refus arrête la mesure : Grégory décide. Aucune case ni analyse protégée dans le dépôt, seulement les chiffres. Plafond 6 $ et délai 30 min (M5.1). Règle d'arrêt décidée le 2026-12-02 : si les deux premières analyses dépassent 4,5 $, la mesure s'arrête et des lignes de réduction du coût passent avant les trois suivantes ; le budget de la recette est préservé.",
+          "verification": "Note de progrès : coûts et médiane affichée par le script (ou arrêt après deux analyses au-dessus de 4,5 $) ; `git status --porcelain` ne montre ni image ni analyse ajoutée",
+          "status": "todo",
+          "humanGate": "Y",
+          "dependsOn": [
+            "M5.6",
+            "M5.7"
+          ]
+        },
+        {
+          "id": "M5.9",
+          "message": "docs: close the M3 gate",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/Z.md. Porte M3 réussie si la médiane est d'au plus 4,5 $ sur cinq cases, sans refus. Grégory fixe alors les valeurs définitives du plafond et du délai (Q4) et l'effort, dans technical.md §4.8. Sinon : au-dessus de 4,5 $, des lignes de réduction du coût s'ajoutent ici avant M6 ; un refus : décision de Grégory (ADR-0011 « Revisit if »).",
+          "verification": "docs/plan/checkpoints/Z.md existe, avec le verdict de la porte M3 ; technical.md §4.8 donne les valeurs définitives",
+          "status": "todo",
+          "humanGate": "Z"
+        }
+      ]
+    },
+    {
+      "id": "M6",
+      "title": "Appétit 2 — le service : de la page de vente au paiement (semaine 5)",
+      "lines": [
+        {
+          "id": "M6.1",
+          "message": "docs: decide where the case lives and how long data stays",
+          "content": "Humain, transcription des décisions du 2026-12-02 dans les specs, les exigences et les ADR : Q1 conservation deux ans ; Q2 case envoyée avant la redirection vers Stripe, supprimée à l'expiration de la session ; Q14 relecture par copie SSH temporaire ; Q15 instance démarrée dès le squelette du service, semaine 5 ; Q19 remboursement au redémarrage, et règle d'exploitation : on ne déploie que si aucune commande n'est en analyse ni en relecture ; Q22 pages de vente, de commande et livrée dans des fichiers distincts de `site/`, page de vente servie à la racine du domaine, fausse porte et ses tests intacts jusqu'à l'ouverture ; Q23 sauvegarde nocturne de la base hors de l'instance, gardée 7 jours, dite dans la politique de confidentialité.",
+          "verification": "questions.md (ou sa suite) marque Q1, Q2, Q14, Q15, Q19, Q22, Q23 tranchées ; technical.md §2.1, §4.11, §6.1 sans « (proposed) » sur ces points ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "AA",
+          "dependsOn": [
+            "M5.9"
+          ]
+        },
+        {
+          "id": "M6.2",
+          "message": "docs: decide what the order pages and e-mails say",
+          "content": "Humain, transcription des décisions du 2026-12-02 : Q9 une case nettement colorée est refusée avant le paiement (test de saturation, seuil à mesurer sur des scans jaunis), nouvelle règle et son cas d'acceptation à écrire ; Q11 accusé de réception automatique, puis réponse de Grégory : remboursement commercial si la commande n'est pas livrée, rappel du renoncement sinon ; Q12 mention visible, balise meta et mention imprimée en pied de page (REQ-134 à étendre à l'impression), à revoir avec les lignes directrices de la Commission sur l'article 50 ; Q18 pas de facture d'office (note obligatoire seulement à partir de 25 € TTC), note sur demande avec « TVA non applicable, art. 293 B du CGI », dit dans les CGV. Décidé le 2026-12-05 : Q10 e-mail « prêt » envoyé (livraison jusqu'à 24 h) ; Q17 français seulement (loi Toubon ; une page en anglais attirerait des acheteurs britanniques, TVA due au Royaume-Uni dès la première vente pour un vendeur non établi) ; Q20 e-mail « commande à relire » à Grégory ; Q21 noms de série permis sur la page livrée privée, et REQ-94 tenue par construction : les e-mails viennent de gabarits fixes qui ne reprennent jamais le texte de l'analyse. Ce sont les entrées de la proposition de design.",
+          "verification": "Les sept questions marquées tranchées ; specs et exigences mises à jour par Grégory ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "AB"
+        },
+        {
+          "id": "M6.3",
+          "message": "docs: propose the design of the sales, order and delivered pages and the e-mails",
+          "content": "Q16 (comme M1.13) : proposition dans docs/plan/proposals/<date>/vente/ d'une extension de design.md pour la page de vente (promesse, exemple complet, prix, « Commander », liens légaux, adresse de retrait, « Se rétracter du contrat ici »), la page de commande (choix de la case, trois attestations, case de renoncement non cochée, messages d'erreur), la page livrée (états : en analyse, livrée, lien inconnu, plus disponible, case demandée, case refusée avec remboursement proposé ; une étape par écran ; impression ; mention IA) et les cinq e-mails (texte exact). Dans l'identité de la fausse porte (design.md §5) ; skill `impeccable` pour la critique. Aucun code.",
+          "verification": "La proposition couvre chaque page, chaque état et chaque e-mail nommés ici, avec leur texte exact ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.4",
+          "message": "docs: adopt the design of the sales pages and e-mails",
+          "content": "Humain : Grégory relit la proposition de M6.3, l'adopte dans docs/specs/design.md avec ses changements.",
+          "verification": "`grep -nE 'Page de vente|Page de commande|Page livrée|E-mails' docs/specs/design.md` montre les sections ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "AC"
+        },
+        {
+          "id": "M6.5",
+          "message": "feat: keep the states of an order and its time rules",
+          "content": "Module pur `pas_a_pas.commande` (technical.md §2.1, §4.9), horloge injectée : états et transitions permises (`en_attente_paiement` → `en_analyse` → `en_relecture` → `livree`, `remboursee` avec raison, `abandonnee`) ; règle des 24 h, REQ-105 (CA-105, 9 h 59 contre 10 h 00) ; règle des deux ans, REQ-126 (CA-126, 2028-12-09 contre 2028-12-10). Ni HTTP ni Stripe.",
+          "verification": "`uv run --frozen pytest tests/test_commande.py` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.6",
+          "message": "feat: serve the pages and create an order from one process",
+          "content": "Squelette du service (ADR-0008, ADR-0010, technical.md §4.11) : petite bibliothèque ASGI choisie avec skill `decide` (versions vérifiées), SQLite, un processus qui sert `site/` et `/api/` ; créer une commande (numéro C-n, jeton de 128 bits) ; `/c/<jeton>` : la page livrée montre l'état de la commande, REQ-124 première moitié (CA-124), et dit qu'un lien inventé est inconnu sans rien d'autre, REQ-125 (CA-125). Journal du service sans case, ni image, ni e-mail. Bout en bout avec pytest-playwright sur le service lancé en local.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.7",
+          "message": "chore: add the deployment files and the nightly database backup",
+          "content": "ADR-0010, technical.md §6.1, décisions de M6.1 : Caddy pour le TLS, une unité systemd du service, un dossier en RAM (`tmpfs`) pour les cases, un modèle de fichier d'environnement sans secret, la tâche quotidienne de purge et de remboursement, une sauvegarde nocturne de SQLite (`.backup` puis `integrity_check`) hors de l'instance, gardée 7 jours (Q23). Sur le squelette de M6.6, avant toute utilisation réelle (Q15).",
+          "verification": "Un test démarre le service avec la ligne de commande de l'unité et le modèle d'environnement (adaptateurs simulés) et lit la page de vente ; un test restaure une sauvegarde et en lit les commandes ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.8",
+          "message": "docs: buy the domain and set up transactional e-mail",
+          "content": "Humain, semaine 5 (Q15) (technical.md §6.1 ; ADR-0013) : nom de domaine (~10 €), compte Scaleway Transactional Email sur ce domaine, SPF, DKIM et DMARC. Note : domaine, date, contrôle DNS ; aucune clé.",
+          "verification": "`dig TXT <domaine>` montre SPF et DMARC ; un e-mail de test reçu passe SPF et DKIM (en-têtes relevés dans la note)",
+          "status": "todo",
+          "humanGate": "AI",
+          "dependsOn": [
+            "M5.9"
+          ],
+          "touches": [
+            "docs/plan/progress/M6.8.md"
+          ]
+        },
+        {
+          "id": "M6.9",
+          "message": "chore: start the instance and deploy the service skeleton",
+          "content": "Humain, semaine 5 (Q15, décidée le 2026-12-02 : prouver le chemin de déploiement tôt) : instance à Paris, secrets de test (Stripe en test, e-mail) dans le fichier d'environnement de l'instance, aucune clé d'API Anthropic avant la recette, déploiement du squelette avec les fichiers de déploiement, webhook Stripe de test déclaré sur le domaine. Chaque ligne suivante du service se redéploie selon la règle de Q19.",
+          "verification": "`curl -fsS https://<domaine>/` répond avec la page servie par le service ; `/c/<jeton inventé>` dit le lien inconnu ; événement de test de Stripe reçu (journal) ; sauvegarde de la nuit présente hors de l'instance",
+          "status": "todo",
+          "humanGate": "AO",
+          "dependsOn": [
+            "M6.7",
+            "M6.8"
+          ]
+        },
+        {
+          "id": "M6.10",
+          "message": "feat: compute the perceptual fingerprint of a case",
+          "content": "Module `pas_a_pas.empreinte` (technical.md §4.10) : mise aux dimensions analysées, gris, 32 × 32, DCT, 64 bits ; REQ-59 (CA-59) : à la réception de la case, la commande porte une empreinte égale à celle que calcule la page dans Pyodide sur la même case (même code, test dans Chromium). Une commande `pas-a-pas-empreinte <a> <b>` affiche la distance de Hamming, pour M7.7.",
+          "verification": "`uv run --frozen pytest tests/test_empreinte.py tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "dependsOn": [
+            "M6.9"
+          ]
+        },
+        {
+          "id": "M6.11",
+          "message": "feat: choose a case and keep it on the device",
+          "content": "Page de commande, design.md adopté en M6.4 : REQ-82 (CA-82) case gardée dans l'IndexedDB sous le jeton de la commande ; REQ-83 (CA-83) fichier refusé (format, troncature, règles de Q9) et paiement impossible ; REQ-93 (CA-93, page de commande) aucun champ sur un enfant. Plus la règle de la couleur ajoutée en M6.2 : une image nettement colorée est refusée avant le paiement, calcul fait par le paquet Python dans Pyodide.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.12",
+          "message": "feat: ask for the attestations and the waiver before paying",
+          "content": "REQ-84, REQ-85, REQ-86, REQ-87, REQ-88 (CA-84 à CA-88) : trois attestations et la case d'exécution immédiate et de renoncement, non cochées ; une case manquante bloque le paiement et le message la nomme ; texte et heure de chaque accord gardés dans la commande (technical.md §4.9).",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.13",
+          "message": "feat: pay 9.99 euros through a Stripe Checkout session",
+          "content": "ADR-0012, technical.md §4.11-4.12 : la case part vers le service (en mémoire, dossier en RAM) puis une session Stripe Checkout est créée ; REQ-90 (CA-90) 9,99 € quelle que soit la case ; REQ-89 (CA-89) CGV acceptées par `consent_collection.terms_of_service = required`, lien vers les CGV publiées. Dépendance proposée : le SDK Python officiel `stripe` (ADR-0012 ne le nomme pas : son adoption ici vaut accord), champs vérifiés dans le paquet installé. Stripe est un adaptateur remplacé par un faux dans les tests : aucun appel réel.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.14",
+          "message": "feat: start the analysis when the payment is confirmed",
+          "content": "REQ-91 (CA-91) : `checkout.session.completed`, signature vérifiée, fait passer la commande en analyse ; REQ-92 (CA-92) : `checkout.session.expired` supprime la case et aucune analyse n'est lancée. Charges utiles d'exemple de la documentation de Stripe, signées dans le test avec un secret de test (technical.md §5.1).",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.15",
+          "message": "feat: send the confirmation e-mail with the waiver",
+          "content": "ADR-0013 : adaptateur Scaleway Transactional Email (API HTTP), remplacé par un faux dans les tests ; REQ-120, REQ-121 (CA-120, CA-121) e-mail de confirmation avec le lien de la commande et le texte du renoncement coché ; REQ-94 (CA-94 commence ici, avec la liste des séries de tests/fausse_porte/series.txt) aucun nom de série.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M6.16",
+          "message": "docs: subscribe to a consumer mediator and switch Stripe to live mode",
+          "content": "Humain, dès le SIRET, au plus tôt en semaine 4 (pitch §3 S4, §4 piège 1 ; technical.md §6.1) : choix et souscription du médiateur de la consommation (≤ 50 € sur 3 ans) ; activation du mode réel de Stripe. Note : médiateur retenu (nom, adresse, coût), date d'activation ; aucune clé.",
+          "verification": "Note de progrès : médiateur, coût, date ; `git grep -nE 'sk_live_|rk_live_'` ne trouve rien",
+          "status": "todo",
+          "humanGate": "AD",
+          "dependsOn": [
+            "M3.1"
+          ],
+          "touches": [
+            "docs/plan/progress/M6.16.md"
+          ],
+          "notes": "Prête dès que M3.1 est faite et que le SIRET est arrivé ; M6.17 en a besoin (le médiateur figure dans les CGV)."
+        },
+        {
+          "id": "M6.17",
+          "message": "docs: write the legal notice, the terms and the privacy policy",
+          "content": "Humain, conformité étalée sur les semaines 5 et 6 (pitch §3 S5-6 ; technical.md §6.1) : sur les modèles DGCCRF et CCI, Grégory rédige les mentions légales, les CGV (médiateur de M6.16, renoncement, adresse de retrait, décision Q18 sur la facture) et la politique de confidentialité (Anthropic sous-traitant aux États-Unis, clauses contractuelles types, durées décidées en M6.1, copie de relecture) dans docs/conformite/ ; le registre CNIL reste hors du dépôt.",
+          "verification": "`grep -nE 'Anthropic|États-Unis|clauses contractuelles types' docs/conformite/*` montre les trois ; Q18 marquée tranchée",
+          "status": "todo",
+          "humanGate": "AE",
+          "dependsOn": [
+            "M6.4",
+            "M6.16"
+          ]
+        },
+        {
+          "id": "M6.18",
+          "message": "feat: add the sales page with the full example and its legal pages",
+          "content": "Page de vente, design.md de M6.4 : REQ-80 (CA-80) promesse, toutes les étapes de l'exemple (images produites par le moteur depuis tests/donnees/exemple), « 9,99 € », « Commander » ; REQ-81 (CA-81) seul dessin figuratif : l'exemple, aucun nom de la liste des séries ; REQ-130 (CA-130) liens vers les mentions légales, les CGV et la confidentialité publiées depuis docs/conformite ; REQ-131 (CA-131) ; REQ-136 (CA-136) adresse de retrait ; REQ-132 (CA-132, page de vente) « Se rétracter du contrat ici » mène au formulaire de rétractation ; REQ-93 (CA-93, page de vente).",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "dependsOn": [
+            "M6.15",
+            "M6.17"
+          ]
+        },
+        {
+          "id": "M6.19",
+          "message": "docs: try an order up to the test payment",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/AF.md avec une relecture neuve du jalon. Grégory passe par le service déployé en M6.9 (Stripe en mode test, webhook de test sur le domaine, modèle simulé), passe une commande de la page de vente au paiement par carte de test, voit la commande passer en analyse et l'e-mail de confirmation (e-mail réel par le service d'e-mail transactionnel). Aucune analyse réelle.",
+          "verification": "docs/plan/checkpoints/AF.md : commande de test payée, état « en analyse », e-mail de confirmation lu",
+          "status": "todo",
+          "humanGate": "AF"
+        }
+      ]
+    },
+    {
+      "id": "M7",
+      "title": "Appétit 2 — le service : de l'analyse à la livraison (semaine 6)",
+      "lines": [
+        {
+          "id": "M7.1",
+          "message": "feat: run paid orders through one analysis worker",
+          "content": "ADR-0010 : file en mémoire et un seul ouvrier qui lance la boucle (modèle simulé dans les tests) ; REQ-104 (CA-104) analyse échouée → remboursement par l'API Refunds simulée ; REQ-123 (CA-123) e-mail de remboursement avec sa raison, CA-94 étendu ; REQ-110 (CA-110, cas de l'analyse échouée) case supprimée.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.2",
+          "message": "feat: check the analysis before delivery",
+          "content": "Contrôle automatique : REQ-100 (CA-100) format d'analyse, REQ-101 (CA-101) toute l'encre par le moteur, REQ-102 (CA-102) aucun pixel ajouté ; REQ-103 (CA-103) échec → remboursement de 9,99 €, état « remboursée » ; succès après les 20 premières → livraison, REQ-122 (CA-122) e-mail « prêt », CA-94 étendu, REQ-110 (CA-110, commande livrée) case supprimée.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.3",
+          "message": "feat: hold the first twenty orders for review",
+          "content": "REQ-106 (CA-106) : tant que moins de 20 commandes ont été relues, une commande qui passe le contrôle va en relecture et sa case reste en mémoire ; REQ-107 (CA-107) e-mail « commande à relire » vers Grégory avec le numéro.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.4",
+          "message": "feat: add the review command to open, deliver or refund an order",
+          "content": "Module `pas_a_pas.relecture`, commande `pas-a-pas-relecture` (technical.md §2.1, décision Q14 de M6.1) : `ouvrir` rapatrie case et analyse dans un dossier temporaire et ouvre la page livrée en local ; REQ-108 (CA-108) `livrer` ; REQ-109 (CA-109) `rembourser` ; REQ-111 (CA-111) la case est supprimée du service et le dossier temporaire effacé. Dans les tests, le transport SSH est remplacé par un transport local. Sous-commande `etat` : liste les commandes en analyse ou en relecture, pour la règle « pas de déploiement tant qu'il y en a » (Q19).",
+          "verification": "`uv run --frozen pytest tests/test_relecture.py tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.5",
+          "message": "feat: refund orders left after 24 hours or lost in a restart",
+          "content": "REQ-105 (CA-105, au niveau du service) : une tâche périodique rembourse les commandes ni livrées ni remboursées 24 h après le paiement, et supprime leur case (REQ-111) ; REQ-112 (CA-112) au démarrage, les commandes en analyse ou en relecture sont remboursées avec la raison « redémarrage ». Horloge injectée.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.6",
+          "message": "feat: compose the delivered order on the buyer's device",
+          "content": "Page livrée, design.md de M6.4 : une fois la commande livrée, elle demande l'analyse et compose le pas-à-pas depuis la case de l'IndexedDB, REQ-50, REQ-51 (CA-50 de bout en bout, CA-51 aucune réponse du service ne contient d'image), REQ-124 seconde moitié (CA-124) ; REQ-53 (CA-53) une étape par écran à 390 × 844 ; REQ-54 (CA-54) impression de toutes les étapes ; REQ-134, REQ-135 (CA-134, CA-135) mention et métadonnée IA, la mention aussi en pied de page imprimé (décision Q12) ; REQ-132 (CA-132, page livrée) ; REQ-93 (CA-93, page livrée).",
+          "verification": "`uv run --frozen pytest tests/service tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.7",
+          "message": "docs: set the fingerprint threshold",
+          "content": "Humain, décision Q6 : avec `pas-a-pas-empreinte` (M6.10), Grégory mesure les distances entre la case de l'exemple et ses recompressions JPEG (qualité 50 à 90), ses captures envoyées par messagerie, et entre cases différentes ; il fixe le seuil d'empreinte dans technical.md §4.10. Seuls les chiffres entrent dans la note.",
+          "verification": "technical.md §4.10 donne le seuil ; note de progrès : tableau des distances mesurées",
+          "status": "todo",
+          "humanGate": "AG"
+        },
+        {
+          "id": "M7.8",
+          "message": "feat: ask for the case on another device and compare fingerprints",
+          "content": "REQ-55 (CA-55) case absente → la page la demande et n'affiche aucune étape ; REQ-56 (CA-56) case redonnée ramenée aux dimensions analysées, empreintes comparées au seuil de M7.7, composition ; REQ-57 (CA-57) case différente → aucune étape ; REQ-58 (CA-58) remboursement proposé par e-mail, avec l'adresse du service et le numéro.",
+          "verification": "`uv run --frozen pytest tests/service tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.9",
+          "message": "feat: acknowledge a withdrawal by e-mail",
+          "content": "REQ-133 (CA-133) : la fonction de rétractation envoie la demande au service, qui envoie l'accusé de réception avec le numéro et la date de réception (suite au fond : décision Q11 de M6.2) ; CA-94 couvre désormais les quatre e-mails à l'acheteur.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.10",
+          "message": "feat: delete analyses and e-mails two years after delivery",
+          "content": "Tâche quotidienne du service (technical.md §6.1) : REQ-126 (CA-126) analyse supprimée deux ans après la livraison ; REQ-127 (CA-127) e-mail de l'acheteur supprimé avec elle ; REQ-128 (CA-128) la page livrée dit que le pas-à-pas n'est plus disponible. Horloge injectée.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M7.11",
+          "message": "docs: close the service milestone",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/AH.md avec une relecture neuve de M6 et M7. Parcours complet en local (Stripe en test, modèle simulé) : commande, paiement, analyse, relecture, livraison, composition sur un second navigateur avec la case redonnée, rétractation ; `requirements-check` : chaque exigence de REQ-50 à REQ-136 est nommée par un test.",
+          "verification": "docs/plan/checkpoints/AH.md : parcours constaté étape par étape ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "AH"
+        }
+      ]
+    },
+    {
+      "id": "M8",
+      "title": "Appétit 2 — recette et ouverture (semaines 7 et 8)",
+      "lines": [
+        {
+          "id": "M8.1",
+          "message": "chore: deploy the service for the acceptance",
+          "content": "Humain, semaine 7 : déploiement de la dernière version selon la règle de Q19, clé d'API Anthropic (M5.7) et secrets du mode réel de Stripe dans le fichier d'environnement de l'instance, webhook du mode réel déclaré.",
+          "verification": "`curl -fsS https://<domaine>/ | sha256sum` égal à celui de la page de vente du dépôt ; événement de test du mode réel reçu (journal)",
+          "status": "todo",
+          "humanGate": "AJ",
+          "dependsOn": [
+            "M7.11",
+            "M6.16"
+          ]
+        },
+        {
+          "id": "M8.2",
+          "message": "docs: run the acceptance with three real analyses and an order paid by a relative",
+          "content": "Humain, semaine 7 (pitch §3 S7) : trois analyses réelles sur l'API par le service, sur des cases des volumes de Grégory ; une commande payée en mode réel par un proche (ne compte pas comme preuve de demande), relue par `pas-a-pas-relecture`, livrée, composée sur le téléphone du proche, puis éventuellement remboursée. Note : coût de chaque analyse, délai, résultat du contrôle, constats. Chaque correction devient une ligne `fix:` que Grégory ajoute ici.",
+          "verification": "Note de progrès : trois analyses (coût, délai, contrôle) et la commande payée livrée ; liste des corrections ajoutées au plan",
+          "status": "todo",
+          "humanGate": "AK",
+          "dependsOn": [
+            "M8.1"
+          ]
+        },
+        {
+          "id": "M8.3",
+          "message": "docs: decide what happens to the fake door at opening",
+          "content": "Humain, transcription de la décision Q13 du 2026-12-02 : la fausse porte de GitHub Pages renvoie vers le domaine ; un seul e-mail d'annonce aux inscrits de l'appétit 1 (le cadre de leur consentement), puis leurs adresses sont supprimées. Grégory réécrit les exigences de la fausse porte touchées.",
+          "verification": "Q13 marquée tranchée ; exigences de la fausse porte à jour ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo",
+          "humanGate": "AL"
+        },
+        {
+          "id": "M8.4",
+          "message": "feat: send the fake door's visitors to the sales page",
+          "content": "Selon M8.3 : la page de GitHub Pages renvoie vers le domaine. Les tests de la fausse porte suivent les exigences réécrites en M8.3, jamais l'inverse.",
+          "verification": "`uv run --frozen pytest tests/fausse_porte` vert ; `node scripts/harness/verify.mjs` vert",
+          "status": "todo"
+        },
+        {
+          "id": "M8.5",
+          "message": "docs: open the sales page and tell the audience",
+          "content": "Humain, semaine 8, porte « page ouverte et conforme » (pitch §3) : Grégory republie la fausse porte (workflow Pages), vérifie sur le domaine chaque obligation (médiateur, CGV, mentions, confidentialité, rétractation en ligne, adresse de retrait, mention et métadonnée IA, registre CNIL tenu), prévient les inscrits et annonce l'ouverture à son audience. docs/plan/checkpoints/AM.md.",
+          "verification": "docs/plan/checkpoints/AM.md : liste des obligations cochées sur la page publiée, date d'ouverture",
+          "status": "todo",
+          "humanGate": "AM"
+        }
+      ]
+    },
+    {
+      "id": "M9",
+      "title": "Appétit 2 — observation (semaines 9 à 12)",
+      "lines": [
+        {
+          "id": "M9.1",
+          "message": "docs: close appetite 2 after four weeks of orders",
+          "content": "Humain (pitch §2, §3 « Les portes » ; technical.md §6.1) : bilan des quatre semaines : commandes (inconnus, proches), échecs et refus (au-delà de 1 refus sur 10 commandes, décision), délais, coût réel médian ; porte « au moins une commande d'un inconnu » ; décision écrite sur la suite. docs/plan/checkpoints/AN.md.",
+          "verification": "docs/plan/checkpoints/AN.md : chiffres des quatre semaines, verdict de la porte, décision",
+          "status": "todo",
+          "humanGate": "AN"
+        }
+      ]
+    }
+  ]
+}
