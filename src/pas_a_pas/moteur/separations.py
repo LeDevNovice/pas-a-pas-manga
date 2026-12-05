@@ -48,7 +48,7 @@ def tracer(separations: Iterable[Sequence[tuple[float, float]]], forme: tuple[in
     for points in separations:
         sommets = [(round(x), round(y)) for x, y in points]
         for debut, fin in zip(sommets, sommets[1:], strict=False):
-            cv2.line(trace, debut, fin, 1, thickness=1, lineType=cv2.LINE_4)
+            cv2.line(trace, debut, fin, (1,), thickness=1, lineType=cv2.LINE_4)
     return trace.astype(bool)
 
 

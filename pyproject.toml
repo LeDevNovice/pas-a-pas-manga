@@ -3,7 +3,13 @@ name = "pas-a-pas"
 version = "0.0.0"
 description = "Tire d'une case de manga un pas-à-pas fidèle pour la redessiner au crayon."
 requires-python = ">=3.14,<3.15"
-dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless"]
+# Versions du pyodide-lock.json de Pyodide 314.0.8 (ADR-0009 : épinglées des deux côtés).
+dependencies = [
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    "pillow==12.2.0",
+    "opencv-python-headless==4.11.0.86",
+]
 
 [project.scripts]
 pas-a-pas-cout = "pas_a_pas.cout.script:main"
