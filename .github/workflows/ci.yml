@@ -27,5 +27,14 @@ jobs:
       - name: Install the Playwright browser
         run: uv run --frozen playwright install --with-deps chromium
 
+      - name: Cache the pinned Pyodide
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/pyodide
+          key: pyodide-${{ hashFiles('scripts/recuperer_pyodide.py') }}
+
+      - name: Fetch the pinned Pyodide and build the engine wheel
+        run: uv run --frozen python scripts/recuperer_pyodide.py
+
       # Same gate as pre-push: harness self-tests, plan, requirements, project check.
       - run: node scripts/harness/verify.mjs --ci
