@@ -1,10 +1,12 @@
 """Moteur commun : charger et charger_couches lisent analyse.json et couches.npz ; Moteur, sans lire de fichier, calcule l'échelle, les masques des parties, et dessine la construction."""
-import json, math, sys, numpy as np, cv2
+import io, json, math, sys, numpy as np, cv2
+from importlib.resources import files
 from analyse import AnalyseInvalide, echelle, lire_analyse
 from separations import decouper_aplats
 from PIL import Image, ImageDraw, ImageFont
-FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-def font(s): return ImageFont.truetype(FONT,s)
+# DejaVu Sans Bold 2.37, livrée à côté du moteur avec sa licence (DejaVuSans-Bold.LICENSE) : Pyodide n'a pas /usr/share/fonts.
+FONT=files(__spec__.parent or __name__).joinpath('DejaVuSans-Bold.ttf').read_bytes()
+def font(s): return ImageFont.truetype(io.BytesIO(FONT),s)
 def charger(path='analyse.json'):
     A=json.load(open(path,encoding='utf8'))
     try: lire_analyse(A)

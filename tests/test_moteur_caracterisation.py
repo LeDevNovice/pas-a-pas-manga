@@ -13,6 +13,7 @@ de x = 40 à 159 et y = 30 à 69), plus des aplats autour des seuils de 250 px (
 ouverture par ce même noyau laisse intacte ; leur surface est donc exactement celle de l'aplat.
 """
 
+import copy
 import json
 import re
 import shutil
@@ -30,7 +31,16 @@ from PIL import Image
 import pas_a_pas.analyse
 import pas_a_pas.moteur
 
-OUTILS = ("moteur", "separations", "couches", "mesurer", "grille", "verifier", "construire")
+OUTILS = (
+    "moteur",
+    "separations",
+    "couches",
+    "mesurer",
+    "grille",
+    "verifier",
+    "composer",
+    "construire",
+)
 
 Masque = npt.NDArray[np.bool_]
 
@@ -41,6 +51,8 @@ def preparer_dossier_analyse(dossier: Path) -> None:
     (dossier / "outils").mkdir(parents=True)
     for outil in OUTILS:
         shutil.copy(source / f"{outil}.py", dossier / "outils" / f"{outil}.py")
+    for police in ("DejaVuSans-Bold.ttf", "DejaVuSans-Bold.LICENSE"):
+        shutil.copy(source / police, dossier / "outils" / police)
     shutil.copy(pas_a_pas.analyse.__file__, dossier / "outils" / "analyse.py")
     shutil.copy(source / "SCHEMA.md", dossier / "SCHEMA.md")
 
@@ -361,3 +373,91 @@ def test_construire(dossier: Path) -> None:
     ]
     etapes = sorted(p.name for p in (dossier / "etapes").iterdir())
     assert etapes == [f"etape-{n:02d}.jpg" for n in range(1, 16)]
+
+
+# SHA-256 des images d'étape (JPEG, qualité 82) écrites par construire.py avant M3.6, sur la case
+# synthétique, quand il lisait encore la police dans /usr/share/fonts.
+IMAGES_AVANT_M3_6 = {
+    "01": "7a64f35222bd8b5aa4133fa902c46e036686b0087c4bacca9a11c457716fc5af",
+    "02": "b1a478f99eeff8c6d69268d5a3121fdf5f3fa2798e9e415e0703ca7926007406",
+    "03": "d82461e0b8d1e8534fb5feed2d83946f1c0fa823a397771f5a90d01974d3a47e",
+    "04": "d293abef179c2992880aa79b3af09e7618c5e3249583795776f8305e4a24d64b",
+    "05": "33e691dc0c554bbe608b84019bd439ddcb43857a7d3e041282f888bb1fe160dd",
+    "06": "b5dfdf8b1b01a678cc5c5a62189e394f4b22ddf450e86c770b56b7d6d5f42cd0",
+    "07": "4d914bc6ee7f3cebe35491140e80e943137f9f614fb62bbe5e9e7c87a2bb5273",
+    "08": "64597933b61b163bc008f521155af3bc6ccf3d19d88e02151fa6741f60bf8e65",
+    "09": "ce237e3b9a06d4ac7e30691b4581df46fa3840841a51359c8805ca9f58423330",
+    "10": "4816c65583feb9ed795e311d7acc5ad1b1973b7df17984d659a74b606228f63e",
+    "11": "a0718b08fb4c349b516cde56822ff42e7b7817e4e8c40fc141250f5eca46a599",
+    "12": "03a83552e9c904564e95c8fe23f374b19c8e76c0b879b56c6fc7b43f3cf02725",
+    "13": "2548455789b602c6037d737c584440c1cfc7a4f96bfaf846abc0906314eac48b",
+    "14": "29c7c76f117dbc410f9611b96f3ff0673e65ca8272a854d85e146099e739b347",
+    "15": "2229a39d7fc925f067aa1cd1d55321b4dbbcd39866b06b7e219a585da4a7101b",
+}
+
+
+def composer_ailleurs(
+    dossier: Path, ailleurs: Path, analyse: dict[str, Any]
+) -> subprocess.CompletedProcess[str]:
+    """Lance `composer_pas_a_pas` depuis `ailleurs`, sur la case du dossier et `analyse`.
+
+    Le programme lit lui-même la case et passe l'analyse en argument : seul le cœur tourne dans
+    `ailleurs`. Il affiche, par étape, le numéro, le titre et le SHA-256 de l'image en JPEG.
+    """
+    programme = (
+        "import hashlib, io, json, sys\n"
+        "sys.path.insert(0, sys.argv[1] + '/outils')\n"
+        "import numpy as np\n"
+        "from PIL import Image\n"
+        "case = np.asarray(Image.open(sys.argv[1] + '/case.jpg').convert('RGB'))\n"
+        "from composer import composer_pas_a_pas\n"
+        "p = composer_pas_a_pas(case, json.loads(sys.argv[2]))\n"
+        "def empreinte(image):\n"
+        "    if image is None: return None\n"
+        "    tampon = io.BytesIO(); image.save(tampon, format='JPEG', quality=82)\n"
+        "    return hashlib.sha256(tampon.getvalue()).hexdigest()\n"
+        "print(json.dumps({'etapes': [[e.numero, e.titre, empreinte(e.image)] for e in p.etapes],"
+        " 'encre_non_dessinee': p.encre_non_dessinee}))\n"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", programme, str(dossier), json.dumps(analyse)],
+        cwd=ailleurs,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_composer_images_identiques_a_construire(dossier: Path, tmp_path: Path) -> None:
+    """Caractérisation : `composer_pas_a_pas` rend les images d'étape de construire.py d'avant M3.6.
+
+    Depuis la case en tableau et l'analyse en dict, hors du dossier d'analyse : le cœur ne lit ni
+    n'écrit de fichier (technical.md §2.1, ADR-0009). Mêmes titres que la page de `test_construire`,
+    l'étape 00 sans image, et l'encre non dessinée à 0 comme son compteur.
+    """
+    resultat = composer_ailleurs(dossier, tmp_path, ANALYSE)
+    assert resultat.returncode == 0, resultat.stderr
+    pas_a_pas = json.loads(resultat.stdout)
+    etapes = pas_a_pas["etapes"]
+    assert [titre for _, titre, _ in etapes][:3] == [
+        "Préparer et cadrer",
+        "Le cadre et les tiers",
+        "Les grandes masses et les axes",
+    ]
+    assert len(etapes) == 16
+    assert etapes[0][2] is None
+    assert {numero: image for numero, _, image in etapes[1:]} == IMAGES_AVANT_M3_6
+    assert pas_a_pas["encre_non_dessinee"] == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_composer_refuse_une_analyse_invalide(dossier: Path, tmp_path: Path) -> None:
+    """Caractérisation : une analyse invalide lève AnalyseInvalide, sans sortir du programme.
+
+    Le cœur ne fait pas `sys.exit` comme `charger` : c'est à son appelant de rendre l'erreur.
+    """
+    analyse = copy.deepcopy(ANALYSE)
+    analyse["separations"] = [{"nom": "nuque", "points": [[100, 20]]}]
+    resultat = composer_ailleurs(dossier, tmp_path, analyse)
+    assert resultat.returncode != 0
+    assert "AnalyseInvalide: La ligne de séparation « nuque » compte 1 point(s)" in resultat.stderr
+    assert resultat.stdout == ""

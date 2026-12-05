@@ -130,6 +130,8 @@ def preparer_case(
     for source in Path(pas_a_pas.moteur.__file__).parent.glob("*.py"):
         if source.name != "__init__.py":
             shutil.copy(source, outils / source.name)
+    for police in Path(pas_a_pas.moteur.__file__).parent.glob("DejaVuSans-Bold.*"):
+        shutil.copy(police, outils / police.name)
     shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
     case = np.where(encre, 0, 255).astype(np.uint8)
     # Contenu PNG sous le nom attendu par les outils : sans perte, les comptes restent exacts.
@@ -275,18 +277,24 @@ def construire(
 ) -> dict[str, Any]:
     """Lance `construire.py` sur la case : sa sortie et les pixels que peignent ses étapes.
 
-    Les étapes peignent les masques `E.M` qu'elles nomment (croquis, encre, étape en cours) ; le
-    programme les relit dans l'état où `construire.py` les laisse, rebouchage des aplats compris.
+    Les étapes peignent les masques `E.M` qu'elles nomment (croquis, encre, étape en cours). Le
+    cœur (`composer.py`, M3.6) passe ces noms à `encre_non_dessinee` : le programme les y relève,
+    avec les masques dans l'état où le cœur les laisse, rebouchage des aplats compris.
     """
     preparer_case(dossier, separations, encre, sequence)
     programme = (
         "import sys, json, runpy\n"
         "import numpy as np\n"
+        "sys.path.insert(0, 'outils')\n"
+        "import moteur\n"
+        "compter = moteur.Moteur.encre_non_dessinee; vu = []\n"
+        "def relever(E, cles):\n"
+        "    vu.append((E, set(cles))); return compter(E, cles)\n"
+        "moteur.Moteur.encre_non_dessinee = relever\n"
         "sys.argv = ['outils/construire.py', 'sortie.html']\n"
-        "g = runpy.run_path('outils/construire.py')\n"
-        "E = g['E']; peint = np.zeros_like(E.garde)\n"
-        "for s in g['S']:\n"
-        "    for k in s['sk'] + s['ik'] + s['nw']: peint |= E.M[k]\n"
+        "runpy.run_path('outils/construire.py')\n"
+        "E, cles = vu[-1]; peint = np.zeros_like(E.garde)\n"
+        "for k in cles: peint |= E.M[k]\n"
         "print(json.dumps(np.argwhere(peint).tolist()))\n"
     )
     resultat = subprocess.run(

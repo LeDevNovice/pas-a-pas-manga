@@ -387,7 +387,7 @@
           "message": "refactor: render the steps from the case and the analysis in memory",
           "content": "technical.md §2.1, ADR-0009 : le cœur de construire.py devient une fonction pure `case (tableau) + analyse (dict) → pas-à-pas (étapes : titre, images)` et le décompte d'encre non dessinée ; construire.py n'en est plus que l'enveloppe qui lit et écrit les fichiers. La police DejaVu Sans Bold, lue aujourd'hui dans /usr/share/fonts (absente de Pyodide), est livrée dans le paquet avec sa licence et chargée par importlib.resources (même fichier, donc mêmes pixels). Caractérisation : les images d'étape de la fonction pure sont identiques octet pour octet à celles de construire.py d'avant la ligne, sur la case synthétique.",
           "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` vert ; `grep -nE \"open\\(|imread|imwrite|/usr/share\" <module du cœur>` ne trouve rien ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M3.7",

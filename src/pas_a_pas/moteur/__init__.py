@@ -2,7 +2,11 @@
 
 Les outils s'importent entre eux à plat (`from moteur import …`) et se lancent depuis un dossier
 d'analyse. Pour en préparer un : copier `moteur.py`, `couches.py`, `mesurer.py`, `grille.py`,
-`verifier.py` et `construire.py` dans `<dossier_analyse>/outils/`, avec `separations.py` et
-`pas_a_pas/analyse.py` (le moteur les importe à plat, `from analyse import …`), et `SCHEMA.md` à sa
+`verifier.py`, `composer.py` et `construire.py` dans `<dossier_analyse>/outils/`, avec
+`separations.py`, `pas_a_pas/analyse.py` (le moteur les importe à plat, `from analyse import …`),
+la police `DejaVuSans-Bold.ttf` et sa licence `DejaVuSans-Bold.LICENSE`, et `SCHEMA.md` à sa
 racine ; puis, dans ce dossier, `python3 outils/<outil>.py …`.
+
+`composer.composer_pas_a_pas` est le cœur pur du pas-à-pas (case en tableau + analyse → étapes et
+encre non dessinée) ; `construire.py` n'en est que l'enveloppe qui lit et écrit les fichiers.
 """

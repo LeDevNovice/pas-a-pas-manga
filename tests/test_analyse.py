@@ -93,6 +93,8 @@ def test_moteur_refuse_une_separation_d_un_point(tmp_path: Path) -> None:
     for source in Path(pas_a_pas.moteur.__file__).parent.glob("*.py"):
         if source.name != "__init__.py":
             shutil.copy(source, outils / source.name)
+    for police in Path(pas_a_pas.moteur.__file__).parent.glob("DejaVuSans-Bold.*"):
+        shutil.copy(police, outils / police.name)
     shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
     case = np.full((100, 200), 255, np.uint8)
     Image.fromarray(case).save(tmp_path / "case.jpg", format="PNG")
