@@ -380,7 +380,7 @@
           "message": "refactor: compute the layers of a case in memory",
           "content": "technical.md §2.1 (« aucune lecture de fichier dans le cœur ») et ADR-0009 : la logique de couches.py (aujourd'hui case.jpg lu, couches.npz écrit) devient une fonction pure qui prend la case en tableau et rend les couches ; Moteur reçoit les couches au lieu de lire couches.npz. Les outils du dossier d'analyse gardent leur comportement et leur interface en ligne de commande. Aucun changement de comportement : test de caractérisation qui compare les couches de la fonction pure à celles de couches.npz sur la case synthétique.",
           "verification": "`uv run --frozen pytest tests/test_moteur_caracterisation.py` vert, y compris le nouveau test ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M3.6",

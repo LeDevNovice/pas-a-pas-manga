@@ -162,8 +162,8 @@ def masques_du_moteur(dossier: Path) -> dict[str, Any]:
     programme = (
         "import sys, json; sys.path.insert(0, 'outils')\n"
         "import numpy as np\n"
-        "from moteur import Moteur, charger\n"
-        "E = Moteur(charger())\n"
+        "from moteur import Moteur, charger, charger_couches\n"
+        "E = Moteur(charger(), charger_couches())\n"
         "print(json.dumps({'M': {k: np.argwhere(v).tolist() for k, v in E.M.items()},"
         " 'couverture': int(E.couverture)}))\n"
     )
@@ -185,6 +185,26 @@ def test_couches_comptes(dossier: Path) -> None:
     assert sortie == "taille 200 100 encre 5977 aplats 5708 traits 269 petits 10\n"
     for nom in ("aplats", "traits", "petits"):
         assert (dossier / f"couche_{nom}.png").is_file()
+
+
+def test_couches_en_memoire_identiques_au_fichier(
+    dossier: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Caractérisation : `calculer_couches` rend, depuis la case en tableau, celles de couches.npz.
+
+    Appelée hors du dossier d'analyse : elle ne lit aucun fichier (technical.md §2.1, ADR-0009).
+    """
+    case = np.asarray(Image.open(dossier / "case.jpg").convert("L"))
+    monkeypatch.chdir(tmp_path)
+    from pas_a_pas.moteur.couches import calculer_couches
+
+    en_memoire = calculer_couches(case)
+    with np.load(dossier / "couches.npz") as fichier:
+        assert set(en_memoire) == set(fichier.files)
+        for nom in fichier.files:
+            assert en_memoire[nom].dtype == fichier[nom].dtype
+            assert np.array_equal(en_memoire[nom], fichier[nom]), nom
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_couches_seuil_250(dossier: Path) -> None:

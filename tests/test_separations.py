@@ -164,13 +164,13 @@ def preparer_case(
 
 
 def lancer_moteur(dossier: Path, separations: list[dict[str, object]], expression: str) -> Any:
-    """`expression` évaluée sur `E = Moteur(charger())`, dans un dossier d'analyse sur la case."""
+    """`expression` évaluée sur `E`, le Moteur d'un dossier d'analyse sur la case."""
     preparer_case(dossier, separations)
     programme = (
         "import sys, json; sys.path.insert(0, 'outils')\n"
         "import numpy as np\n"
-        "from moteur import Moteur, charger\n"
-        "E = Moteur(charger())\n"
+        "from moteur import Moteur, charger, charger_couches\n"
+        "E = Moteur(charger(), charger_couches())\n"
         f"print(json.dumps({expression}))\n"
     )
     resultat = subprocess.run(

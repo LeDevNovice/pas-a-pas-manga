@@ -4,8 +4,8 @@ Les images sont agrandies (facteur 2) pour être lisibles."""
 import sys; sys.path.insert(0,'outils')
 import numpy as np, cv2
 from PIL import Image, ImageDraw
-from moteur import Moteur, charger
-A=charger(); E=Moteur(A); mode=sys.argv[1] if len(sys.argv)>1 else 'construction'
+from moteur import Moteur, charger, charger_couches
+A=charger(); E=Moteur(A,charger_couches()); mode=sys.argv[1] if len(sys.argv)>1 else 'construction'
 box=list(map(int,sys.argv[2:6])) if len(sys.argv)>5 else [E.x0,E.y0,E.x1,E.y1]
 base=Image.open('case.jpg').convert('RGB'); fade=Image.blend(Image.new('RGB',base.size,'white'),base,0.45)
 pal=[(230,25,75),(60,180,75),(0,130,200),(245,130,48),(145,30,180),(0,170,170),(240,50,230),(128,128,0),(0,0,128),(170,110,40),(128,0,0),(0,128,128),(200,150,0),(90,90,90),(0,200,100),(200,0,100),(100,60,200),(30,30,200)]

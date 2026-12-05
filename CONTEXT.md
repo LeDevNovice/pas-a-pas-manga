@@ -16,6 +16,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Case | `case` | L'image source, une case de manga en noir et blanc. Synonymes écartés : image, planche. |
 | Zone à omettre | `a_omettre` | Polygones de la case que le pas-à-pas ne dessine pas (texte, décor). Dans une analyse v2 (avec `elements`), l'encre qu'elle retire compte comme non dessinée (appétit 2, proposé). |
 | Personnage | `personnage` | Le personnage principal : l'intérieur des polygones du personnage, hors zones à omettre. Les autres personnages sont des éléments de type `personnage` (appétit 2, proposé). |
+| Couches | `couches` | Encre, aplats, traits et hachures de la case, calculés une fois par `calculer_couches`. Clés actuelles : `ink`, `aplats`, `lines`, `small`. |
 | Encre | `encre` | Les pixels noirs de la case (seuil sur le gris). Le code actuel dit `ink`. |
 | Aplat | `aplat` | Zone d'encre pleine d'au moins 250 px après ouverture morphologique (seuil de `couches.py`). |
 | Morceau d'aplat | `morceau` | Une des parties disjointes d'un aplat coupé par une ligne de séparation. |

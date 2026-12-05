@@ -1,4 +1,4 @@
-"""Moteur commun : lit analyse.json, calcule l'échelle, les masques des parties, et dessine la construction."""
+"""Moteur commun : charger et charger_couches lisent analyse.json et couches.npz ; Moteur, sans lire de fichier, calcule l'échelle, les masques des parties, et dessine la construction."""
 import json, math, sys, numpy as np, cv2
 from analyse import AnalyseInvalide, echelle, lire_analyse
 from separations import decouper_aplats
@@ -10,9 +10,11 @@ def charger(path='analyse.json'):
     try: lire_analyse(A)
     except AnalyseInvalide as e: sys.exit(str(e))
     return A
+def charger_couches(path='couches.npz'):
+    with np.load(path) as L: return {k:L[k] for k in L.files}
 class Moteur:
-    def __init__(self,A):
-        self.A=A; L=np.load('couches.npz')
+    def __init__(self,A,L):
+        self.A=A
         self.ink=L['ink'].astype(bool); self.ap=L['aplats'].astype(bool); self.lines=L['lines'].astype(bool); self.small=L['small'].astype(bool)
         self.H,self.W=self.ink.shape
         c=A['cadre']; self.x0,self.y0,self.x1,self.y1=c['x0'],c['y0'],c['x1'],c['y1']

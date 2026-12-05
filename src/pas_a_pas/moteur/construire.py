@@ -4,8 +4,8 @@ import sys, os, re, math, base64, html
 sys.path.insert(0,'outils')
 import numpy as np
 from PIL import Image, ImageDraw
-from moteur import Moteur, charger, font
-A=charger(); E=Moteur(A); OUT=sys.argv[1]
+from moteur import Moteur, charger, charger_couches, font
+A=charger(); E=Moteur(A,charger_couches()); OUT=sys.argv[1]
 os.makedirs('etapes',exist_ok=True)
 RED=(225,40,25); BLUE=(20,110,230); HB=(95,95,95); BLACK=(0,0,0); GRAY=(190,190,190)
 def cmtxt(v): return f"{v:.1f}".replace('.',',')
