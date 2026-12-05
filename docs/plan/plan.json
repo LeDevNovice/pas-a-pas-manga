@@ -365,7 +365,7 @@
           "message": "chore: add the example case and its full analysis",
           "content": "Humain, avec l'agent si Grégory le veut (comme M1.21) : la case de l'exemple Pepper&Carrot (David Revoy, CC BY 4.0) et son analyse complète, aujourd'hui dans ~/analyses/exemple, entrent dans le dépôt sous tests/donnees/exemple/ avec un fichier de crédit (auteur, œuvre, licence, adresse). CA-50 compare l'exemple, et CA-80 montre toutes ses étapes : les deux en ont besoin. Aucune autre case n'entre (technical.md §1.2). La taille réelle de la case est 2556 × 1786 px (note de M1.21).",
           "verification": "`ls tests/donnees/exemple/` montre la case, `analyse.json` et le crédit ; `uv run --frozen python -c \"import json,pas_a_pas.analyse as a; a.lire_analyse(json.load(open('tests/donnees/exemple/analyse.json')))\"` sort sans erreur",
-          "status": "todo",
+          "status": "done",
           "humanGate": "O"
         },
         {
