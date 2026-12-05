@@ -177,7 +177,7 @@ proposition, sans réutiliser leurs identifiants.
 - **REQ-52** [recomposition] La page livrée doit composer le pas-à-pas d'une case de 4 000 px de large en
   30 s au plus sur le téléphone de référence.
   (source : pitch-2 §3 « Les portes », M1 « ≤ 30 s sur un téléphone moyen [hypothèse : seuil] » ; §6 A4,
-  « image de 4000 px » ; téléphone de référence : (proposed), question Q5)
+  « image de 4000 px » ; téléphone de référence : vivo Y33s, conversation 2026-12-05)
 - **REQ-53** La page livrée doit afficher une étape par écran.
   (source : recherche-2, « Recommandation (avis) » de la première section, « une étape par écran »)
 - **REQ-54** La page livrée doit permettre d'imprimer le pas-à-pas depuis le navigateur.

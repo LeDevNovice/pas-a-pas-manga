@@ -354,7 +354,7 @@
           "message": "docs: choose the reference phone",
           "content": "Humain, décision Q5 (questions.md) : Grégory choisit le téléphone de référence de CA-52 et l'écrit dans product.md (CA-52, parcours §3.5) à la place de « question Q5 ». Décidé le 2026-12-05 : le vivo Y33s de Grégory (2021, MediaTek Helio G80, 8 Go), à la place de la cible « milieu de gamme 2022-2023, 4 à 6 Go » du 2026-12-02 : processeur plus lent, donc porte M1 plus sévère sur les 30 s ; mémoire un peu plus large ; aucun achat.",
           "verification": "`grep -n 'téléphone de référence' docs/specs/product.md` nomme le vivo Y33s et ne renvoie plus à Q5 ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo",
+          "status": "done",
           "humanGate": "N",
           "dependsOn": [
             "M2.6"

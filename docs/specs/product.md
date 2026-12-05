@@ -172,7 +172,7 @@ Erreurs :
    calendrier, S1).
 2. La page compose les étapes sur l'appareil (REQ-51). Grégory compare chaque étape avec celle du moteur :
    elles sont identiques au pixel près (REQ-50).
-3. Il refait la même chose sur le téléphone de référence avec une case de 4 000 px de large et relève le
+3. Il refait la même chose sur le téléphone de référence (vivo Y33s) avec une case de 4 000 px de large et relève le
    temps de composition (REQ-52).
 4. Il reporte le résultat dans la porte M1. Si elle échoue, le repli décidé d'avance s'applique : l'encre
    est livrée par le service (source : même document, §3 « Les portes »).
@@ -442,7 +442,7 @@ contrôlé par le test (source : technical.md §5).
 - **CA-51** (REQ-51) — **Étant donné** une commande livrée dont la case est gardée sur l'appareil,
   **quand** l'acheteur ouvre le lien de la commande, **alors** aucune réponse reçue du service ne contient
   d'image : seulement la page, le moteur et l'analyse.
-- **CA-52** (REQ-52) — **Étant donné** le téléphone de référence (question Q5) et une case synthétique de
+- **CA-52** (REQ-52) — **Étant donné** le téléphone de référence (vivo Y33s) et une case synthétique de
   4 000 × 1 910 px avec son analyse, **quand** l'acheteur ouvre le lien de la commande, **alors** la
   dernière étape est composée au plus 30 s après l'ouverture.
 - **CA-53** (REQ-53) — **Étant donné** un pas-à-pas de 30 étapes, sur un écran de 390 × 844 px, **quand**
