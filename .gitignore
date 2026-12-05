@@ -26,3 +26,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Distribution de Pyodide téléchargée par scripts/recuperer_pyodide.py
+.cache/

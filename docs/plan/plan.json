@@ -394,7 +394,7 @@
           "message": "build: fetch the pinned Pyodide and build the engine wheel",
           "content": "ADR-0008, ADR-0009 : un script (hors de scripts/harness) télécharge la distribution épinglée de Pyodide et les paquets dont le moteur a besoin dans un dossier de cache ignoré par git, contrôle leurs SHA-256, et construit la roue de `pas_a_pas` (`uv build --wheel`). La roue s'installe dans Pyodide sans ses dépendances (`deps=False`) : NumPy, OpenCV, SciPy et Pillow viennent de Pyodide, et les dépendances du service (SDK d'Anthropic et de Stripe, plus tard) ne doivent jamais y entrer. Choix à faire avec skill `decide` : Pyodide servi par nous (proposé par ADR-0008 : même origine, aucun tiers ne voit l'adresse IP de l'acheteur) ou par un CDN.",
           "verification": "Le script, lancé deux fois, ne télécharge rien la seconde et échoue si une empreinte diffère (test) ; `git status --ignored` montre le cache ignoré ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M3.8",
