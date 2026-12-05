@@ -401,7 +401,7 @@
           "message": "ci: fetch the pinned Pyodide in CI",
           "content": "Humain (.github/ appartient à Grégory, comme M1.15) : une étape de .github/workflows/ci.yml lance le script de M3.7 avant `verify.mjs --ci`, avec un cache d'Actions sur son dossier.",
           "verification": "Le workflow ci passe sur la branche principale avec l'étape Pyodide (lien du run dans la note)",
-          "status": "todo",
+          "status": "done",
           "humanGate": "P"
         },
         {
