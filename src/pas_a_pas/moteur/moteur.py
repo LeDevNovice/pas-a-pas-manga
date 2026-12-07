@@ -6,7 +6,8 @@ from separations import decouper_aplats
 from PIL import Image, ImageDraw, ImageFont
 # DejaVu Sans Bold 2.37, livrée à côté du moteur avec sa licence (DejaVuSans-Bold.LICENSE) : Pyodide n'a pas /usr/share/fonts.
 FONT=files(__spec__.parent or __name__).joinpath('DejaVuSans-Bold.ttf').read_bytes()
-def font(s): return ImageFont.truetype(io.BytesIO(FONT),s)
+# Mise en page BASIC : le Pillow de Pyodide n'a pas raqm ; sans elle, le texte des images diffère entre le poste et le navigateur (REQ-50).
+def font(s): return ImageFont.truetype(io.BytesIO(FONT),s,layout_engine=ImageFont.Layout.BASIC)
 def charger(path='analyse.json'):
     A=json.load(open(path,encoding='utf8'))
     try: lire_analyse(A)

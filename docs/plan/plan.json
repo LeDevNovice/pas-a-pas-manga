@@ -409,7 +409,7 @@
           "message": "feat: compose the steps of a case in the browser",
           "content": "REQ-50, ADR-0009 : une première page livrée (servie en local, sans service) charge Pyodide et la roue, reçoit une case et son analyse, compose toutes les étapes sur l'appareil et les affiche. CA-50, première moitié : chaque étape composée dans Chromium est identique pixel pour pixel à l'image du moteur en Python, pour la case synthétique de l'appétit 1 et pour l'exemple (M3.3). La case de test entière de CA-50 demande le format v2 : elle entre en M4.6. Le test accepte une case et une analyse locales en option de pytest, pour que Grégory rejoue Itachi sur son poste sans rien mettre dans le dépôt (M3.11). La page affiche le temps de composition.",
           "verification": "`uv run --frozen pytest tests/navigateur` vert (identité sur la case synthétique et l'exemple) ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M3.10",

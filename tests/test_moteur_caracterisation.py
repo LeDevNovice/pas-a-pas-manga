@@ -375,24 +375,25 @@ def test_construire(dossier: Path) -> None:
     assert etapes == [f"etape-{n:02d}.jpg" for n in range(1, 16)]
 
 
-# SHA-256 des images d'étape (JPEG, qualité 82) écrites par construire.py avant M3.6, sur la case
-# synthétique, quand il lisait encore la police dans /usr/share/fonts.
-IMAGES_AVANT_M3_6 = {
-    "01": "7a64f35222bd8b5aa4133fa902c46e036686b0087c4bacca9a11c457716fc5af",
-    "02": "b1a478f99eeff8c6d69268d5a3121fdf5f3fa2798e9e415e0703ca7926007406",
-    "03": "d82461e0b8d1e8534fb5feed2d83946f1c0fa823a397771f5a90d01974d3a47e",
-    "04": "d293abef179c2992880aa79b3af09e7618c5e3249583795776f8305e4a24d64b",
-    "05": "33e691dc0c554bbe608b84019bd439ddcb43857a7d3e041282f888bb1fe160dd",
-    "06": "b5dfdf8b1b01a678cc5c5a62189e394f4b22ddf450e86c770b56b7d6d5f42cd0",
-    "07": "4d914bc6ee7f3cebe35491140e80e943137f9f614fb62bbe5e9e7c87a2bb5273",
-    "08": "64597933b61b163bc008f521155af3bc6ccf3d19d88e02151fa6741f60bf8e65",
-    "09": "ce237e3b9a06d4ac7e30691b4581df46fa3840841a51359c8805ca9f58423330",
-    "10": "4816c65583feb9ed795e311d7acc5ad1b1973b7df17984d659a74b606228f63e",
-    "11": "a0718b08fb4c349b516cde56822ff42e7b7817e4e8c40fc141250f5eca46a599",
-    "12": "03a83552e9c904564e95c8fe23f374b19c8e76c0b879b56c6fc7b43f3cf02725",
-    "13": "2548455789b602c6037d737c584440c1cfc7a4f96bfaf846abc0906314eac48b",
-    "14": "29c7c76f117dbc410f9611b96f3ff0673e65ca8272a854d85e146099e739b347",
-    "15": "2229a39d7fc925f067aa1cd1d55321b4dbbcd39866b06b7e219a585da4a7101b",
+# SHA-256 des images d'étape (JPEG, qualité 82) écrites par construire.py sur la case synthétique,
+# relevées en M3.9 quand la police passe en mise en page BASIC (identité avec Pyodide, REQ-50).
+# Avant M3.9, seul le texte des images différait : les tracés étaient ceux d'avant M3.6.
+IMAGES_ETAPES = {
+    "01": "3bab81601d833e34a0b482d40474c7d7308dfc7241ca22952dd22aae7acbc972",
+    "02": "52f53fe41fdb0f63c7604a23eb6c30d39adb9fc0435ede2eda8f6fbb4e90f2df",
+    "03": "5a1f3a21fdf6fa870463841bfd510c4a4f7422dd2b12ea88c707b01912d26d50",
+    "04": "40663a86ebb8eb9c1121de469ea5eb767edd4947c10c05c4e4cb30822fba706a",
+    "05": "ccf6cc1f22919ee18134103de5eb6f308167150b975a9ccb4da6f35c5c952b43",
+    "06": "8bc196e279c79bcce2f613b9041a87a5a11651b7022742f09e4db1236b648526",
+    "07": "2e482492c919a9be2f0538252a1ff7c655750684989cb7b61911bc1851c37084",
+    "08": "df7455e3defe828c5c6b23315925a91338f19fb0562e9971a810121a2e8c82cb",
+    "09": "3dc7efad0f72d2b461e1466fefff7b5fa3598dc11a1d81a05fa6336e76c6f9b9",
+    "10": "42010d6756f5de80c746886240ef078a014dd7c8f03a15c0ba485a4c7525d965",
+    "11": "f4c624c0dd0d28a8ae0661bfa692c46bbc0faca60f289ac5054e60cf3e299f66",
+    "12": "c98aa9421e76c2d8e3f8a96da4f55bd9ad6dd823ebb5384755705ebd5fab022e",
+    "13": "aa4b0e8176288a6ac6c64e94c82febfee4af716e758458711417297376dd26ee",
+    "14": "65c7438464d230e6729e5e10aa579a3c2ae2fcc58a92fbeaa0f67b50839ea866",
+    "15": "b4f064ca851f550bab0d7e244aa0f548b6f206cde7d9f55fd58bf230ed609456",
 }
 
 
@@ -428,7 +429,7 @@ def composer_ailleurs(
 
 
 def test_composer_images_identiques_a_construire(dossier: Path, tmp_path: Path) -> None:
-    """Caractérisation : `composer_pas_a_pas` rend les images d'étape de construire.py d'avant M3.6.
+    """Caractérisation : `composer_pas_a_pas` rend les images d'étape épinglées de construire.py.
 
     Depuis la case en tableau et l'analyse en dict, hors du dossier d'analyse : le cœur ne lit ni
     n'écrit de fichier (technical.md §2.1, ADR-0009). Mêmes titres que la page de `test_construire`,
@@ -445,7 +446,7 @@ def test_composer_images_identiques_a_construire(dossier: Path, tmp_path: Path) 
     ]
     assert len(etapes) == 16
     assert etapes[0][2] is None
-    assert {numero: image for numero, _, image in etapes[1:]} == IMAGES_AVANT_M3_6
+    assert {numero: image for numero, _, image in etapes[1:]} == IMAGES_ETAPES
     assert pas_a_pas["encre_non_dessinee"] == 0
     assert list(tmp_path.iterdir()) == []
 
