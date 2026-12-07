@@ -10,23 +10,18 @@ Options locales (M3.11), pour composer une case qui ne doit pas entrer dans le d
 """
 
 import base64
-import functools
 import json
 import subprocess
 import sys
-import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
 from playwright.sync_api import Page, Route
-from recuperer_pyodide import CACHE, EMPREINTES, construire_roue
+from recuperer_pyodide import CACHE, EMPREINTES, RACINE, construire_roue
+from servir_livree import servir
 
-RACINE = Path(__file__).resolve().parents[2]
-DOSSIER_SITE = RACINE / "site"
 SOURCES = RACINE / "src" / "pas_a_pas"
 
 
@@ -41,28 +36,6 @@ class Banc:
     donnees: Path
 
 
-class _Gestionnaire(SimpleHTTPRequestHandler):
-    extensions_map = {
-        **SimpleHTTPRequestHandler.extensions_map,
-        ".mjs": "text/javascript",
-        ".wasm": "application/wasm",
-    }
-
-    def __init__(self, *args: Any, montages: dict[str, Path], **kwargs: Any) -> None:
-        self.montages = montages
-        super().__init__(*args, directory=str(DOSSIER_SITE), **kwargs)
-
-    def translate_path(self, path: str) -> str:
-        for prefixe, dossier in self.montages.items():
-            if path.startswith(prefixe):
-                self.directory = str(dossier)
-                return super().translate_path("/" + path.removeprefix(prefixe))
-        return super().translate_path(path)
-
-    def log_message(self, format: str, *args: Any) -> None:
-        pass
-
-
 @pytest.fixture(scope="session")
 def banc(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Banc]:
     manquants = [nom for nom in EMPREINTES if not (CACHE / nom).exists()]
@@ -72,13 +45,7 @@ def banc(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Banc]:
     )
     roue = construire_roue(tmp_path_factory.mktemp("roue"))
     donnees = tmp_path_factory.mktemp("donnees")
-    gestionnaire = functools.partial(
-        _Gestionnaire,
-        montages={"/pyodide/": CACHE, "/roue/": roue.parent, "/donnees/": donnees},
-    )
-    serveur = ThreadingHTTPServer(("127.0.0.1", 0), gestionnaire)
-    fil = threading.Thread(target=serveur.serve_forever, daemon=True)
-    fil.start()
+    serveur = servir("127.0.0.1", 0, roue.parent, donnees)
     yield Banc(f"http://127.0.0.1:{serveur.server_address[1]}/", donnees)
     serveur.shutdown()
     serveur.server_close()

@@ -18,6 +18,7 @@ import numpy.typing as npt
 import pytest
 from PIL import Image
 from playwright.sync_api import Page, expect
+from recuperer_pyodide import RACINE
 from test_moteur_caracterisation import (
     ANALYSE,
     BLOC_249,
@@ -29,7 +30,7 @@ from test_moteur_caracterisation import (
     RECTANGLE,
 )
 
-from .conftest import RACINE, Banc, images_du_moteur
+from .conftest import Banc, images_du_moteur
 
 # Pyodide, NumPy, SciPy, OpenCV, Pillow puis la composition, dans un Chromium sans accélération.
 DELAI_MS = 300_000

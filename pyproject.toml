@@ -47,7 +47,7 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.mypy]
 python_version = "3.14"
 strict = true
-files = ["src", "tests", "scripts/recuperer_pyodide.py"]
+files = ["src", "tests", "scripts/recuperer_pyodide.py", "scripts/servir_livree.py"]
 mypy_path = "scripts"
 
 # Code hérité du test Itachi : même hors mode strict, ses lignes de module ne passent pas mypy
