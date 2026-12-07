@@ -69,7 +69,6 @@ async function principal() {
   await pyodide.loadPackage(["numpy", "scipy", "pillow", "opencv-python", ROUE]);
   const composer = pyodide.runPython(COMPOSER);
 
-  const debut = performance.now();
   const resultat = composer(new Uint8Array(case_), analyse).toJs({
     dict_converter: Object.fromEntries,
   });
@@ -81,9 +80,10 @@ async function principal() {
     return;
   }
   afficher(resultat.etapes);
-  const secondes = ((performance.now() - debut) / 1000).toFixed(1).replace(".", ",");
+  // performance.now() compte depuis l'ouverture de la page (REQ-52).
+  const secondes = (performance.now() / 1000).toFixed(1).replace(".", ",");
   const temps = document.getElementById("temps");
-  temps.textContent = `Étapes composées en ${secondes} s`;
+  temps.textContent = `Dernière étape composée ${secondes} s après l'ouverture de la page`;
   temps.hidden = false;
 }
 

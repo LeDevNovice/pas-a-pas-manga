@@ -416,7 +416,7 @@
           "message": "feat: time the composition of a synthetic 4,000 px case",
           "content": "REQ-52 (CA-52) : un générateur de la case synthétique de 4 000 × 1 910 px et de son analyse ; la page de M3.9 affiche le temps entre l'ouverture et la dernière étape composée ; une commande sert la page sur le réseau local pour que Grégory l'ouvre sur le téléphone de référence. Le test nommé REQ-52 vérifie les dimensions de la case générée et l'affichage du temps dans Chromium ; la limite de 30 s se mesure à la main en M3.11 (technical.md §5.1, mesures hors CI).",
           "verification": "`uv run --frozen pytest tests/navigateur` vert ; la commande de service local affiche une adresse joignable depuis le réseau local ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M3.11",

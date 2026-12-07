@@ -11,13 +11,14 @@ import io
 import json
 import re
 import shutil
+import time
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
 import pytest
 from PIL import Image
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 from recuperer_pyodide import RACINE
 from test_moteur_caracterisation import (
     ANALYSE,
@@ -126,15 +127,30 @@ def test_req50_etapes_identiques_au_moteur(
     assert requetes_sortantes == []
 
 
-def test_page_affiche_le_temps_de_composition(
+def test_page_affiche_le_temps_depuis_l_ouverture(
     page: Page, banc: Banc, requetes_sortantes: list[str], pytestconfig: pytest.Config
 ) -> None:
-    """M3.9 : une fois les étapes affichées, la page donne le temps de composition en secondes."""
+    """REQ-52 : une fois les étapes affichées, la page donne le temps écoulé depuis son ouverture.
+
+    L'analyse arrive 10 s après la demande : le temps affiché compte ce retard, alors que la
+    composition seule de la case synthétique en prend environ 4 dans Chromium.
+    """
     case, analyse = poser_case(banc, "synthetique", pytestconfig)
+
+    def retarder(route: Route) -> None:
+        time.sleep(10)
+        route.continue_()
+
+    page.route("**/analyse.json", retarder)
     ouvrir(page, banc, case, analyse)
     expect(page.locator(".etape")).to_have_count(16, timeout=DELAI_MS)
     expect(page.locator("#temps")).to_be_visible()
-    expect(page.locator("#temps")).to_have_text(re.compile(r"Étapes composées en \d+,\d s"))
+    temps = page.locator("#temps")
+    expect(temps).to_have_text(
+        re.compile(r"Dernière étape composée \d+,\d s après l'ouverture de la page")
+    )
+    secondes = float(re.findall(r"\d+,\d", temps.inner_text())[0].replace(",", "."))
+    assert secondes >= 10
 
 
 def test_page_refuse_une_analyse_invalide(
