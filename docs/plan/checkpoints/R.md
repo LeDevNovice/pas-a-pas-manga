@@ -189,3 +189,35 @@ Lever ce BLOCK revient à Grégory (§6, point 2).
    le SIRET débloque M6.16.
 7. Si possible, **mesurer le temps et la mémoire du moteur natif sur l'instance du service** (ADR-0010)
    avant M7.6, pour une case de 4 000 px.
+
+## 7. Décisions de Grégory (2026-12-08)
+
+Grégory a donné son accord, en conversation, aux recommandations de l'agent sur chaque point du §6 :
+
+1. **Référence de caractérisation `BASIC` validée** (G3), après revue du diff d'images de la note du §5 :
+   seul le crénage du texte des étiquettes change, aucun trait, aplat, repère ni grille. **Le BLOCK du
+   relecteur est levé.**
+2. **Porte M1 échouée, repli adopté** : le service compose les images d'étape avec le moteur natif (option
+   A). Le risque juridique, jugé élevé par la recherche (Wizzgo, VCAST), est accepté en connaissance de
+   cause (technical.md §1.1, rang 4 : « préférée, pas une condition »). Ont été écartées : l'optimisation du
+   moteur (une tentative sans gain, la suivante serait une refonte), l'assouplissement du seuil (arrêt d'un
+   onglet en arrière-plan sur Android, mémoire), le mode mixte (deux chemins de livraison).
+3. **ADR-0014, images d'étape** : composées à la livraison, servies à la seule page livrée de la commande,
+   **supprimées 30 jours après la livraison**, hors sauvegardes, ce que dit la politique de
+   confidentialité. Écartées : garde de deux ans (stock de reproductions), PDF unique par e-mail (contraire à
+   la page web, copie chez le prestataire d'e-mail, nouvelle dépendance).
+4. **Exigences** : REQ-50 à REQ-52, REQ-55 à REQ-59 et REQ-82 sont retirées. Leurs identifiants restent
+   définis, avec la mention « retirée », pour la trace des lignes faites. De nouvelles règles sont ajoutées à
+   partir de REQ-137.
+5. **Chaîne Pyodide gardée** : `site/livree/`, `tests/navigateur`, l'étape Pyodide de la CI et
+   l'alignement des versions restent en place, comme trace des lignes M3.9 et M3.10. Les retirer
+   ferait échouer `requirements-check` (REQ-50 et REQ-52, citées par des lignes faites, doivent rester
+   nommées par un test).
+
+La proposition qui met ces décisions en œuvre (ADR, exigences, specs, plan) est dans
+`docs/plan/proposals/2026-12-08/repli-m1/`. Grégory l'adopte dans son terminal.
+
+**Point ouvert, contrainte dure** : 1,4 Go de mémoire au maximum pour composer une case de 4 000 px
+(mesure de l'agent, 2026-12-08). Il faut donc une DEV1-S (2 Go), à environ 6,55 €/mois selon la page de
+tarifs de Scaleway (à revérifier), au-dessus du poste « hébergement 0 à 5 € » de technical.md §1.2. C'est
+à Grégory de trancher (voir plan.md de la proposition, §5).
