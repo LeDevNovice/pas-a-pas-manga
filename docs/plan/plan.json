@@ -423,7 +423,7 @@
           "message": "docs: measure the browser engine on Itachi and the reference phone",
           "content": "Humain, sur le poste de Grégory (parcours §3.5 ; technical.md §5.1) : rejouer Itachi (case de ses volumes, hors du dépôt ; analyse docs/cadrage/test-aveugle-itachi/analyse.json) avec le test d'identité de M3.9 en option locale ; ouvrir la case de 4 000 px de M3.10 sur le téléphone de référence (M3.2) et relever le temps jusqu'à la dernière étape, trois fois. Seuls les résultats entrent dans la note : nombre d'étapes identiques sur le total, temps mesurés, modèle du téléphone, versions. Aucune image d'Itachi, même une capture d'étape.",
           "verification": "docs/plan/progress/M3.11.md donne « N étapes identiques sur N » pour Itachi et les trois temps sur le téléphone ; `git status --porcelain` ne montre aucune image ajoutée",
-          "status": "todo",
+          "status": "done",
           "humanGate": "Q"
         },
         {
