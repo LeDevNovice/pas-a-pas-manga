@@ -107,19 +107,17 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Lien de la commande | `jeton` (dans l'URL) | L'adresse secrète de la page livrée d'une commande. |
 | Page de vente | `site/` | La page qui présente l'offre et mène à la commande ; prend la suite de la fausse porte à l'ouverture. |
 | Page de commande | `site/` | La page où l'acheteur choisit sa case, atteste, renonce et part payer. |
-| Page livrée | `site/` | La page du lien de la commande : état, puis pas-à-pas composé sur l'appareil. |
+| Page livrée | `site/` | La page du lien de la commande : état, puis pas-à-pas dont le service a composé les images. |
+| Images d'étape | `images_etape` | Les images des étapes d'une commande, composées par le moteur au contrôle, servies sous le lien de la commande, supprimées 30 jours après la livraison (ADR-0014). |
 | Exemple complet | `exemple` | Tout le pas-à-pas de l'exemple Pepper&Carrot, montré sur la page de vente. |
-| Recomposition | `recomposition` | Le moteur qui compose l'encre des étapes dans le navigateur, à partir de la case de l'acheteur (porte M1). Synonyme écarté : rendu. |
-| Case redonnée | — | La case que l'acheteur fournit à nouveau sur un autre appareil. |
-| Empreinte | `empreinte` | Hachage perceptif de la case aux dimensions analysées ; compare la case redonnée à la case analysée. |
-| Seuil d'empreinte | `seuil_empreinte` | L'écart d'empreinte au-delà duquel la case redonnée est refusée. |
-| Téléphone de référence | — | Le téléphone sur lequel REQ-52 est mesurée (question Q5). |
+| Recomposition | `recomposition` | Le moteur qui compose l'encre des étapes dans le navigateur, à partir de la case de l'acheteur (porte M1, échouée le 2026-12-08 ; ne reste que la trace de M3). Synonyme écarté : rendu. |
+| Téléphone de référence | — | Le téléphone sur lequel REQ-52 a été mesurée (vivo Y33s, M3.11). |
 | Attestation | `attestation` | Case cochée par l'acheteur : source licite, usage privé, majorité. |
 | Renoncement | `renoncement` | Case non pré-cochée : exécution immédiate et renoncement au droit de rétractation. |
 | Contrôle automatique | `controle` | Vérification d'une analyse avant livraison : format, toute l'encre, aucun pixel ajouté. |
 | Relecture | `relecture` | Décision de Grégory sur une des 20 premières commandes : livrer ou rembourser. |
 | Commande de relecture | `pas-a-pas-relecture` (commande), `pas_a_pas.relecture` | L'outil local de la relecture. |
-| Livraison | `livraison` | Le passage d'une commande à l'état `livree` : la page livrée montre le pas-à-pas. |
+| Livraison | `livraison` | Le passage d'une commande à l'état `livree` : la page livrée montre les images d'étape. |
 | Remboursement | `remboursement` | Le remboursement de 9,99 € d'une commande, avec sa raison. |
 | Fonction de rétractation | `retractation` | Le lien « Se rétracter du contrat ici » et son formulaire. |
 | Mention IA | `mention_ia` | « Réalisé avec l'aide d'une IA (Anthropic Claude) » et la métadonnée lisible par machine. |
@@ -142,9 +140,10 @@ pas_a_pas.cout           (indépendant)
 site/                    (indépendant, aucun code Python)
 
 Appétit 2 (proposé) :
-pas_a_pas.service    ──► commande, boucle, moteur, empreinte, analyse
+pas_a_pas.service    ──► commande, boucle, moteur, analyse
 pas_a_pas.boucle     ──► pretraitement, moteur, analyse, cout
 pas_a_pas.relecture  ──► (le service, par SSH)
-site/ (dans Pyodide) ──► moteur, analyse, empreinte
-pas_a_pas.commande, pas_a_pas.empreinte, pas_a_pas.pretraitement   (indépendants)
+site/                ──► (le service, par HTTP)
+pas_a_pas.commande, pas_a_pas.pretraitement   (indépendants)
+site/livree/ (Pyodide, trace de M3) ──► moteur, analyse
 ```

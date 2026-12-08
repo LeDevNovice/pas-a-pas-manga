@@ -431,7 +431,7 @@
           "message": "docs: close the M1 gate",
           "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/R.md réunit les preuves de M3.4 à M3.11 et une relecture neuve du jalon. Porte M1 réussie si toutes les étapes sont identiques au pixel près (synthétique, exemple, Itachi) et la composition tient en 30 s au plus sur le téléphone de référence. Sinon, le repli décidé d'avance s'applique (pitch §3 « Les portes » ; plan.md de cette proposition, « Repli de M1 ») : Grégory écrit l'ADR qui remplace ADR-0009 et adopte les lignes de remplacement avant M6.",
           "verification": "docs/plan/checkpoints/R.md existe, avec le verdict de la porte M1 et, en cas d'échec, le repli adopté",
-          "status": "todo",
+          "status": "done",
           "humanGate": "R"
         }
       ]
@@ -474,13 +474,6 @@
           "message": "feat: preprocess balloons, text, screentones and components",
           "content": "REQ-65 (CA-65), module `pas_a_pas.pretraitement` (technical.md §2.1) : bulles (boîtes englobantes), masque du texte, trames, liste des composantes, sur la case de test entière. Un outil `pretraiter.py` rejoint les outils du dossier d'analyse, pour les analyses de M2 dans Claude Code ; la boucle d'analyse le remettra avant son premier tour (M5.3).",
           "verification": "`uv run --frozen pytest tests/test_pretraitement.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
-        },
-        {
-          "id": "M4.6",
-          "message": "test: compose the whole test case in the browser",
-          "content": "REQ-50, CA-50 seconde moitié : la case de test entière et son analyse v2 sont composées dans Chromium, identiques pixel pour pixel au moteur en Python (roue reconstruite après M4.2 à M4.5).",
-          "verification": "`uv run --frozen pytest tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
         {
@@ -685,19 +678,9 @@
           ]
         },
         {
-          "id": "M6.10",
-          "message": "feat: compute the perceptual fingerprint of a case",
-          "content": "Module `pas_a_pas.empreinte` (technical.md §4.10) : mise aux dimensions analysées, gris, 32 × 32, DCT, 64 bits ; REQ-59 (CA-59) : à la réception de la case, la commande porte une empreinte égale à celle que calcule la page dans Pyodide sur la même case (même code, test dans Chromium). Une commande `pas-a-pas-empreinte <a> <b>` affiche la distance de Hamming, pour M7.7.",
-          "verification": "`uv run --frozen pytest tests/test_empreinte.py tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo",
-          "dependsOn": [
-            "M6.9"
-          ]
-        },
-        {
           "id": "M6.11",
-          "message": "feat: choose a case and keep it on the device",
-          "content": "Page de commande, design.md adopté en M6.4 : REQ-82 (CA-82) case gardée dans l'IndexedDB sous le jeton de la commande ; REQ-83 (CA-83) fichier refusé (format, troncature, règles de Q9) et paiement impossible ; REQ-93 (CA-93, page de commande) aucun champ sur un enfant. Plus la règle de la couleur ajoutée en M6.2 : une image nettement colorée est refusée avant le paiement, calcul fait par le paquet Python dans Pyodide.",
+          "message": "feat: choose a case and refuse an unusable file",
+          "content": "Page de commande, design.md adopté en M6.4 : REQ-83 (CA-83) fichier refusé (format, troncature, règles de Q9) et paiement impossible ; REQ-93 (CA-93, page de commande) aucun champ sur un enfant. Plus la règle de la couleur ajoutée en M6.2 : une image nettement colorée est refusée avant le paiement, calcul fait par le service à la réception de la case, avant de créer la session de paiement (ADR-0014 : plus de Pyodide dans les pages).",
           "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
@@ -747,8 +730,8 @@
         {
           "id": "M6.17",
           "message": "docs: write the legal notice, the terms and the privacy policy",
-          "content": "Humain, conformité étalée sur les semaines 5 et 6 (pitch §3 S5-6 ; technical.md §6.1) : sur les modèles DGCCRF et CCI, Grégory rédige les mentions légales, les CGV (médiateur de M6.16, renoncement, adresse de retrait, décision Q18 sur la facture) et la politique de confidentialité (Anthropic sous-traitant aux États-Unis, clauses contractuelles types, durées décidées en M6.1, copie de relecture) dans docs/conformite/ ; le registre CNIL reste hors du dépôt.",
-          "verification": "`grep -nE 'Anthropic|États-Unis|clauses contractuelles types' docs/conformite/*` montre les trois ; Q18 marquée tranchée",
+          "content": "Humain, conformité étalée sur les semaines 5 et 6 (pitch §3 S5-6 ; technical.md §6.1) : sur les modèles DGCCRF et CCI, Grégory rédige les mentions légales, les CGV (médiateur de M6.16, renoncement, adresse de retrait, décision Q18 sur la facture) et la politique de confidentialité (Anthropic sous-traitant aux États-Unis, clauses contractuelles types, durées décidées en M6.1, copie de relecture, images d'étape gardées 30 jours après la livraison puis supprimées, REQ-143) dans docs/conformite/ ; le registre CNIL reste hors du dépôt.",
+          "verification": "`grep -nE 'Anthropic|États-Unis|clauses contractuelles types' docs/conformite/*` montre les trois ; `grep -n '30 jours' docs/conformite/*` montre la durée des images d'étape ; Q18 marquée tranchée",
           "status": "todo",
           "humanGate": "AE",
           "dependsOn": [
@@ -791,7 +774,7 @@
         {
           "id": "M7.2",
           "message": "feat: check the analysis before delivery",
-          "content": "Contrôle automatique : REQ-100 (CA-100) format d'analyse, REQ-101 (CA-101) toute l'encre par le moteur, REQ-102 (CA-102) aucun pixel ajouté ; REQ-103 (CA-103) échec → remboursement de 9,99 €, état « remboursée » ; succès après les 20 premières → livraison, REQ-122 (CA-122) e-mail « prêt », CA-94 étendu, REQ-110 (CA-110, commande livrée) case supprimée.",
+          "content": "Contrôle automatique : REQ-100 (CA-100) format d'analyse, REQ-101 (CA-101) toute l'encre par le moteur, REQ-102 (CA-102) aucun pixel ajouté ; REQ-137 (CA-137) le même appel du moteur rend les images d'étape, gardées en JPEG q82 dans le dossier de la commande avant la suppression de la case (technical.md §4.13, ADR-0014) ; REQ-103 (CA-103) échec → remboursement de 9,99 €, état « remboursée » ; succès après les 20 premières → livraison, REQ-122 (CA-122) e-mail « prêt », qui donne la date de suppression des images (REQ-143, CA-143 partie e-mail), CA-94 étendu, REQ-110 (CA-110, commande livrée) case supprimée.",
           "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
@@ -805,7 +788,7 @@
         {
           "id": "M7.4",
           "message": "feat: add the review command to open, deliver or refund an order",
-          "content": "Module `pas_a_pas.relecture`, commande `pas-a-pas-relecture` (technical.md §2.1, décision Q14 de M6.1) : `ouvrir` rapatrie case et analyse dans un dossier temporaire et ouvre la page livrée en local ; REQ-108 (CA-108) `livrer` ; REQ-109 (CA-109) `rembourser` ; REQ-111 (CA-111) la case est supprimée du service et le dossier temporaire effacé. Dans les tests, le transport SSH est remplacé par un transport local. Sous-commande `etat` : liste les commandes en analyse ou en relecture, pour la règle « pas de déploiement tant qu'il y en a » (Q19).",
+          "content": "Module `pas_a_pas.relecture`, commande `pas-a-pas-relecture` (technical.md §2.1, décision Q14 de M6.1) : `ouvrir` rapatrie case, analyse et images d'étape dans un dossier temporaire et ouvre la page livrée en local ; REQ-108 (CA-108) `livrer` ; REQ-109 (CA-109) `rembourser` ; REQ-111 (CA-111) la case est supprimée du service ; REQ-141 (CA-141) au remboursement, les images d'étape aussi et le dossier temporaire effacé. Dans les tests, le transport SSH est remplacé par un transport local. Sous-commande `etat` : liste les commandes en analyse ou en relecture, pour la règle « pas de déploiement tant qu'il y en a » (Q19).",
           "verification": "`uv run --frozen pytest tests/test_relecture.py tests/service` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
@@ -818,24 +801,16 @@
         },
         {
           "id": "M7.6",
-          "message": "feat: compose the delivered order on the buyer's device",
-          "content": "Page livrée, design.md de M6.4 : une fois la commande livrée, elle demande l'analyse et compose le pas-à-pas depuis la case de l'IndexedDB, REQ-50, REQ-51 (CA-50 de bout en bout, CA-51 aucune réponse du service ne contient d'image), REQ-124 seconde moitié (CA-124) ; REQ-53 (CA-53) une étape par écran à 390 × 844 ; REQ-54 (CA-54) impression de toutes les étapes ; REQ-134, REQ-135 (CA-134, CA-135) mention et métadonnée IA, la mention aussi en pied de page imprimé (décision Q12) ; REQ-132 (CA-132, page livrée) ; REQ-93 (CA-93, page livrée).",
-          "verification": "`uv run --frozen pytest tests/service tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "message": "feat: render the steps on the service and deliver them",
+          "content": "Page livrée, design.md de M6.4 (ADR-0014, technical.md §4.13) : une fois la commande livrée, elle demande l'analyse et affiche les images d'étape gardées par le service, REQ-138 (CA-138, second navigateur qui n'a jamais vu la case), REQ-139 (CA-139, une image servie seulement sous le lien de sa commande, `Cache-Control: private, no-store`), REQ-143 (CA-143 partie page : date de suppression des images), REQ-124 seconde moitié (CA-124) ; REQ-53 (CA-53) une étape par écran à 390 × 844 ; REQ-54 (CA-54) impression de toutes les étapes ; REQ-134, REQ-135 (CA-134, CA-135) mention et métadonnée IA, la mention aussi en pied de page imprimé (décision Q12) ; REQ-132 (CA-132, page livrée) ; REQ-93 (CA-93, page livrée).",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
         {
-          "id": "M7.7",
-          "message": "docs: set the fingerprint threshold",
-          "content": "Humain, décision Q6 : avec `pas-a-pas-empreinte` (M6.10), Grégory mesure les distances entre la case de l'exemple et ses recompressions JPEG (qualité 50 à 90), ses captures envoyées par messagerie, et entre cases différentes ; il fixe le seuil d'empreinte dans technical.md §4.10. Seuls les chiffres entrent dans la note.",
-          "verification": "technical.md §4.10 donne le seuil ; note de progrès : tableau des distances mesurées",
-          "status": "todo",
-          "humanGate": "AG"
-        },
-        {
-          "id": "M7.8",
-          "message": "feat: ask for the case on another device and compare fingerprints",
-          "content": "REQ-55 (CA-55) case absente → la page la demande et n'affiche aucune étape ; REQ-56 (CA-56) case redonnée ramenée aux dimensions analysées, empreintes comparées au seuil de M7.7, composition ; REQ-57 (CA-57) case différente → aucune étape ; REQ-58 (CA-58) remboursement proposé par e-mail, avec l'adresse du service et le numéro.",
-          "verification": "`uv run --frozen pytest tests/service tests/navigateur` vert ; `node scripts/harness/verify.mjs` vert",
+          "id": "M7.12",
+          "message": "feat: delete the step images 30 days after delivery",
+          "content": "Tâche périodique du service, comme celle de M7.5 (technical.md §4.13) : REQ-140 (CA-140) images d'étape supprimées 30 jours après la livraison, pas avant ; REQ-142 (CA-142) la page livrée dit alors que les images ne sont plus disponibles depuis leur date de suppression, sans image. Horloge injectée.",
+          "verification": "`uv run --frozen pytest tests/service` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
         {
@@ -855,7 +830,7 @@
         {
           "id": "M7.11",
           "message": "docs: close the service milestone",
-          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/AH.md avec une relecture neuve de M6 et M7. Parcours complet en local (Stripe en test, modèle simulé) : commande, paiement, analyse, relecture, livraison, composition sur un second navigateur avec la case redonnée, rétractation ; `requirements-check` : chaque exigence de REQ-50 à REQ-136 est nommée par un test.",
+          "content": "Humain, skill `close-milestone` : docs/plan/checkpoints/AH.md avec une relecture neuve de M6 et M7. Parcours complet en local (Stripe en test, modèle simulé) : commande, paiement, analyse, relecture, livraison, images d'étape affichées sur un second navigateur, rétractation ; `requirements-check` : chaque exigence en vigueur de REQ-53 à REQ-143 (les retirées du 2026-12-08 exceptées) est nommée par un test.",
           "verification": "docs/plan/checkpoints/AH.md : parcours constaté étape par étape ; `node scripts/harness/verify.mjs` vert",
           "status": "todo",
           "humanGate": "AH"
@@ -881,7 +856,7 @@
         {
           "id": "M8.2",
           "message": "docs: run the acceptance with three real analyses and an order paid by a relative",
-          "content": "Humain, semaine 7 (pitch §3 S7) : trois analyses réelles sur l'API par le service, sur des cases des volumes de Grégory ; une commande payée en mode réel par un proche (ne compte pas comme preuve de demande), relue par `pas-a-pas-relecture`, livrée, composée sur le téléphone du proche, puis éventuellement remboursée. Note : coût de chaque analyse, délai, résultat du contrôle, constats. Chaque correction devient une ligne `fix:` que Grégory ajoute ici.",
+          "content": "Humain, semaine 7 (pitch §3 S7) : trois analyses réelles sur l'API par le service, sur des cases des volumes de Grégory ; une commande payée en mode réel par un proche (ne compte pas comme preuve de demande), relue par `pas-a-pas-relecture`, livrée, affichée sur le téléphone du proche, puis éventuellement remboursée. Note : coût de chaque analyse, délai, résultat du contrôle, constats. Chaque correction devient une ligne `fix:` que Grégory ajoute ici.",
           "verification": "Note de progrès : trois analyses (coût, délai, contrôle) et la commande payée livrée ; liste des corrections ajoutées au plan",
           "status": "todo",
           "humanGate": "AK",

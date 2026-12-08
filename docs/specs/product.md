@@ -3,7 +3,7 @@
 > Appétit 1 : brouillon proposé le 2026-11-30 à partir de `docs/cadrage/` (pitch v4.2), tranché avec
 > Grégory le 2026-11-30. Appétit 2 : brouillon proposé le 2026-12-02 à partir de
 > `docs/cadrage/appetit-2/` (pitch v2), à relire et adopter (§1.1, §2, §3.5 à §3.10, §4 à partir de
-> CA-50, §5.2). Comportement seulement : ni pile technique ni noms de fichiers. Chaque choix porte sa
+> CA-50, §5.2) ; repli de M1 appliqué le 2026-12-08 (`docs/plan/proposals/2026-12-08/repli-m1/`). Comportement seulement : ni pile technique ni noms de fichiers. Chaque choix porte sa
 > source : `(source : …)` ; `(proposed)` renvoie à `docs/plan/proposals/2026-12-02/appetit-2/questions.md`.
 
 ## 1. Problème et personnes
@@ -43,7 +43,7 @@ testée ; puis 4 semaines d'observation. La preuve de demande est une commande d
 
 | Partie | Qui s'en sert | Ce qui change pour lui | Porte |
 |---|---|---|---|
-| M1 — recomposition | Grégory, puis l'acheteur | Le pas-à-pas se compose sur l'appareil de l'acheteur, à partir de sa case, identique au moteur | M1 |
+| M1 — recomposition | Grégory | Mesurer si le pas-à-pas peut se composer sur l'appareil de l'acheteur. Porte échouée le 2026-12-08 : le service compose les images d'étape (repli) | M1 |
 | M2 — fidélité entière | L'acheteur | Toute la case est dessinée : autres personnages, bulles et texte, décor, trames, effets | M2 |
 | M3 — boucle d'analyse | Grégory | Il connaît le coût réel d'une analyse sur l'API, tour par tour | M3 |
 | Service | L'acheteur, puis Grégory | Il commande, paie 9,99 €, reçoit son pas-à-pas en quelques minutes (24 h au plus) ; Grégory relit les 20 premières commandes | Ouverture |
@@ -70,12 +70,13 @@ Règles de conduite qui ne sont pas des comportements logiciels, rappelées pour
 
 Appétit 2 (proposé le 2026-12-02) :
 
-- **Recomposition dans le navigateur (M1)** : REQ-50 à REQ-59.
+- **Recomposition dans le navigateur (M1)** : REQ-50 à REQ-59 (REQ-53 et REQ-54 seules en vigueur ; les autres retirées le 2026-12-08).
 - **Fidélité entière (M2)** : REQ-60 à REQ-65.
 - **Boucle d'analyse et coût (M3)** : REQ-70 à REQ-76.
 - **Page de vente et commande** : REQ-80 à REQ-94.
 - **Contrôle, relecture et remboursement** : REQ-100 à REQ-112.
 - **Livraison, suivi et conservation** : REQ-120 à REQ-128.
+- **Images d'étape composées par le service (repli de M1)** : REQ-137 à REQ-143.
 - **Conformité** : REQ-130 à REQ-136.
 
 Règles de conduite de l'appétit 2, qui ne sont pas des comportements logiciels :
@@ -177,6 +178,9 @@ Erreurs :
 4. Il reporte le résultat dans la porte M1. Si elle échoue, le repli décidé d'avance s'applique : l'encre
    est livrée par le service (source : même document, §3 « Les portes »).
 
+Résultat (2026-12-08, `docs/plan/checkpoints/R.md`) : identité tenue, environ 192 s sur le téléphone de
+référence ; porte échouée, repli appliqué (ADR-0014).
+
 ### 3.6 Dessiner toute la case (M2)
 
 1. Le prétraitement remet à l'analyse les bulles, le masque du texte, les trames et les composantes de la
@@ -209,7 +213,7 @@ même document, §3 « Les portes », M3).
 1. L'acheteur arrive sur la page de vente : promesse, exemple complet, 9,99 €, « Commander » (REQ-80),
    sans nom de série ni case protégée (REQ-81) ; mentions légales, CGV, confidentialité (REQ-130), adresse
    de retrait (REQ-136) et fonction « Se rétracter du contrat ici » (REQ-132).
-2. Il clique sur « Commander » et choisit sa case ; la page la garde sur son appareil (REQ-82).
+2. Il clique sur « Commander » et choisit sa case.
 3. Il atteste source licite (REQ-84), usage privé (REQ-85) et majorité (REQ-86), coche la case non
    pré-cochée d'exécution immédiate et de renoncement (REQ-87) et accepte les CGV (REQ-89).
 4. Il paie 9,99 € (REQ-90). Le paiement confirmé lance l'analyse (REQ-91) et l'e-mail de confirmation part
@@ -224,18 +228,19 @@ Erreurs et cas vides :
 
 1. L'acheteur ouvre le lien de la commande. Tant que la commande n'est pas livrée, la page livrée montre son
    état (REQ-124).
-2. Le service contrôle l'analyse : format (REQ-100), toute l'encre (REQ-101), aucun pixel ajouté (REQ-102).
-3. La commande est livrée ; l'e-mail « prêt » part (REQ-122). Sur son appareil, le pas-à-pas se compose à
-   partir de sa case (REQ-50, REQ-51), une étape par écran (REQ-53), imprimable (REQ-54), avec la mention
-   IA (REQ-134, REQ-135).
-4. Sur un autre appareil, la page lui demande sa case (REQ-55), la ramène aux dimensions analysées et
-   compare les empreintes (REQ-56, REQ-59).
+2. Le service contrôle l'analyse : format (REQ-100), toute l'encre (REQ-101), aucun pixel ajouté (REQ-102) ;
+   il garde les images d'étape composées par le moteur, puis supprime la case (REQ-137, REQ-110).
+3. La commande est livrée ; l'e-mail « prêt » part avec la date de suppression des images (REQ-122,
+   REQ-143). Sur n'importe quel appareil, le lien affiche les images de la commande (REQ-138, REQ-139),
+   une étape par écran (REQ-53), imprimable (REQ-54), avec la mention IA (REQ-134, REQ-135) et la date de
+   suppression des images (REQ-143).
+4. 30 jours après la livraison, les images sont supprimées (REQ-140) ; le lien le dit (REQ-142).
 
 Erreurs et cas vides :
 - **Analyse échouée** (refus, plafond, délai) ou **contrôle échoué** : remboursement (REQ-103, REQ-104) et
   e-mail qui en donne la raison (REQ-123).
 - **Pas livrée en 24 h** : remboursement (REQ-105).
-- **Case redonnée différente** : pas de composition (REQ-57), remboursement proposé par e-mail (REQ-58).
+- **Commande remboursée** : ses images d'étape sont supprimées (REQ-141).
 - **Lien inconnu** : la page le dit, sans rien d'autre (REQ-125).
 - **Deux ans après la livraison** : analyse et e-mail supprimés (REQ-126, REQ-127) ; la page dit que le
   pas-à-pas n'est plus disponible (REQ-128).
@@ -436,13 +441,13 @@ contrôlé par le test (source : technical.md §5).
 
 ### Recomposition dans le navigateur (M1)
 
-- **CA-50** (REQ-50) — **Étant donné** la case de test entière, son analyse, et l'exemple Pepper&Carrot
+- **CA-50** (REQ-50) [retiré le 2026-12-08, repli de M1] — **Étant donné** la case de test entière, son analyse, et l'exemple Pepper&Carrot
   avec la sienne, **quand** la page livrée compose leurs pas-à-pas dans Chromium, **alors** chaque étape
   est identique, pixel pour pixel, à l'image de la même étape produite par le moteur en Python.
-- **CA-51** (REQ-51) — **Étant donné** une commande livrée dont la case est gardée sur l'appareil,
+- **CA-51** (REQ-51) [retiré le 2026-12-08, repli de M1] — **Étant donné** une commande livrée dont la case est gardée sur l'appareil,
   **quand** l'acheteur ouvre le lien de la commande, **alors** aucune réponse reçue du service ne contient
   d'image : seulement la page, le moteur et l'analyse.
-- **CA-52** (REQ-52) — **Étant donné** le téléphone de référence (vivo Y33s) et une case synthétique de
+- **CA-52** (REQ-52) [retiré le 2026-12-08, repli de M1] — **Étant donné** le téléphone de référence (vivo Y33s) et une case synthétique de
   4 000 × 1 910 px avec son analyse, **quand** l'acheteur ouvre le lien de la commande, **alors** la
   dernière étape est composée au plus 30 s après l'ouverture.
 - **CA-53** (REQ-53) — **Étant donné** un pas-à-pas de 30 étapes, sur un écran de 390 × 844 px, **quand**
@@ -450,17 +455,17 @@ contrôlé par le test (source : technical.md §5).
 - **CA-54** (REQ-54) — **Étant donné** un pas-à-pas affiché, **quand** l'acheteur demande l'impression,
   **alors** la boîte d'impression du navigateur s'ouvre et la mise en page imprimée contient toutes les
   étapes.
-- **CA-55** (REQ-55) — **Étant donné** une commande livrée ouverte dans un navigateur qui n'a jamais vu sa
+- **CA-55** (REQ-55) [retiré le 2026-12-08, repli de M1] — **Étant donné** une commande livrée ouverte dans un navigateur qui n'a jamais vu sa
   case, **quand** la page livrée se charge, **alors** elle demande la case et n'affiche aucune étape.
-- **CA-56** (REQ-56) — **Étant donné** une commande dont la case analysée mesure 1 200 × 573 px, **quand**
+- **CA-56** (REQ-56) [retiré le 2026-12-08, repli de M1] — **Étant donné** une commande dont la case analysée mesure 1 200 × 573 px, **quand**
   l'acheteur redonne la même case réenregistrée en JPEG de qualité 70 à 2 400 × 1 146 px, **alors** la page
   la ramène à 1 200 × 573 px, les empreintes concordent et le pas-à-pas se compose.
-- **CA-57** (REQ-57) — **Étant donné** la commande de CA-56, **quand** l'acheteur redonne l'image de
+- **CA-57** (REQ-57) [retiré le 2026-12-08, repli de M1] — **Étant donné** la commande de CA-56, **quand** l'acheteur redonne l'image de
   l'exemple, **alors** la page n'affiche aucune étape.
-- **CA-58** (REQ-58) — **Étant donné** la case refusée de CA-57, **quand** la page l'annonce, **alors**
+- **CA-58** (REQ-58) [retiré le 2026-12-08, repli de M1] — **Étant donné** la case refusée de CA-57, **quand** la page l'annonce, **alors**
   elle propose de demander le remboursement par e-mail, avec l'adresse du service et le numéro de la
   commande.
-- **CA-59** (REQ-59) — **Étant donné** une commande créée avec la case de test entière, **quand** le
+- **CA-59** (REQ-59) [retiré le 2026-12-08, repli de M1] — **Étant donné** une commande créée avec la case de test entière, **quand** le
   service reçoit la case, **alors** la commande porte une empreinte égale à celle que la page livrée
   calcule sur la même case.
 
@@ -517,7 +522,7 @@ Tarifs de `claude-opus-5-5` : ceux du §4 « Coût d'une analyse ».
 - **CA-81** (REQ-81) — **Étant donné** la page de vente publiée, **quand** on inventorie ses dessins et son
   texte visible, **alors** le seul dessin figuratif est l'exemple sous CC BY 4.0 et le texte ne contient
   aucun nom de la liste des séries tenue par Grégory (comme CA-33).
-- **CA-82** (REQ-82) — **Étant donné** un acheteur qui a choisi `case.png` sur la page de commande,
+- **CA-82** (REQ-82) [retiré le 2026-12-08, repli de M1] — **Étant donné** un acheteur qui a choisi `case.png` sur la page de commande,
   **quand** il recharge la page sur le même appareil, **alors** sa case est toujours là.
 - **CA-83** (REQ-83) — **Étant donné** la page de commande, **quand** l'acheteur choisit `notes.pdf`, ou un
   `case.png` tronqué à 100 octets, **alors** le fichier est refusé avec un message et le paiement reste
@@ -600,6 +605,26 @@ Tarifs de `claude-opus-5-5` : ceux du §4 « Coût d'une analyse ».
 - **CA-128** (REQ-128) — **Étant donné** C-6 après le 2028-12-10, **quand** l'acheteur ouvre son lien,
   **alors** la page dit que le pas-à-pas n'est plus disponible.
 
+### Images d'étape composées par le service (repli de M1)
+
+- **CA-137** (REQ-137) — **Étant donné** C-6 payée avec la case de test entière et son analyse, **quand**
+  le contrôle réussit, **alors** la commande a une image par étape, identique à celle que le moteur
+  compose en Python sur la même case et la même analyse, et le service n'a plus la case.
+- **CA-138** (REQ-138) — **Étant donné** C-6 livrée, **quand** l'acheteur ouvre son lien sur un second
+  navigateur qui n'a jamais vu la case, **alors** la page affiche les images d'étape de C-6.
+- **CA-139** (REQ-139) — **Étant donné** C-6 et C-7 livrées, **quand** on demande une image d'étape de C-6
+  sous le lien de C-7, ou sans lien, **alors** le service répond « introuvable » sans image.
+- **CA-140** (REQ-140) — **Étant donné** C-6 livrée le 2026-12-10, **quand** il est 2027-01-09, **alors**
+  ses images d'étape existent encore ; **quand** il est 2027-01-10, **alors** elles sont supprimées.
+- **CA-141** (REQ-141) — **Étant donné** C-20 en relecture, avec ses images d'étape, **quand** Grégory la
+  rembourse, **alors** ses images d'étape sont supprimées.
+- **CA-142** (REQ-142) — **Étant donné** C-6 dont les images sont supprimées le 2027-01-10, **quand**
+  l'acheteur ouvre son lien, **alors** la page dit que les images ne sont plus disponibles depuis le
+  10 janvier 2027, sans image.
+- **CA-143** (REQ-143) — **Étant donné** C-6 livrée le 2026-12-10, **quand** on lit sa page livrée et son
+  e-mail « prêt », **alors** chacun donne le 10 janvier 2027 comme date de suppression des images ; la
+  politique de confidentialité donne la durée de 30 jours.
+
 ### Conformité
 
 - **CA-130** (REQ-130) — **Étant donné** la page de vente, **quand** on lit ses liens, **alors** on trouve
@@ -650,7 +675,8 @@ main ((proposed) : le pitch v2 ne les lève pas).
 
 Délibérément absent (source : docs/cadrage/appetit-2/03-pitch.md §5, sauf mention) :
 
-- **Livrer l'encre de la case depuis le service** (no-go 1), tant que M1 tient.
+- ~~**Livrer l'encre de la case depuis le service** (no-go 1), tant que M1 tient.~~ Levé le 2026-12-08 : porte M1
+  échouée, repli appliqué (ADR-0014).
 - **Ouvrir sans la fidélité entière** (no-go 2).
 - **Prix modulé, abonnement, packs, prix libre, case gratuite** (no-go 3).
 - **Kit dans l'IA de l'acheteur, appli native, Etsy, Gumroad, Fiverr** (no-go 4).

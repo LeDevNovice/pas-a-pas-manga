@@ -1,6 +1,6 @@
 # ADR-0009 — Recomposition dans le navigateur avec Pyodide et le moteur Python
 
-- **Status**: Proposed (2026-12-02) — conditionné à la porte M1
+- **Status**: Superseded by ADR-0014 (2026-12-08) — porte M1 échouée sur le temps (`docs/plan/checkpoints/R.md`)
 - **Date**: 2026-12-02
 - **Sources**: `docs/cadrage/appetit-2/03-pitch.md` §3 « Le principe », calendrier S1, « Les portes » M1 ;
   `docs/cadrage/appetit-2/02-recherche.md`, dernière section ; ADR-0003 « Revisit if » ; REQ-50 à REQ-52 ;

@@ -161,20 +161,21 @@ Abréviations des sources : `pitch-2` = `docs/cadrage/appetit-2/03-pitch.md` ; `
 `(proposed)` = rédigé par l'agent sans source directe, listé dans
 `plan/proposals/2026-12-02/appetit-2/questions.md`.
 
-**Repli de M1.** Les règles marquées **[recomposition]** valent tant que la recomposition dans le
-navigateur tient (porte M1). Si M1 échoue, Grégory a décidé d'avance de livrer l'encre depuis le service
-(source : pitch-2 §3 « Les portes », no-go 1) : ces règles seront alors remplacées par une nouvelle
-proposition, sans réutiliser leurs identifiants.
+**Repli de M1, appliqué le 2026-12-08.** La porte M1 a échoué sur le temps (`plan/checkpoints/R.md`) :
+le service livre l'encre (source : pitch-2 §3 « Les portes », no-go 1 ; ADR-0014). Les règles marquées
+**[recomposition]**, REQ-59 et REQ-82 sont **retirées** : leur texte reste ci-dessous, pour la trace des
+lignes faites qui les citent (M3.9, M3.10), mais plus rien ne les met en œuvre. Elles sont remplacées par
+REQ-137 à REQ-143 (« Images d'étape composées par le service »), sans réutiliser leurs identifiants.
 
 ## Recomposition dans le navigateur (M1)
 
-- **REQ-50** [recomposition] Quand la page livrée reçoit une analyse et la case qui lui correspond, la page
+- **REQ-50** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] Quand la page livrée reçoit une analyse et la case qui lui correspond, la page
   livrée doit composer chaque étape avec la même image, au pixel près, que le moteur.
   (source : pitch-2 §3 calendrier, M1 « écrans identiques au pixel près » ; probleme-2 « Décisions »)
-- **REQ-51** [recomposition] La page livrée doit composer l'encre des étapes à partir de la case gardée par
+- **REQ-51** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] La page livrée doit composer l'encre des étapes à partir de la case gardée par
   l'acheteur, sans recevoir du service aucune image de la case.
   (source : pitch-2 §3 « Le principe », points 1 et 2 ; recherche-2, dernière section)
-- **REQ-52** [recomposition] La page livrée doit composer le pas-à-pas d'une case de 4 000 px de large en
+- **REQ-52** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] La page livrée doit composer le pas-à-pas d'une case de 4 000 px de large en
   30 s au plus sur le téléphone de référence.
   (source : pitch-2 §3 « Les portes », M1 « ≤ 30 s sur un téléphone moyen [hypothèse : seuil] » ; §6 A4,
   « image de 4000 px » ; téléphone de référence : vivo Y33s, conversation 2026-12-05)
@@ -182,19 +183,19 @@ proposition, sans réutiliser leurs identifiants.
   (source : recherche-2, « Recommandation (avis) » de la première section, « une étape par écran »)
 - **REQ-54** La page livrée doit permettre d'imprimer le pas-à-pas depuis le navigateur.
   (source : pitch-2 §3 « Le principe », point 2)
-- **REQ-55** [recomposition] Si la case de la commande n'est pas sur l'appareil, alors la page livrée doit
+- **REQ-55** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] Si la case de la commande n'est pas sur l'appareil, alors la page livrée doit
   demander à l'acheteur de redonner sa case.
   (source : pitch-2 §3 « Le principe », point 3)
-- **REQ-56** [recomposition] Quand l'acheteur redonne une case, la page livrée doit la ramener aux
+- **REQ-56** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] Quand l'acheteur redonne une case, la page livrée doit la ramener aux
   dimensions de la case analysée avant de comparer leurs empreintes.
   (source : pitch-2 §3 « Le principe », point 3 ; §4 piège 6)
-- **REQ-57** [recomposition] Si l'empreinte de la case redonnée s'écarte de l'empreinte de la commande de
+- **REQ-57** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] Si l'empreinte de la case redonnée s'écarte de l'empreinte de la commande de
   plus que le seuil d'empreinte, alors la page livrée doit refuser de composer le pas-à-pas.
   (source : pitch-2 §3 « Le principe », point 3 ; seuil : (proposed), question Q6)
-- **REQ-58** [recomposition] Quand la page livrée refuse une case redonnée, elle doit proposer à l'acheteur
+- **REQ-58** [recomposition] [retirée le 2026-12-08, repli de M1, ADR-0014] Quand la page livrée refuse une case redonnée, elle doit proposer à l'acheteur
   de demander le remboursement par e-mail.
   (source : pitch-2 §3 « Le principe », point 3, « propose le remboursement par e-mail »)
-- **REQ-59** La commande doit porter l'empreinte de la case analysée.
+- **REQ-59** [retirée le 2026-12-08, repli de M1, ADR-0014] La commande doit porter l'empreinte de la case analysée.
   (source : pitch-2 §3 « Le principe », point 3 ; la comparaison a besoin d'une référence : (proposed))
 
 ## Fidélité entière (M2)
@@ -255,7 +256,7 @@ proposition, sans réutiliser leurs identifiants.
   (source : pitch-2 §3 « Le parcours de l'acheteur », étape 1 ; « L'offre », exemple Pepper&Carrot complet)
 - **REQ-81** La page de vente ne doit contenir aucune case protégée ni aucun nom de série.
   (source : pitch-2 §5 no-go 6 ; recherche-2, conformité, « aucun nom de série ni aucune case protégée »)
-- **REQ-82** Quand l'acheteur choisit sa case, la page de commande doit garder la case sur son appareil.
+- **REQ-82** [retirée le 2026-12-08, repli de M1, ADR-0014] Quand l'acheteur choisit sa case, la page de commande doit garder la case sur son appareil.
   (source : pitch-2 §3 « Le parcours de l'acheteur », étape 2)
 - **REQ-83** Si le fichier choisi n'est pas une image JPEG ou PNG lisible, alors la page de commande doit le
   refuser avant le paiement.
@@ -356,6 +357,28 @@ proposition, sans réutiliser leurs identifiants.
   `specs/technical.md` §6)
 - **REQ-128** Si l'analyse d'une commande a été supprimée, alors la page livrée doit dire que le pas-à-pas
   n'est plus disponible. (source : (proposed))
+
+## Images d'étape composées par le service (repli de M1, 2026-12-08)
+
+Source commune : `plan/checkpoints/R.md` §7, décisions de Grégory du 2026-12-08 ; ADR-0014.
+
+- **REQ-137** Quand le service contrôle une analyse avec le moteur, il doit garder les images d'étape que
+  le moteur compose à partir de la case, avant de supprimer la case.
+  (source : pitch-2 §3 « Les portes », repli de M1 « encre livrée par le serveur » ; ADR-0014, point 1)
+- **REQ-138** Quand une commande est livrée, la page livrée doit afficher les images d'étape de cette
+  commande. (source : ADR-0014, point 2)
+- **REQ-139** Le service ne doit servir les images d'étape d'une commande que sous le lien de cette
+  commande. (source : ADR-0014, point 2 ; les images contiennent l'encre de la case)
+- **REQ-140** Le service doit supprimer les images d'étape d'une commande 30 jours après sa livraison.
+  (source : R.md §7, décision 3 ; ADR-0014, point 3)
+- **REQ-141** Quand une commande est remboursée, le service doit supprimer ses images d'étape.
+  (source : ADR-0014, point 3 ; une commande en relecture a déjà ses images, REQ-137)
+- **REQ-142** Si les images d'étape d'une commande livrée ont été supprimées, alors la page livrée doit
+  dire que les images ne sont plus disponibles depuis leur date de suppression.
+  (source : ADR-0014, point 3 ; (proposed))
+- **REQ-143** La page livrée, l'e-mail « prêt » et la politique de confidentialité doivent donner la durée
+  de 30 jours après laquelle les images d'étape sont supprimées ; la page livrée et l'e-mail en donnent
+  la date. (source : ADR-0014, point 3 ; R.md §7, décision 3)
 
 ## Conformité
 

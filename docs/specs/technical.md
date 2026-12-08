@@ -1,7 +1,7 @@
 # Spécification technique — appétit 1 (lots A4, B1, C1, B5) et appétit 2 (vente)
 
 > Appétit 1 : brouillon proposé le 2026-11-30, tranché avec Grégory le même jour. Appétit 2 : brouillon
-> proposé le 2026-12-02 (§1, §2.1, §3, §4.7 à §4.12, §5.1, §6.1, §7), à relire et adopter. L'agent lit la
+> proposé le 2026-12-02 (§1, §2.1, §3, §4.7 à §4.12, §5.1, §6.1, §7), à relire et adopter ; repli de M1 appliqué le 2026-12-08 (ADR-0014). L'agent lit la
 > section 1 pour tout choix ouvert (skill `decide`). Chaque choix porte sa source : `(source : …)` ;
 > `(proposed)` renvoie à `docs/plan/proposals/2026-12-02/appetit-2/questions.md`.
 
@@ -18,12 +18,13 @@ Adopté par Grégory (source : conversation 2026-12-02). Remplace le classement 
    environ 6,7 $ avec 10 % d'échecs, §3 « L'économie »).
 3. **Coût de réalisation** : l'attention de Grégory est la vraie limite ; à exactitude et coût égaux,
    l'option la plus simple gagne (source : même document, §2 « Travail » ; §4 piège 7).
-4. **Réduction du risque juridique** : la recomposition chez l'acheteur est préférée, pas une condition
+4. **Réduction du risque juridique** : la recomposition chez l'acheteur était préférée, pas une condition ;
+   porte M1 échouée le 2026-12-08, le service livre l'encre, risque accepté par Grégory (ADR-0014)
    (source : même document, §3 « Le principe », et §6 B5).
 5. **Maintenabilité** : un seul langage pour le moteur, des tests nommés par exigence, des modules
    profonds (source : AGENTS.md ; ADR-0003).
 
-La performance n'est classée qu'à travers REQ-52 (30 s sur le téléphone de référence) et la promesse de
+La performance n'est classée qu'à travers REQ-52 (30 s sur le téléphone de référence, retirée le 2026-12-08) et la promesse de
 livraison (24 h au plus, REQ-105).
 
 ### 1.2 Contraintes dures de l'appétit 2 (jamais échangées)
@@ -36,9 +37,11 @@ livraison (24 h au plus, REQ-105).
 - **Droit d'auteur** : aucune case protégée dans le dépôt public, la page de vente, le référencement ou
   les messages ; données de test synthétiques ou sous CC BY 4.0 (source : même document, §5 no-go 6 ;
   §1.3 ci-dessous, inchangé).
-- **Le service ne livre jamais l'encre de la case** tant que M1 tient : il ne renvoie que des données
-  (zones grossières, construction, repères, contrôles, ordre des étapes) (source : même document, §3
-  « Le principe » et §5 no-go 1).
+- **Le service livre l'encre des étapes, jamais la case** : depuis l'échec de la porte M1 (2026-12-08),
+  il compose les images d'étape au contrôle et les sert à la seule page livrée de la commande ; il les
+  supprime 30 jours après la livraison ou au remboursement, et ne les met dans aucune sauvegarde
+  (REQ-137 à REQ-143 ; ADR-0014) (source : même document, §3 « Les portes », repli de M1 ;
+  docs/plan/checkpoints/R.md §7).
 - **La case ne reste pas sur le service** : supprimée à la fin de l'analyse (REQ-110), à la décision de
   relecture pour les 20 premières commandes (REQ-111), ou à l'expiration d'une session de paiement non
   payée (REQ-92) ; aucune copie dans un stockage d'objets, un journal ou une sauvegarde ; la seule autre
@@ -132,33 +135,32 @@ Les règles par couche pour l'agent iront dans `src/AGENTS.md`, à réécrire po
 
 ### 2.1 Appétit 2 (proposé le 2026-12-02)
 
-Un seul paquet Python, `pas_a_pas`, sert trois endroits : le poste de Grégory (M1 à M3, relecture), le
-service (une instance, ADR-0010) et le navigateur de l'acheteur (Pyodide, ADR-0009). Le cœur reste pur ;
+Un seul paquet Python, `pas_a_pas`, sert deux endroits : le poste de Grégory (M1 à M3, relecture) et le
+service (une instance, ADR-0010), qui compose les images d'étape (ADR-0014). La roue Pyodide de M3.7 et
+la page livrée de M3.9 restent comme trace de la porte M1 (ADR-0009, remplacée) ; rien ne s'en sert pour
+livrer. Le cœur reste pur ;
 les effets (HTTP, base, Stripe, e-mail, API) sont aux bords, derrière des adaptateurs que les tests
 remplacent (source : §2 ci-dessus, inchangé ; ADR-0002).
 
 | Module | Responsabilité | Dépend de | Tourne où |
 |---|---|---|---|
 | `pas_a_pas.analyse` | Format d'analyse v2 (§4.7) : éléments, zones grossières, refus des masques (REQ-64) | — | partout |
-| `pas_a_pas.moteur` | Étapes de toute la case (REQ-60 à REQ-63), images d'étape, décompte de l'encre non dessinée ; **aucune lecture de fichier dans le cœur** | `analyse` | partout |
-| `pas_a_pas.empreinte` | Mise aux dimensions et empreinte perceptive (§4.10) | — | service, navigateur |
+| `pas_a_pas.moteur` | Étapes de toute la case (REQ-60 à REQ-63), images d'étape, décompte de l'encre non dessinée ; **aucune lecture de fichier dans le cœur** | `analyse` | poste, service |
 | `pas_a_pas.pretraitement` | Bulles, masque du texte, trames, composantes (REQ-65) | — | poste, service |
 | `pas_a_pas.boucle` | Boucle d'analyse sur l'API (ADR-0011) : outils du moteur, journal par tour, plafond, délai, refus | `analyse`, `moteur`, `pretraitement`, `cout` | poste, service |
 | `pas_a_pas.cout` | + coût d'une analyse de la boucle et médiane (REQ-72, REQ-73) | — | poste, service |
 | `pas_a_pas.commande` | États d'une commande et règles de temps (24 h, relecture des 20 premières, deux ans) ; pur, horloge injectée | — | service |
-| `pas_a_pas.service` | Application HTTP, adaptateurs Stripe, e-mail, base, file d'analyse | `commande`, `boucle`, `moteur`, `empreinte`, `analyse` | service |
+| `pas_a_pas.service` | Application HTTP, adaptateurs Stripe, e-mail, base, file d'analyse, images d'étape (§4.13) | `commande`, `boucle`, `moteur`, `analyse` | service |
 | `pas_a_pas.relecture` | Commande locale `pas-a-pas-relecture` : ouvrir, livrer, rembourser (REQ-108, REQ-109) | — (parle au service) | poste |
-| `site/` (HTML, CSS, JS) | Page de vente, page de commande, page livrée ; charge Pyodide et le paquet | `moteur`, `analyse`, `empreinte` (dans le navigateur) | navigateur |
+| `site/` (HTML, CSS, JS) | Page de vente, page de commande, page livrée (affiche les images d'étape servies par le service) | — (parle au service) | navigateur |
 
-Sens des dépendances : sans cycle ; `commande` ne connaît ni HTTP ni Stripe. Le moteur, l'analyse et
-l'empreinte ne dépendent que de paquets disponibles dans Pyodide (NumPy, OpenCV, SciPy, Pillow, à
-revérifier dans `pyodide-lock.json` de la version retenue, ADR-0009).
-
-**Une seule empreinte.** Le service et la page livrée calculent l'empreinte avec le même code Python
-(`pas_a_pas.empreinte`), pour que CA-59 tienne par construction ((proposed)).
+Sens des dépendances : sans cycle ; `commande` ne connaît ni HTTP ni Stripe. Les versions de NumPy,
+OpenCV, SciPy et Pillow restent alignées sur Pyodide 314.0.8 (M3.4) tant que la chaîne de M3 reste en
+place ; les monter ensemble demande de relire `pyodide-lock.json` ou de retirer cette chaîne (décision de
+Grégory).
 
 **Relecture locale** (source : conversation 2026-12-02) : `pas-a-pas-relecture ouvrir C-20` rapatrie, par
-SSH, la case et l'analyse de la commande dans un dossier temporaire du poste et ouvre la page livrée en
+SSH, la case, l'analyse et les images d'étape de la commande dans un dossier temporaire du poste et ouvre la page livrée en
 local ; `livrer` ou `rembourser` appelle le service par SSH, puis efface ce dossier. Aucune route
 d'administration n'est exposée sur le web (proposed, question Q14).
 
@@ -172,7 +174,8 @@ d'administration n'est exposée sur le web (proposed, question Q14).
 | Mesure d'audience GoatCounter, canal par paramètre d'URL | ADR-0006 |
 | Service de formulaire Forminit (UE), à revérifier en A2 | ADR-0007 |
 | Pages de vente, de commande et livrée : statiques, sans construction, servies par le service sur le nom de domaine | ADR-0008 (proposé) |
-| Recomposition dans le navigateur avec Pyodide et le moteur Python | ADR-0009 (proposé) |
+| Recomposition dans le navigateur avec Pyodide et le moteur Python | ADR-0009 (remplacée par ADR-0014) |
+| Encre des étapes composée par le service, images gardées 30 jours | ADR-0014 (proposé) |
 | Service : une petite instance à Paris, un processus Python, SQLite, case en mémoire | ADR-0010 (proposé) |
 | Boucle d'analyse écrite à la main sur l'API Messages, SDK `anthropic` | ADR-0011 (proposé) |
 | Paiement : Stripe Checkout en direct, renoncement recueilli sur notre page | ADR-0012 (proposé) |
@@ -317,25 +320,24 @@ cache coupe 70 à 85 % », recommandation) :
 mener à `remboursee` (avec une raison : `refus`, `plafond`, `delai`, `controle`, `relecture`, `24h`), et
 `en_attente_paiement` à `abandonnee` (REQ-92) (proposed).
 
-Champs : `numero` (C-1, C-2…), `jeton` (lien), `email`, `empreinte`, `analyse` (JSON), dates de
-paiement, de livraison et de suppression, `raison`, identifiants Stripe, texte et heure des attestations
+Champs : `numero` (C-1, C-2…), `jeton` (lien), `email`, `analyse` (JSON), dates de
+paiement, de livraison, de suppression des images d'étape et de suppression de l'analyse, `raison`, identifiants Stripe, texte et heure des attestations
 et du renoncement (preuve de l'accord exprès). La case n'est **pas** un champ : elle vit en mémoire ou
 sur un disque temporaire en RAM, jamais dans la base (§1.2).
 
-### 4.10 Empreinte perceptive
+### 4.10 Empreinte perceptive (retirée le 2026-12-08, repli de M1)
 
-Proposé (source : docs/cadrage/appetit-2/03-pitch.md §3 point 3, « empreinte perceptive (tolérante à une
+Plus rien ne compare une case redonnée (ADR-0014) ; texte gardé pour mémoire. Proposé (source : docs/cadrage/appetit-2/03-pitch.md §3 point 3, « empreinte perceptive (tolérante à une
 recompression) » ; forme : (proposed)) : la case est ramenée aux dimensions analysées, convertie en gris,
 réduite à 32 × 32, puis une DCT (SciPy) donne un hachage de 64 bits (pHash). Deux cases concordent si
 leur distance de Hamming est au plus le seuil d'empreinte (question Q6, à mesurer sur des
 recompressions JPEG et des captures par messagerie).
 
-### 4.11 Lien de la commande et case gardée sur l'appareil
+### 4.11 Lien de la commande
 
 - Lien : `https://<domaine>/c/<jeton>`, jeton de 128 bits tirés au hasard (`secrets.token_urlsafe(16)`)
-  (proposed). La page livrée demande au service l'état de la commande et, une fois livrée, l'analyse.
-- La page de commande garde la case dans l'IndexedDB du navigateur, sous le jeton de la commande (REQ-82)
-  (proposed). L'IndexedDB peut être vidée par le navigateur : la page livrée retombe alors sur REQ-55.
+  (proposed). La page livrée demande au service l'état de la commande et, une fois livrée, les textes et
+  les images d'étape (§4.13).
 - La case part vers le service au moment de payer, avant la redirection vers Stripe, pour qu'un onglet
   fermé au retour du paiement ne bloque pas l'analyse ; sans paiement, elle est supprimée à l'expiration de
   la session (REQ-92) (proposed, question Q2).
@@ -354,6 +356,18 @@ Détail dans ADR-0012 et ADR-0013 (proposed) :
   rendus (source : docs/cadrage/appetit-2/02-recherche.md, dernière section).
 - E-mails : confirmation (REQ-120, REQ-121), prêt (REQ-122), remboursement (REQ-123), commande à relire
   (REQ-107), accusé de rétractation (REQ-133). Texte exact dans `design.md` (à étendre).
+
+### 4.13 Images d'étape (ADR-0014, 2026-12-08)
+
+- Au contrôle (REQ-101, REQ-102), le service appelle `composer_pas_a_pas(case, analyse)` une fois : le
+  décompte de l'encre non dessinée décide du contrôle, les images sont écrites en JPEG de qualité 82
+  dans `<dossier des images>/<jeton>/etape-NN.jpg` (REQ-137), puis la case est supprimée (REQ-110).
+- Elles sont servies sous `/c/<jeton>/etapes/NN.jpg`, et seulement là (REQ-139), avec
+  `Cache-Control: private, no-store` (proposed).
+- Une tâche périodique, comme celle de REQ-105, supprime le dossier 30 jours après la livraison
+  (REQ-140) ; le remboursement le supprime aussi (REQ-141). Le dossier est exclu des sauvegardes.
+- Mémoire : 1,4 Go au plus pour une case de 4 000 px (mesure du 2026-12-08) ; instance DEV1-S, sans
+  fichier d'échange (§1.2, la case n'est jamais sur disque).
 
 ## 5. Stratégie de test
 
@@ -376,9 +390,10 @@ Changements du harnais que cela demande à Grégory (fichiers qui lui appartienn
 
 ### 5.1 Appétit 2 (proposé le 2026-12-02)
 
-- **Identité Pyodide** (CA-50) : pytest-playwright ouvre la page livrée servie en local, compose la case
-  de test entière et l'exemple, et compare chaque étape, octet par octet après décodage, à l'image du
-  moteur en Python.
+- **Identité Pyodide** (CA-50, retirée le 2026-12-08) : les tests de `tests/navigateur` restent, comme
+  trace de M3.9 et M3.10 ; aucune nouvelle ligne n'y ajoute de test.
+- **Images d'étape** (CA-137) : le test du service compare chaque image gardée, après décodage du JPEG,
+  à celle que `construire.py` écrit pour la même case (même qualité 82), octet par octet.
 - **Bords simulés** : Stripe, le modèle, le service d'e-mail et l'horloge sont des adaptateurs remplacés
   dans les tests par des doubles (des faux de services tiers, pas de notre code). Aucun test n'appelle
   l'API d'Anthropic ni Stripe pour de vrai ; les analyses réelles sont des actions de Grégory (M3,
@@ -386,7 +401,7 @@ Changements du harnais que cela demande à Grégory (fichiers qui lui appartienn
 - **Webhooks** : charges utiles d'exemple de la documentation Stripe, signées dans le test avec un secret
   de test.
 - **Temps** : horloge injectée pour REQ-105, REQ-126 (CA-105, CA-126).
-- **Mesures hors CI** : REQ-52 (téléphone de référence) et M2 sur Itachi et Goku se mesurent à la main,
+- **Mesures hors CI** : REQ-52 (téléphone de référence, mesurée en M3.11) et M2 sur Itachi et Goku se mesurent à la main,
   sur le poste de Grégory, avec leurs résultats dans la note de progrès ; les cases protégées n'entrent
   pas dans le dépôt.
 
