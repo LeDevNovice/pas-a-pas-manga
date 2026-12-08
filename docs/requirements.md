@@ -211,14 +211,16 @@ REQ-137 à REQ-143 (« Images d'étape composées par le service »), sans réut
   cet élément.
   (source : probleme-2 « Fidélité entière, périmètre » : autres personnages, bulles, texte, onomatopées,
   décor, trames, effets ; une étape qui le nomme : (proposed))
-- **REQ-63** Le moteur doit placer les étapes des éléments dans l'ordre que déclare l'analyse.
-  (source : pitch-2 §3 « Le principe », l'IA produit « l'ordre des étapes » ; pour les éléments :
-  (proposed), question Q7)
+- **REQ-63** Le moteur doit placer les étapes des éléments dans l'ordre que déclare l'analyse ; si un
+  élément déclaré manque à cet ordre, le moteur doit refuser l'analyse.
+  (source : pitch-2 §3 « Le principe », l'IA produit « l'ordre des étapes » ; pour les éléments : décision
+  Q7, Grégory, 2026-12-08)
 - **REQ-64** Si une analyse qui déclare des éléments contient un champ absent du format d'analyse, ou une
   chaîne qui commence par `data:`, alors le moteur doit refuser l'analyse. (C'est ainsi qu'un masque au
   pixel ou une image est refusé.)
   (source : recherche-2, dernière section : « il faut alors que les zones restent grossières. Un masque au
-  pixel près du trait serait l'encre elle-même sous un autre nom » ; limite des polygones : question Q8)
+  pixel près du trait serait l'encre elle-même sous un autre nom » ; aucune limite chiffrée des polygones : décision Q8, Grégory,
+  2026-12-08, technical.md §4.7)
 - **REQ-65** Le prétraitement doit remettre à la boucle d'analyse, avant son premier tour, les bulles, le
   masque du texte, les trames et les composantes de la case.
   (source : recherche-2, « Ce que les chiffres du projet ne disent pas encore » ; pitch-2 §3 calendrier,

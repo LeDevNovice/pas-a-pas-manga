@@ -277,21 +277,38 @@ lit comme aujourd'hui (le personnage seul).
 
 ```json
 "elements": [
-  {"id": "p2", "type": "personnage", "titre": "Le second personnage", "polygones": [[[x, y], …]]},
+  {"id": "p2", "type": "personnage", "titre": "Le second personnage", "polygones": [[[x, y], …]],
+   "outil": "HB, léger", "texte": "<ul>…</ul>", "pourquoi": "…"},
   {"id": "b1", "type": "bulle", "titre": "La bulle du haut", "polygones": [[[x, y], …]]}
 ],
 "sequence_croquis": ["oeil", "…", "b1", "p2"]
 ```
 
-- `type` parmi `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`.
-- Les identifiants d'éléments entrent dans `sequence_croquis` comme les parties ; leur place dans la
-  séquence fixe l'ordre des étapes (REQ-63).
-- Un pixel d'encre contenu dans plusieurs zones va au premier élément de la liste `elements` qui le
-  contient, comme la règle des parties du format actuel ; le personnage principal passe avant les éléments
-  ((proposed), question Q7).
-- **Zones grossières** : seuls des nombres, des chaînes et des listes de points ; une chaîne qui
-  commence par `data:` ou un champ inconnu fait refuser l'analyse (REQ-64). Limite du nombre de points par
-  polygone : question Q8.
+- `type` parmi `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`. `outil`, `texte`
+  et `pourquoi` sont facultatifs, comme pour une partie : ce sont les consignes de l'étape de l'élément.
+- **Ordre (décision Q7, Grégory, 2026-12-08)** : l'analyse le déclare. Les identifiants d'éléments entrent
+  dans `sequence_croquis` comme les parties ; leur place dans la séquence fixe l'ordre des étapes
+  (REQ-63). Le moteur n'impose aucun ordre par type : le bon ordre dépend de la case (une bulle qui cache
+  un visage se place avant lui). La consigne du dossier d'analyse donne un ordre conseillé, et la grille
+  juge l'ordre. Un élément déclaré qui manque à `sequence_croquis` fait refuser l'analyse (REQ-63) ;
+  dans la boucle, le modèle reçoit le refus et corrige.
+- **Phases (décision Q7)** : un élément suit le chemin d'une partie. Son étape de croquis (HB, léger) est
+  à sa place dans la séquence et porte son titre (REQ-62). Son trait est repassé dans une étape
+  « Repasser le trait : le reste de la case », après celle du corps, et ses aplats dans « Les aplats : le
+  reste de la case ». Ses petits traits rejoignent l'étape des hachures, comme ceux d'une partie
+  (une trame faite de points ou de traits fins y arrive donc d'elle-même). Les étapes 00 à 07
+  (construction) ne portent que sur le personnage principal.
+- **Chevauchement (décision Q7)** : un pixel d'encre contenu dans plusieurs zones va d'abord au
+  personnage principal, puis au premier élément de la liste `elements` qui le contient, comme la règle
+  des parties du format actuel. Un texte se déclare donc avant sa bulle.
+- **Zones grossières (décision Q8, Grégory, 2026-12-08)** : seuls des nombres, des chaînes et des listes
+  de points ; une chaîne qui commence par `data:` ou un champ inconnu fait refuser l'analyse (REQ-64).
+  **Aucune limite chiffrée** du nombre de points par polygone : depuis le repli de M1 (ADR-0014), le
+  service livre l'encre, et la raison juridique de la limite est tombée ; le coût est borné par le
+  plafond d'analyse (REQ-74). La consigne demande des zones grossières, pour le coût. M4.9 relève le
+  nombre de points par polygone sur les quatre cases, et la mesure du coût (M5) dira s'il pèse.
+  Référence : l'analyse d'Itachi a des polygones de parties de 4 à 19 points (médiane 7), et un contour du
+  personnage de 112 et 89 points.
 - Avec `elements`, `a_omettre` ne retire plus d'encre du décompte de REQ-61 : toute l'encre du cadre
   compte. Le contrôle automatique échoue donc si une zone est omise (REQ-101).
 

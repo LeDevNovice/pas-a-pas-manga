@@ -482,7 +482,8 @@ contrôlé par le test (source : technical.md §5).
 - **CA-63** (REQ-63) — **Étant donné** la séquence `p1, b1, t1, p2, tr1`, **quand** le moteur construit
   le pas-à-pas, **alors** les étapes de ces éléments apparaissent dans cet ordre ; avec la séquence
   `tr1, p2, t1, b1, p1`, dans l'ordre inverse. Dans les deux cas, l'étape de `b1` dessine 196 px et
-  celle de `t1` 40 px.
+  celle de `t1` 40 px. Avec la séquence `p1, b1, t1, p2`, où `tr1` manque, le moteur refuse l'analyse avec
+  un message qui nomme `tr1`.
 - **CA-64** (REQ-64) — **Étant donné** une analyse qui ajoute un champ `masque` fait d'une grille de 0 et
   de 1, **quand** le moteur la lit, **alors** il la refuse avec un message qui nomme `masque` ; même refus
   pour un texte qui contient `data:image/png;base64,`.

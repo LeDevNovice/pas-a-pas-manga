@@ -445,27 +445,27 @@
           "message": "docs: decide how elements are ordered and how coarse their zones are",
           "content": "Humain, décisions Q7 et Q8 (questions.md) : ordre des étapes des éléments déclaré par l'analyse dans `sequence_croquis` (décidé le 2026-12-02) ; limite chiffrée des zones grossières (proposé : aucune avant M2, points par polygone relevés pendant M4.9). Grégory reporte le choix dans technical.md §4.7 et, si l'ordre est imposé, réécrit CA-63.",
           "verification": "technical.md §4.7 ne renvoie plus aux questions Q7 et Q8 ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo",
+          "status": "done",
           "humanGate": "S"
         },
         {
           "id": "M4.2",
           "message": "feat: read the elements of an analysis and refuse pixel masks",
-          "content": "REQ-64 (CA-64), technical.md §4.7 : `pas_a_pas.analyse` lit `elements` (id, type parmi les sept, titre, polygones) et les identifiants d'éléments dans `sequence_croquis` ; refus nommé d'un champ inconnu (`masque`) et d'une chaîne qui commence par `data:`. Une analyse sans `elements` se lit comme avant (tests existants verts).",
+          "content": "REQ-64 (CA-64), technical.md §4.7 : `pas_a_pas.analyse` lit `elements` (id, type parmi les sept, titre, polygones ; `outil`, `texte`, `pourquoi` facultatifs, décision Q7 de M4.1) et les identifiants d'éléments dans `sequence_croquis` ; refus nommé d'un champ inconnu (`masque`) et d'une chaîne qui commence par `data:`. Une analyse sans `elements` se lit comme avant (tests existants verts).",
           "verification": "`uv run --frozen pytest tests/test_analyse.py tests/test_format_analyse.py` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
         {
           "id": "M4.3",
           "message": "feat: draw every element of the case in its own step",
-          "content": "REQ-60, REQ-62 (CA-60, CA-62), technical.md §4.7 : chaque pixel d'encre du cadre va au personnage principal, puis au premier élément de `elements` dont la zone le contient ; chaque élément a une étape qui porte son titre et dessine son encre. Données : la case de test entière de product.md §4 (9 736 px), générée par le test. REQ-13 (aucun pixel ajouté) reste vrai.",
+          "content": "REQ-60, REQ-62 (CA-60, CA-62), technical.md §4.7 : chaque pixel d'encre du cadre va au personnage principal, puis au premier élément de `elements` dont la zone le contient ; chaque élément a une étape de croquis qui porte son titre et dessine son encre ; selon la décision Q7 de M4.1, son trait est repassé dans « Repasser le trait : le reste de la case » après le corps, ses aplats dans « Les aplats : le reste de la case », ses petits traits avec les hachures. Données : la case de test entière de product.md §4 (9 736 px), générée par le test. REQ-13 (aucun pixel ajouté) reste vrai.",
           "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
         {
           "id": "M4.4",
           "message": "feat: order element steps and count undrawn ink over the whole frame",
-          "content": "REQ-63 (CA-63) selon la décision de M4.1 ; REQ-61 (CA-61) : avec `elements`, le décompte final porte sur toute l'encre du cadre et `a_omettre` n'en retire plus (« 0 », et « 300 » sans `tr1`).",
+          "content": "REQ-63 (CA-63) ordre déclaré par l'analyse (décision Q7 de M4.1), et refus nommé d'une analyse dont un élément manque à `sequence_croquis` ; REQ-61 (CA-61) : avec `elements`, le décompte final porte sur toute l'encre du cadre et `a_omettre` n'en retire plus (« 0 », et « 300 » sans `tr1`).",
           "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
           "status": "todo"
         },
