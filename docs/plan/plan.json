@@ -474,7 +474,7 @@
           "message": "feat: order element steps and count undrawn ink over the whole frame",
           "content": "REQ-63 (CA-63) ordre déclaré par l'analyse (décision Q7 de M4.1), et refus nommé d'une analyse dont un élément manque à `sequence_croquis` ; REQ-61 (CA-61) : avec `elements`, le décompte final porte sur toute l'encre du cadre et `a_omettre` n'en retire plus (« 0 », et « 300 » sans `tr1`).",
           "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.5",

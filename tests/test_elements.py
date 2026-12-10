@@ -96,8 +96,9 @@ def analyse_entiere() -> dict[str, Any]:
     }
 
 
-def composer(dossier: Path, analyse: dict[str, Any]) -> list[tuple[str, Pixels]]:
-    """Les étapes du pas-à-pas de la case : titre et pixels dessinés, dans l'ordre."""
+def lancer(dossier: Path, analyse: dict[str, Any]) -> subprocess.CompletedProcess[str]:
+    """Lance `composer_pas_a_pas` sur la case de test dans `dossier` ; la sortie est le JSON des
+    étapes (titre et pixels dessinés, dans l'ordre) et de l'encre non dessinée."""
     outils = dossier / "outils"
     outils.mkdir()
     source = Path(pas_a_pas.moteur.__file__).parent
@@ -119,16 +120,42 @@ def composer(dossier: Path, analyse: dict[str, Any]) -> list[tuple[str, Pixels]]
         "from composer import composer_pas_a_pas\n"
         "case = np.asarray(Image.open('case.jpg').convert('RGB'))\n"
         "p = composer_pas_a_pas(case, json.loads(sys.argv[1]))\n"
-        "print(json.dumps([[e.titre, np.argwhere(e.dessin).tolist()] for e in p.etapes]))\n"
+        "print(json.dumps({'etapes': [[e.titre, np.argwhere(e.dessin).tolist()] for e in p.etapes],"
+        " 'encre_non_dessinee': p.encre_non_dessinee}))\n"
     )
-    resultat = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-c", programme, json.dumps(analyse)],
         cwd=dossier,
         capture_output=True,
         text=True,
     )
+
+
+def construire(dossier: Path, analyse: dict[str, Any]) -> dict[str, Any]:
+    resultat = lancer(dossier, analyse)
     assert resultat.returncode == 0, resultat.stderr
-    return [(titre, {(y, x) for y, x in dessin}) for titre, dessin in json.loads(resultat.stdout)]
+    sortie: dict[str, Any] = json.loads(resultat.stdout)
+    return sortie
+
+
+def composer(dossier: Path, analyse: dict[str, Any]) -> list[tuple[str, Pixels]]:
+    """Les étapes du pas-à-pas de la case : titre et pixels dessinés, dans l'ordre."""
+    etapes = construire(dossier, analyse)["etapes"]
+    return [(titre, {(y, x) for y, x in dessin}) for titre, dessin in etapes]
+
+
+def encre_non_dessinee(dossier: Path, analyse: dict[str, Any]) -> int:
+    """Le décompte final du pas-à-pas : l'encre qu'aucune étape ne dessine."""
+    nombre: int = construire(dossier, analyse)["encre_non_dessinee"]
+    return nombre
+
+
+def sans_tr1() -> dict[str, Any]:
+    """L'analyse entière d'où la trame `tr1` est retirée, des éléments comme de la séquence."""
+    analyse = analyse_entiere()
+    analyse["elements"] = [e for e in analyse["elements"] if e["id"] != "tr1"]
+    analyse["sequence_croquis"].remove("tr1")
+    return analyse
 
 
 def etape(etapes: list[tuple[str, Pixels]], titre: str) -> Pixels:
@@ -218,3 +245,74 @@ def test_l_encre_hors_du_cadre_n_est_pas_dessinee(tmp_path: Path) -> None:
     etapes = composer(tmp_path, analyse)
     dessine = set().union(*(dessin for _, dessin in etapes))
     assert dessine == pixels(ENCRE & ~TR1)
+
+
+TITRES = {
+    "p1": "Le corps",
+    "b1": "La bulle du haut",
+    "t1": "Le texte de la bulle",
+    "p2": "Le second personnage",
+    "tr1": "La trame du bas",
+}
+
+
+def test_ca63_les_etapes_suivent_la_sequence_declaree(tmp_path: Path) -> None:
+    """REQ-63 CA-63 : avec la séquence `p1, b1, t1, p2, tr1`, les étapes de ces éléments
+    apparaissent dans cet ordre ; l'étape de b1 dessine 196 px et celle de t1 40 px."""
+    etapes = composer(tmp_path, analyse_entiere())
+    ordre = [t for t in titres(etapes) if t in TITRES.values()]
+    assert ordre == [TITRES[k] for k in ("p1", "b1", "t1", "p2", "tr1")]
+    assert len(etape(etapes, "La bulle du haut")) == 196
+    assert len(etape(etapes, "Le texte de la bulle")) == 40
+
+
+def test_ca63_la_sequence_inverse_donne_l_ordre_inverse(tmp_path: Path) -> None:
+    """REQ-63 CA-63 : avec la séquence `tr1, p2, t1, b1, p1`, les étapes viennent dans l'ordre
+    inverse ; b1 dessine toujours 196 px et t1 40 px (la priorité suit `elements`, pas la
+    séquence)."""
+    analyse = analyse_entiere()
+    analyse["sequence_croquis"] = ["tr1", "p2", "t1", "b1", "p1"]
+    etapes = composer(tmp_path, analyse)
+    ordre = [t for t in titres(etapes) if t in TITRES.values()]
+    assert ordre == [TITRES[k] for k in ("tr1", "p2", "t1", "b1", "p1")]
+    assert etape(etapes, "La bulle du haut") == pixels(B1)
+    assert etape(etapes, "Le texte de la bulle") == pixels(T1)
+
+
+def test_ca63_un_element_absent_de_la_sequence_fait_refuser_l_analyse(tmp_path: Path) -> None:
+    """REQ-63 CA-63 : avec la séquence `p1, b1, t1, p2`, où tr1 manque, le moteur refuse
+    l'analyse avec un message qui nomme `tr1`."""
+    analyse = analyse_entiere()
+    analyse["sequence_croquis"] = ["p1", "b1", "t1", "p2"]
+    resultat = lancer(tmp_path, analyse)
+    assert resultat.returncode != 0
+    assert "AnalyseInvalide" in resultat.stderr
+    assert "tr1" in resultat.stderr.strip().splitlines()[-1]
+
+
+def test_ca61_toute_l_encre_est_dessinee_le_decompte_vaut_0(tmp_path: Path) -> None:
+    """REQ-61 CA-61 : pour la case de test entière, le moteur affiche « 0 »."""
+    assert encre_non_dessinee(tmp_path, analyse_entiere()) == 0
+
+
+def test_ca61_sans_la_trame_le_decompte_vaut_300(tmp_path: Path) -> None:
+    """REQ-61 CA-61 : avec une analyse d'où la trame tr1 est retirée, le moteur affiche « 300 » :
+    l'encre hors du personnage compte, pas seulement celle du personnage."""
+    assert len(pixels(TR1)) == 300
+    assert encre_non_dessinee(tmp_path, sans_tr1()) == 300
+
+
+def test_req61_a_omettre_ne_retire_plus_d_encre_du_decompte(tmp_path: Path) -> None:
+    """REQ-61 (technical.md §4.7) : avec `elements`, une zone `a_omettre` qui couvre le personnage
+    ne retire plus son encre du décompte : ses 6 000 px, dessinés par aucune étape, comptent."""
+    analyse = analyse_entiere()
+    analyse["a_omettre"] = [rect(35, 55, 104, 164)]
+    assert encre_non_dessinee(tmp_path, analyse) == 6000
+
+
+def test_req61_l_encre_hors_du_cadre_ne_compte_pas(tmp_path: Path) -> None:
+    """REQ-61 : le décompte porte sur l'encre dans le cadre ; avec le cadre (0, 0, 240, 160) et
+    sans tr1, la trame, en dessous du cadre, ne compte pas."""
+    analyse = sans_tr1()
+    analyse["cadre"].update({"x1": 240, "y1": 160})
+    assert encre_non_dessinee(tmp_path, analyse) == 0

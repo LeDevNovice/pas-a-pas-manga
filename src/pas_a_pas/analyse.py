@@ -267,10 +267,17 @@ def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
                 f"{len(separation.points)} point(s) : il en faut au moins deux."
             )
     elements = tuple(_lire_element(e, i) for i, e in enumerate(donnees.get("elements", [])))
+    sequence_croquis = tuple(donnees.get("sequence_croquis", []))
+    for element in elements:
+        if element.id not in sequence_croquis:
+            raise AnalyseInvalide(
+                f"L'élément « {element.id} » manque à « sequence_croquis » : place-le dans la "
+                "séquence, à l'endroit où il se dessine."
+            )
     return Analyse(
         cadre=cadre,
         reperes=reperes,
         separations=separations,
         elements=elements,
-        sequence_croquis=tuple(donnees.get("sequence_croquis", [])),
+        sequence_croquis=sequence_croquis,
     )

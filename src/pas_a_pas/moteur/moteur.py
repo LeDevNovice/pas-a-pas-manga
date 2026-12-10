@@ -26,6 +26,7 @@ class Moteur:
         self.perso=self.poly_mask(A['personnage']['polygones'])
         om=self.poly_mask(A.get('a_omettre',[]))
         self.garde=self.perso&~om
+        self.cadre=np.zeros_like(self.ink); self.cadre[self.y0:self.y1,self.x0:self.x1]=True
         self._parts()
     def poly_mask(self,polys):
         m=np.zeros((self.H,self.W),np.uint8)
@@ -62,20 +63,21 @@ class Moteur:
         """Masques des éléments (technical.md §4.7) : l'encre du cadre hors du personnage va au premier
         élément dont la zone la contient. Comme pour une partie : trait et contour des aplats sous son id,
         aplats sous `_aplat_<id>`, petits traits sous `_petits_<id>` et dans `_hachures`."""
-        cadre=np.zeros_like(self.ink); cadre[self.y0:self.y1,self.x0:self.x1]=True
         pris=self.perso.copy()
         for e in self.A.get('elements',[]):
-            z=self.poly_mask(e['polygones'])&cadre&~pris; pris|=z
+            z=self.poly_mask(e['polygones'])&self.cadre&~pris; pris|=z
             a=self.ap&z; small=self.small&z
             self.M[e['id']]=(self.lines&z&~small)|(a&~(cv2.erode(a.astype(np.uint8),np.ones((5,5),np.uint8))>0))
             self.M['_petits_'+e['id']]=small
             if a.any(): self.M['_aplat_'+e['id']]=a
             self.M['_hachures']=self.M['_hachures']|small
     def encre_non_dessinee(self,cles):
-        """Pixels d'encre du personnage qu'aucun des masques nommés ne dessine (REQ-14)."""
+        """Pixels d'encre qu'aucun des masques nommés ne dessine : celle du personnage hors `a_omettre`
+        (REQ-14) ; avec `elements`, toute celle du cadre, `a_omettre` compris (REQ-61)."""
         dessine=np.zeros_like(self.garde)
         for k in cles: dessine|=self.M[k]
-        return int((self.ink&self.garde&~dessine).sum())
+        compte=self.cadre if 'elements' in self.A else self.garde
+        return int((self.ink&compte&~dessine).sum())
     # --- dessin de la construction (coordonnées pixels de la case)
     def dessiner(self,d,quoi,col,w=3,labels=True):
         A=self.A

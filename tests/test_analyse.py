@@ -140,6 +140,7 @@ def test_req64_lit_les_elements_et_leurs_consignes() -> None:
                 "pourquoi": "Il cache le décor.",
             },
             {"id": "b1", "type": "bulle", "titre": "La bulle du haut", "polygones": CARRE},
+            sequence_croquis=["p2", "b1"],
         )
     )
     carre = (((0, 0), (9, 0), (9, 9), (0, 9)),)
@@ -314,7 +315,7 @@ def test_req144_vaut_aussi_sans_elements() -> None:
 )
 def test_req144_un_texte_aux_balises_permises_est_accepte(texte: str) -> None:
     """REQ-144 : `p`, `ul`, `li` et `b` sans attribut, et du texte sans balise, sont acceptés."""
-    analyse = lire_analyse(analyse_v2({**BULLE, "texte": texte}))
+    analyse = lire_analyse(analyse_v2({**BULLE, "texte": texte}, sequence_croquis=[BULLE["id"]]))
     assert analyse.elements[0].texte == texte
 
 
@@ -350,3 +351,14 @@ def test_req144_une_balise_inachevee_est_refusee() -> None:
     la fermerait (`<img src=x onerror=…` suivi de `</div>` devient une image)."""
     with pytest.raises(AnalyseInvalide, match="img"):
         lire_analyse(analyse_v2({**BULLE, "texte": "Le dos <img src=x onerror=alert(1) "}))
+
+
+def test_req63_un_element_absent_de_la_sequence_est_refuse_et_nomme() -> None:
+    """REQ-63 (décision Q7) : un élément déclaré qui manque à `sequence_croquis` fait refuser
+    l'analyse, par un message qui nomme l'élément ; une séquence absente ne le contient pas."""
+    b1 = {"id": "b1", "type": "bulle", "titre": "La bulle", "polygones": CARRE}
+    t1 = {"id": "t1", "type": "texte", "titre": "Le texte", "polygones": CARRE}
+    with pytest.raises(AnalyseInvalide, match="« t1 »"):
+        lire_analyse(analyse_v2(b1, t1, sequence_croquis=["b1"]))
+    with pytest.raises(AnalyseInvalide, match="« b1 »"):
+        lire_analyse(analyse_v2(b1))
