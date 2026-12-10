@@ -1,0 +1,220 @@
+"""Les éléments de la case, chacun dessiné dans sa propre étape (M4.3 ; technical.md §4.7).
+
+Case de test entière de product.md §4 (appétit 2) : case blanche de 300 × 200 px, cadre
+(0, 0, 300, 200) ; personnage principal d'une seule partie `p1`, rectangle noir plein x = 40 à 99,
+y = 60 à 159 (6 000 px) ; éléments, dans l'ordre de `elements` : texte `t1`, segment y = 30,
+x = 130 à 169 (40 px) ; bulle `b1`, contour d'un pixel du rectangle x = 120 à 179, y = 10 à 49
+(196 px) ; autre personnage `p2`, rectangle noir plein x = 200 à 239, y = 80 à 159 (3 200 px) ;
+trame `tr1`, points isolés aux x multiples de 4 de 0 à 296 et y = 184, 188, 192, 196 (300 px).
+Encre : 9 736 px. Chaque zone est un rectangle grossier qui englobe son élément ; `t1`, déclaré
+avant `b1`, prend ses 40 px. Séquence : `p1, b1, t1, p2, tr1`.
+
+Le cœur `composer_pas_a_pas` tourne comme dans un dossier d'analyse (import à plat des outils) ;
+chaque étape rend `dessin`, les pixels de la case qu'elle dessine (en rouge, l'étape en cours).
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import numpy.typing as npt
+from PIL import Image
+
+import pas_a_pas.analyse
+import pas_a_pas.moteur
+
+Masque = npt.NDArray[np.bool_]
+Pixels = set[tuple[int, int]]
+
+LARGEUR, HAUTEUR = 300, 200
+
+
+def bloc(x0: int, x1: int, y0: int, y1: int) -> Masque:
+    """Les pixels de x0 à x1 et de y0 à y1, bornes comprises."""
+    masque = np.zeros((HAUTEUR, LARGEUR), bool)
+    masque[y0 : y1 + 1, x0 : x1 + 1] = True
+    return masque
+
+
+def pixels(masque: Masque) -> Pixels:
+    return {(int(y), int(x)) for y, x in np.argwhere(masque)}
+
+
+P1 = bloc(40, 99, 60, 159)
+P2 = bloc(200, 239, 80, 159)
+B1 = bloc(120, 179, 10, 49) & ~bloc(121, 178, 11, 48)
+T1 = bloc(130, 169, 30, 30)
+TR1 = np.zeros((HAUTEUR, LARGEUR), bool)
+TR1[184:197:4, 0:297:4] = True
+ENCRE = P1 | P2 | B1 | T1 | TR1
+
+
+def rect(x0: int, y0: int, x1: int, y1: int) -> list[list[int]]:
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def element(id_: str, type_: str, titre: str, zone: list[list[int]]) -> dict[str, Any]:
+    return {"id": id_, "type": type_, "titre": titre, "polygones": [zone]}
+
+
+def analyse_entiere() -> dict[str, Any]:
+    """L'analyse de la case de test entière."""
+    return {
+        "personnage": {"nom": "Test", "polygones": [rect(35, 55, 104, 164)]},
+        "cadre": {
+            "x0": 0,
+            "y0": 0,
+            "x1": 300,
+            "y1": 200,
+            "largeur_cm": 15,
+            "hauteur_cm": 10,
+            "feuille": "A4 paysage",
+        },
+        "masses": [{"nom": "bloc", "polygone": rect(40, 60, 99, 159)}],
+        "reperes": [{"id": "A", "nom": "coin", "x": 40, "y": 60}],
+        "tete": {"cercles": [{"cx": 70, "cy": 80, "r": 15}]},
+        "corps": {"lignes": [{"nom": "ligne", "points": [[70, 100], [70, 159]]}]},
+        "parties": [
+            {
+                "id": "p1",
+                "titre": "Le corps",
+                "groupe": "corps",
+                "polygones": [rect(35, 55, 104, 164)],
+            }
+        ],
+        "elements": [
+            element("t1", "texte", "Le texte de la bulle", rect(125, 25, 174, 35)),
+            element("b1", "bulle", "La bulle du haut", rect(115, 5, 184, 54)),
+            element("p2", "personnage", "Le second personnage", rect(195, 75, 244, 164)),
+            element("tr1", "trame", "La trame du bas", rect(0, 180, 299, 199)),
+        ],
+        "sequence_croquis": ["p1", "b1", "t1", "p2", "tr1"],
+    }
+
+
+def composer(dossier: Path, analyse: dict[str, Any]) -> list[tuple[str, Pixels]]:
+    """Les étapes du pas-à-pas de la case : titre et pixels dessinés, dans l'ordre."""
+    outils = dossier / "outils"
+    outils.mkdir()
+    source = Path(pas_a_pas.moteur.__file__).parent
+    for fichier in source.glob("*.py"):
+        if fichier.name != "__init__.py":
+            shutil.copy(fichier, outils / fichier.name)
+    for police in source.glob("DejaVuSans-Bold.*"):
+        shutil.copy(police, outils / police.name)
+    shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
+    # Contenu PNG sous le nom attendu par les outils : sans perte, les comptes restent exacts.
+    Image.fromarray(np.where(ENCRE, 0, 255).astype(np.uint8)).save(
+        dossier / "case.jpg", format="PNG"
+    )
+    programme = (
+        "import json, sys\n"
+        "sys.path.insert(0, 'outils')\n"
+        "import numpy as np\n"
+        "from PIL import Image\n"
+        "from composer import composer_pas_a_pas\n"
+        "case = np.asarray(Image.open('case.jpg').convert('RGB'))\n"
+        "p = composer_pas_a_pas(case, json.loads(sys.argv[1]))\n"
+        "print(json.dumps([[e.titre, np.argwhere(e.dessin).tolist()] for e in p.etapes]))\n"
+    )
+    resultat = subprocess.run(
+        [sys.executable, "-c", programme, json.dumps(analyse)],
+        cwd=dossier,
+        capture_output=True,
+        text=True,
+    )
+    assert resultat.returncode == 0, resultat.stderr
+    return [(titre, {(y, x) for y, x in dessin}) for titre, dessin in json.loads(resultat.stdout)]
+
+
+def etape(etapes: list[tuple[str, Pixels]], titre: str) -> Pixels:
+    """Les pixels que dessine l'unique étape de ce titre."""
+    trouvees = [dessin for t, dessin in etapes if t == titre]
+    assert len(trouvees) == 1, [t for t, _ in etapes]
+    return trouvees[0]
+
+
+def titres(etapes: list[tuple[str, Pixels]]) -> list[str]:
+    return [t for t, _ in etapes]
+
+
+def test_ca62_la_bulle_a_son_etape_qui_dessine_ses_196_px(tmp_path: Path) -> None:
+    """REQ-62 CA-62 : une étape a le titre « La bulle du haut » et dessine les 196 px de b1."""
+    etapes = composer(tmp_path, analyse_entiere())
+    assert len(pixels(B1)) == 196
+    assert etape(etapes, "La bulle du haut") == pixels(B1)
+
+
+def test_le_texte_declare_avant_sa_bulle_garde_ses_40_px(tmp_path: Path) -> None:
+    """REQ-62 (technical.md §4.7, chevauchement) : la zone de t1 est dans celle de b1 ; t1, déclaré
+    avant, prend ses 40 px, et l'étape de la bulle ne les dessine pas."""
+    etapes = composer(tmp_path, analyse_entiere())
+    assert etape(etapes, "Le texte de la bulle") == pixels(T1)
+    assert not etape(etapes, "La bulle du haut") & pixels(T1)
+
+
+def test_le_trait_des_elements_est_repasse_apres_le_corps(tmp_path: Path) -> None:
+    """REQ-62 (décision Q7) : « Repasser le trait : le reste de la case » vient après le corps et
+    repasse le trait des éléments : la bulle, le texte et le bord de l'aplat de p2."""
+    etapes = composer(tmp_path, analyse_entiere())
+    ordre = titres(etapes)
+    reste = "Repasser le trait : le reste de la case"
+    assert ordre.index(reste) == ordre.index("Repasser le trait : le corps") + 1
+    repasse = etape(etapes, reste)
+    assert pixels(B1) | pixels(T1) <= repasse
+    # Rien du personnage, déjà repassé ; de p2, le bord de l'aplat, pas son intérieur. (Un point de
+    # la trame, (184, 0), y figure : `couches.py` laisse sa première petite composante aux traits.)
+    assert repasse <= pixels(ENCRE & ~P1)
+    assert (80, 200) in repasse and (120, 220) not in repasse
+
+
+def test_les_aplats_des_elements_viennent_apres_ceux_du_personnage(tmp_path: Path) -> None:
+    """REQ-62 (décision Q7) : « Les aplats : le reste de la case » vient après les aplats du
+    personnage et remplit l'aplat de p2, sans rien du personnage."""
+    etapes = composer(tmp_path, analyse_entiere())
+    ordre = titres(etapes)
+    reste = "Les aplats : le reste de la case"
+    assert ordre.index(reste) == ordre.index("Les aplats : le corps") + 1
+    assert etape(etapes, reste) == pixels(P2)
+
+
+def test_la_trame_a_son_croquis_puis_ses_petits_traits_vont_aux_hachures(tmp_path: Path) -> None:
+    """REQ-62 (décision Q7, précisée le 2026-12-10) : l'étape de croquis de tr1 dessine ses 300 px,
+    petits traits compris ; ses petits traits sont repassés dans « Les hachures »."""
+    etapes = composer(tmp_path, analyse_entiere())
+    assert etape(etapes, "La trame du bas") == pixels(TR1)
+    hachures = etape(etapes, "Les hachures")
+    assert hachures <= pixels(TR1)
+    assert hachures | etape(etapes, "Repasser le trait : le reste de la case") >= pixels(TR1)
+
+
+def test_ca60_chacun_des_9736_px_est_dessine_sans_pixel_ajoute(tmp_path: Path) -> None:
+    """REQ-60 REQ-13 CA-60 : les 9 736 px d'encre sont dessinés dans au moins une étape, et aucune
+    étape ne dessine un pixel blanc."""
+    etapes = composer(tmp_path, analyse_entiere())
+    dessine = set().union(*(dessin for _, dessin in etapes))
+    assert len(pixels(ENCRE)) == 9736
+    assert dessine == pixels(ENCRE)
+
+
+def test_le_personnage_principal_passe_avant_les_elements(tmp_path: Path) -> None:
+    """REQ-62 (technical.md §4.7, chevauchement) : une zone de trame qui couvre toute la case ne
+    prend ni l'encre du personnage, ni celle des éléments déclarés avant elle."""
+    analyse = analyse_entiere()
+    analyse["elements"][3]["polygones"] = [rect(0, 0, 299, 199)]
+    etapes = composer(tmp_path, analyse)
+    assert etape(etapes, "La trame du bas") == pixels(TR1)
+
+
+def test_l_encre_hors_du_cadre_n_est_pas_dessinee(tmp_path: Path) -> None:
+    """REQ-60 : seule l'encre dans le cadre compte ; avec le cadre (0, 0, 240, 160), la trame, en
+    dessous, n'est dessinée dans aucune étape."""
+    analyse = analyse_entiere()
+    analyse["cadre"].update({"x1": 240, "y1": 160})
+    etapes = composer(tmp_path, analyse)
+    dessine = set().union(*(dessin for _, dessin in etapes))
+    assert dessine == pixels(ENCRE & ~TR1)

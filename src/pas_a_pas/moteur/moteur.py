@@ -56,7 +56,21 @@ class Moteur:
             self.M[p['id']]=m; allp|=m
         self.M['_hachures']=self.small&g&~allp
         for k,a in self.AP.items(): self.M['_aplat_'+k]=a
+        self._elements()
         self.couverture=self.encre_non_dessinee(self.M)
+    def _elements(self):
+        """Masques des éléments (technical.md §4.7) : l'encre du cadre hors du personnage va au premier
+        élément dont la zone la contient. Comme pour une partie : trait et contour des aplats sous son id,
+        aplats sous `_aplat_<id>`, petits traits sous `_petits_<id>` et dans `_hachures`."""
+        cadre=np.zeros_like(self.ink); cadre[self.y0:self.y1,self.x0:self.x1]=True
+        pris=self.perso.copy()
+        for e in self.A.get('elements',[]):
+            z=self.poly_mask(e['polygones'])&cadre&~pris; pris|=z
+            a=self.ap&z; small=self.small&z
+            self.M[e['id']]=(self.lines&z&~small)|(a&~(cv2.erode(a.astype(np.uint8),np.ones((5,5),np.uint8))>0))
+            self.M['_petits_'+e['id']]=small
+            if a.any(): self.M['_aplat_'+e['id']]=a
+            self.M['_hachures']=self.M['_hachures']|small
     def encre_non_dessinee(self,cles):
         """Pixels d'encre du personnage qu'aucun des masques nommés ne dessine (REQ-14)."""
         dessine=np.zeros_like(self.garde)

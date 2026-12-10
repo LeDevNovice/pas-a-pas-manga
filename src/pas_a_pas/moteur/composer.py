@@ -30,7 +30,10 @@ Couleur = tuple[int, int, int]
 
 @dataclass(frozen=True)
 class Etape:
-    """Un écran du pas-à-pas ; `texte` et `pourquoi` sont du HTML, `image` manque à l'étape 00."""
+    """Un écran du pas-à-pas ; `texte` et `pourquoi` sont du HTML, `image` manque à l'étape 00.
+
+    `dessin` : les pixels de la case que l'étape dessine en cours (en rouge), hauteur × largeur.
+    """
 
     numero: str
     titre: str
@@ -39,6 +42,7 @@ class Etape:
     pourquoi: str
     groupe: str | None
     image: Image.Image | None
+    dessin: npt.NDArray[np.bool_]
 
 
 @dataclass(frozen=True)
@@ -243,6 +247,12 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
 
     PW = A.get("pourquoi", {})
     P = {p["id"]: p for p in A["parties"]}
+    EL = {e["id"]: e for e in A.get("elements", [])}
+
+    def croquis(k: str) -> list[str]:
+        """Les masques du croquis de `k` : un élément y montre aussi ses petits traits."""
+        return [k, "_petits_" + k] if k in EL else [k]
+
     S: list[_Plan] = []
 
     def st(
@@ -409,7 +419,7 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
                 sk=list(done),
             )
         else:
-            p = P[item]
+            p = P[item] if item in P else EL[item]
             st(
                 sid,
                 p["titre"],
@@ -417,19 +427,22 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
                 p.get("texte", ""),
                 p.get("pourquoi", ""),
                 cd=CD,
-                sk=list(done),
-                nw=[item],
-                zk=[item],
+                sk=[m for k in done for m in croquis(k)],
+                nw=croquis(item),
+                zk=croquis(item),
                 group="Le croquis, partie par partie" if first else None,
             )
             done.append(item)
             first = False
         n += 1
-    head = [k for k in done if P[k].get("groupe") == "tete"]
-    body = [k for k in done if k not in head]
+    reste = [k for k in done if k in EL]
+    croquis_reste = [m for k in reste for m in croquis(k)]
+    head = [k for k in done if k in P and P[k].get("groupe") == "tete"]
+    body = [k for k in done if k in P and k not in head]
     apk = [k for k in E.M if k.startswith("_aplat_")]
-    ap_head = [k for k in apk if P[k[7:]].get("groupe") == "tete"]
-    ap_body = [k for k in apk if k not in ap_head]
+    ap_reste = [k for k in apk if k[7:] in EL]
+    ap_head = [k for k in apk if k[7:] in P and P[k[7:]].get("groupe") == "tete"]
+    ap_body = [k for k in apk if k not in ap_head + ap_reste]
 
     def nxt() -> str:
         nonlocal n
@@ -447,7 +460,7 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
         " et relâche vers la pointe.</li></ul>",
         "L'équivalent au crayon de l'encrage.",
         cd=["cadre"],
-        sk=body,
+        sk=body + croquis_reste,
         nw=head,
         group="Le trait final, les noirs et les finitions",
     )
@@ -459,9 +472,22 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
         " l'intérieur.</li></ul>",
         "Même principe.",
         cd=["cadre"],
+        sk=croquis_reste,
         ik=head,
         nw=body,
     )
+    if reste:
+        st(
+            nxt(),
+            "Repasser le trait : le reste de la case",
+            "B à 2B",
+            "<ul><li>Même règle pour tout ce qui entoure le personnage : un seul passage, d'un"
+            " trait décidé.</li></ul>",
+            "Le personnage d'abord, puis ce qui l'entoure.",
+            cd=["cadre"],
+            ik=head + body,
+            nw=reste,
+        )
     if ap_head:
         st(
             nxt(),
@@ -485,6 +511,17 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
             cd=["cadre"],
             ik=done + ap_head,
             nw=ap_body,
+        )
+    if ap_reste:
+        st(
+            nxt(),
+            "Les aplats : le reste de la case",
+            "4B à 6B",
+            "<ul><li>Même méthode pour les zones noires autour du personnage.</li></ul>",
+            "Le personnage d'abord, puis ce qui l'entoure.",
+            cd=["cadre"],
+            ik=done + ap_head + ap_body,
+            nw=ap_reste,
         )
     if E.M["_hachures"].sum() > 0:
         st(
@@ -518,6 +555,11 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
                 m = base.crop((E.x0, E.y0, E.x1, E.y1))
             z = zoom(zm, s.zk, s.zb) if (s.zk or s.zb) else None
             image = compose(m, p_, z)
-        etapes.append(Etape(s.numero, s.titre, s.outil, s.texte, s.pourquoi, s.groupe, image))
+        dessin = np.zeros_like(E.ink)
+        for k in s.nw:
+            dessin |= E.M[k]
+        etapes.append(
+            Etape(s.numero, s.titre, s.outil, s.texte, s.pourquoi, s.groupe, image, dessin)
+        )
     encre = E.encre_non_dessinee({k for s in S for k in s.sk + s.ik + s.nw})
     return PasAPas(etapes, int(encre))
