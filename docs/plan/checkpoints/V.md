@@ -201,3 +201,23 @@ du verdict, et les points 3 et 4 sont repris au §4.
 4. **Préciser technical.md §4.7** (les petits traits du croquis d'un élément) et retirer « proposé » de
    l'entrée « Zone à omettre » de `CONTEXT.md`.
 5. **M3.1** reste à faire, indépendamment de cette porte.
+
+## 7. Décisions de Grégory (2026-12-10)
+
+1. **Porte M2 échouée**, pour les réserves 1 à 3 du verdict : Grégory suit la recommandation de l'agent.
+   On corrige le moteur avant M5, et l'ouverture recule (pitch-2 §2 « Exception »).
+2. **Les choix de correction sont délégués à l'agent** : ce qui compte comme encre, le découpage des gros
+   éléments, « le reste de la case » et ce qui entre dans la correction (« choisis le meilleur choix après
+   des recherches complètes et des réflexions approfondies »). L'agent a mesuré les quatre cases et
+   l'exemple, puis a tranché :
+   - encre = gris < 128, ou plus sombre de 40 niveaux que le fond local (REQ-145) ;
+   - rendu avec la noirceur du modèle (REQ-146) ;
+   - parties d'élément déclarées par l'analyse (REQ-147) ;
+   - une finition par élément (REQ-148) ;
+   - une consigne au crayon par défaut pour chaque type (REQ-149) ;
+   - la grille §3.5, qui note les éléments et le rendu final ;
+   - une nouvelle mesure sur quatre cases conformes (M4.19), puis la porte V2 (M4.20) ;
+   - le recalage du prétraitement, reporté à M5.
+
+La proposition, avec ses mesures et les options écartées, est dans
+`docs/plan/proposals/2026-12-10/correction-m2/`. Grégory l'adopte dans son terminal (son plan.md, §7).
