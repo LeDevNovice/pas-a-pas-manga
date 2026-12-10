@@ -1,10 +1,10 @@
-"""Lire et valider une analyse : cadre, échelle (px → cm), repères et lignes de séparation.
+"""Lire et valider une analyse : cadre, échelle (px → cm), repères, lignes de séparation, éléments.
 
 La règle d'échelle n'existe qu'ici (technical.md §2). Ce module n'importe rien du paquet : il est
 copié tel quel à côté du moteur dans un dossier d'analyse, où le moteur l'importe à plat.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -48,6 +48,22 @@ class Repere:
     y: float
 
 
+Polygone = tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class Element:
+    """Partie de la case à dessiner en plus du personnage principal (technical.md §4.7)."""
+
+    id: str
+    type: str
+    titre: str
+    polygones: tuple[Polygone, ...]
+    outil: str | None = None
+    texte: str | None = None
+    pourquoi: str | None = None
+
+
 @dataclass(frozen=True)
 class Analyse:
     """Ce que le moteur et le script de stabilité lisent d'une analyse, au-delà du JSON brut."""
@@ -55,10 +71,132 @@ class Analyse:
     cadre: Cadre
     reperes: tuple[Repere, ...]
     separations: tuple[Separation, ...]
+    elements: tuple[Element, ...]
+    sequence_croquis: tuple[str, ...]
+
+
+_LIGNE = {"nom": None, "points": None}
+_ELLIPSE = {"cx": None, "cy": None, "rx": None, "ry": None, "angle": None}
+_CONTROLE = {"titre": None, "mesures": [{"texte": None, "lignes": None}]}
+_CONSIGNES = {"outil": None, "texte": None, "pourquoi": None}
+
+# Les champs du format d'analyse (`SCHEMA.md`, technical.md §4.7) : un dictionnaire décrit un
+# objet, une liste d'un seul schéma une liste de tels objets, `None` une valeur sans champs lus.
+_FORMAT: dict[str, Any] = {
+    "personnage": {"nom": None, "polygones": None},
+    "a_omettre": None,
+    "separations": [_LIGNE],
+    "cadre": dict.fromkeys(("x0", "y0", "x1", "y1", "largeur_cm", "hauteur_cm", "feuille")),
+    "preparation": None,
+    "masses": [{"nom": None, "polygone": None}],
+    "axes": [_LIGNE],
+    "texte_masses": None,
+    "reperes": [dict.fromkeys(("id", "nom", "x", "y"))],
+    "tete": {
+        "cercles": [dict.fromkeys(("cx", "cy", "r"))],
+        "ellipses": [_ELLIPSE],
+        "lignes": [_LIGNE],
+        "texte": None,
+    },
+    "corps": {
+        "lignes": [_LIGNE],
+        "ellipses": [_ELLIPSE],
+        "cylindres": [dict.fromkeys(("nom", "a", "b", "demi_largeur", "demi_largeur_fin"))],
+        "boites": [_LIGNE],
+        "texte": None,
+    },
+    "parties": [
+        {
+            **dict.fromkeys(("id", "titre", "groupe", "polygones", "garder_petits_traits")),
+            **_CONSIGNES,
+        }
+    ],
+    "sequence_croquis": None,
+    "elements": [{**dict.fromkeys(("id", "type", "titre", "polygones")), **_CONSIGNES}],
+}
+
+
+def _champs_inconnus(valeur: Any, schema: Any, chemin: str) -> Iterator[str]:
+    """Le chemin de chaque champ de `valeur` que `schema` ne prévoit pas ; là où le schéma n'attend
+    pas d'objet (une valeur `None`, une liste), tous les champs d'un objet sont inconnus."""
+    if isinstance(valeur, Mapping):
+        for cle, sous_valeur in valeur.items():
+            sous_chemin = f"{chemin}.{cle}" if chemin else str(cle)
+            if not isinstance(schema, dict) or cle not in schema:
+                yield sous_chemin
+            else:
+                yield from _champs_inconnus(sous_valeur, schema[cle], sous_chemin)
+    elif isinstance(valeur, list):
+        schema_des_items = schema[0] if isinstance(schema, list) else None
+        for i, sous_valeur in enumerate(valeur):
+            yield from _champs_inconnus(sous_valeur, schema_des_items, f"{chemin}[{i}]")
+
+
+def _chaines(valeur: Any, chemin: str) -> Iterator[tuple[str, str]]:
+    """Chaque chaîne de `valeur`, à toute profondeur, avec son chemin."""
+    if isinstance(valeur, str):
+        yield chemin, valeur
+    elif isinstance(valeur, Mapping):
+        for cle, sous_valeur in valeur.items():
+            yield from _chaines(sous_valeur, f"{chemin}.{cle}" if chemin else str(cle))
+    elif isinstance(valeur, list):
+        for i, sous_valeur in enumerate(valeur):
+            yield from _chaines(sous_valeur, f"{chemin}[{i}]")
+
+
+def _refuser_masques(donnees: Mapping[str, Any]) -> None:
+    """REQ-64 : une analyse qui déclare des éléments n'a que les champs du format, et aucune chaîne
+    `data:` ; c'est ainsi qu'un masque au pixel ou une image est refusé."""
+    controles = donnees.get("controles", {})
+    ids_controles = tuple(controles) if isinstance(controles, Mapping) else ()
+    schema = {
+        **_FORMAT,
+        "controles": dict.fromkeys(ids_controles, _CONTROLE),
+        "pourquoi": dict.fromkeys(("masses", "reperes", "tete", "corps", *ids_controles)),
+    }
+    for chemin in _champs_inconnus(donnees, schema, ""):
+        raise AnalyseInvalide(
+            f"Le champ « {chemin} » n'existe pas dans le format d'analyse : retire-le. Les zones "
+            "sont des polygones grossiers, jamais un masque au pixel."
+        )
+    for chemin, chaine in _chaines(donnees, ""):
+        if chaine.startswith("data:"):
+            raise AnalyseInvalide(
+                f"Le champ « {chemin} » commence par « data: » : une analyse ne contient ni image "
+                "ni fichier encodé, seulement des nombres, du texte et des points."
+            )
+
+
+TYPES_D_ELEMENT = ("personnage", "bulle", "texte", "onomatopee", "decor", "trame", "effet")
+
+
+def _lire_element(e: Mapping[str, Any], rang: int) -> Element:
+    """Lit l'élément `elements[rang]` ; refuse un champ obligatoire absent ou un type inconnu."""
+    for champ in ("id", "type", "titre", "polygones"):
+        if champ not in e:
+            raise AnalyseInvalide(f"L'élément elements[{rang}] n'a pas de champ « {champ} ».")
+    if e["type"] not in TYPES_D_ELEMENT:
+        raise AnalyseInvalide(
+            f"L'élément « {e['id']} » a le type « {e['type']} » : choisis parmi "
+            f"{', '.join(TYPES_D_ELEMENT)}."
+        )
+    return Element(
+        id=e["id"],
+        type=e["type"],
+        titre=e["titre"],
+        polygones=tuple(tuple((x, y) for x, y in polygone) for polygone in e["polygones"]),
+        outil=e.get("outil"),
+        texte=e.get("texte"),
+        pourquoi=e.get("pourquoi"),
+    )
 
 
 def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
-    """Lit une analyse décodée du JSON ; un champ `reperes` ou `separations` absent vaut aucun."""
+    """Lit une analyse décodée du JSON ; un champ `reperes`, `separations`, `elements` ou
+    `sequence_croquis` absent vaut aucun. Une analyse qui déclare des éléments est refusée si elle
+    a un champ hors du format ou une chaîne `data:` (REQ-64)."""
+    if "elements" in donnees:
+        _refuser_masques(donnees)
     c = donnees["cadre"]
     cadre = Cadre(
         x0=c["x0"],
@@ -81,4 +219,11 @@ def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
                 f"La ligne de séparation « {separation.nom} » compte "
                 f"{len(separation.points)} point(s) : il en faut au moins deux."
             )
-    return Analyse(cadre=cadre, reperes=reperes, separations=separations)
+    elements = tuple(_lire_element(e, i) for i, e in enumerate(donnees.get("elements", [])))
+    return Analyse(
+        cadre=cadre,
+        reperes=reperes,
+        separations=separations,
+        elements=elements,
+        sequence_croquis=tuple(donnees.get("sequence_croquis", [])),
+    )

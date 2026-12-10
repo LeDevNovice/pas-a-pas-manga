@@ -13,7 +13,7 @@ from PIL import Image
 
 import pas_a_pas.analyse
 import pas_a_pas.moteur
-from pas_a_pas.analyse import AnalyseInvalide, Cadre, Separation, echelle, lire_analyse
+from pas_a_pas.analyse import AnalyseInvalide, Cadre, Element, Separation, echelle, lire_analyse
 
 
 def cadre_json(**valeurs: Any) -> dict[str, Any]:
@@ -28,6 +28,14 @@ def cadre_json(**valeurs: Any) -> dict[str, Any]:
     }
     cadre.update(valeurs)
     return cadre
+
+
+CARRE = [[[0, 0], [9, 0], [9, 9], [0, 9]]]
+
+
+def analyse_v2(*elements: dict[str, Any], **champs: Any) -> dict[str, Any]:
+    """Une analyse qui déclare des éléments (format v2, technical.md §4.7)."""
+    return {"cadre": cadre_json(), "elements": list(elements), **champs}
 
 
 def test_echelle_moyenne_des_deux_axes() -> None:
@@ -115,3 +123,149 @@ def test_moteur_refuse_une_separation_d_un_point(tmp_path: Path) -> None:
     assert "nuque" in resultat.stderr
     assert "Traceback" not in resultat.stderr
     assert resultat.stdout == ""
+
+
+def test_req64_lit_les_elements_et_leurs_consignes() -> None:
+    """technical.md §4.7, décision Q7 : chaque élément est lu, dans l'ordre, avec son id, son type,
+    son titre et ses polygones ; `outil`, `texte` et `pourquoi` sont facultatifs."""
+    analyse = lire_analyse(
+        analyse_v2(
+            {
+                "id": "p2",
+                "type": "personnage",
+                "titre": "Le second personnage",
+                "polygones": CARRE,
+                "outil": "HB, léger",
+                "texte": "<ul><li>Le dos</li></ul>",
+                "pourquoi": "Il cache le décor.",
+            },
+            {"id": "b1", "type": "bulle", "titre": "La bulle du haut", "polygones": CARRE},
+        )
+    )
+    carre = (((0, 0), (9, 0), (9, 9), (0, 9)),)
+    assert analyse.elements == (
+        Element(
+            id="p2",
+            type="personnage",
+            titre="Le second personnage",
+            polygones=carre,
+            outil="HB, léger",
+            texte="<ul><li>Le dos</li></ul>",
+            pourquoi="Il cache le décor.",
+        ),
+        Element(id="b1", type="bulle", titre="La bulle du haut", polygones=carre),
+    )
+
+
+def test_lit_la_sequence_de_croquis_avec_les_elements() -> None:
+    """technical.md §4.7, décision Q7 : les identifiants d'éléments entrent dans `sequence_croquis`
+    comme les parties et les contrôles ; la séquence est lue dans l'ordre."""
+    analyse = lire_analyse(
+        analyse_v2(
+            {"id": "b1", "type": "bulle", "titre": "La bulle", "polygones": CARRE},
+            sequence_croquis=["oeil", "b1", "controle:c3", "nez"],
+        )
+    )
+    assert analyse.sequence_croquis == ("oeil", "b1", "controle:c3", "nez")
+
+
+def test_sans_elements_aucun_element() -> None:
+    """technical.md §4.7 : une analyse sans `elements` se lit comme avant, sans élément."""
+    analyse = lire_analyse({"cadre": cadre_json()})
+    assert analyse.elements == ()
+    assert analyse.sequence_croquis == ()
+
+
+GRILLE_DE_0_ET_1 = [[0, 1, 1, 0], [1, 1, 1, 1], [0, 1, 1, 0]]
+BULLE = {"id": "b1", "type": "bulle", "titre": "La bulle", "polygones": CARRE}
+
+
+@pytest.mark.parametrize(
+    "analyse",
+    [
+        analyse_v2({**BULLE, "masque": GRILLE_DE_0_ET_1}),
+        analyse_v2(BULLE, masque=GRILLE_DE_0_ET_1),
+        analyse_v2(BULLE, parties=[{"id": "oeil", "polygones": CARRE, "masque": GRILLE_DE_0_ET_1}]),
+        analyse_v2(
+            BULLE, tete={"cercles": [{"cx": 5, "cy": 5, "r": 3, "masque": GRILLE_DE_0_ET_1}]}
+        ),
+        analyse_v2(BULLE, preparation={"masque": GRILLE_DE_0_ET_1}),
+        analyse_v2({**BULLE, "polygones": {"masque": GRILLE_DE_0_ET_1}}),
+        analyse_v2(BULLE, a_omettre=[{"masque": GRILLE_DE_0_ET_1}]),
+        analyse_v2(BULLE, tete=[{"masque": GRILLE_DE_0_ET_1}]),
+    ],
+    ids=[
+        "dans un élément",
+        "à la racine",
+        "dans une partie",
+        "dans un cercle de la tête",
+        "sous un texte",
+        "dans les polygones d'un élément",
+        "dans une zone à omettre",
+        "dans une tête en liste",
+    ],
+)
+def test_ca64_un_champ_masque_est_refuse_et_nomme(analyse: dict[str, Any]) -> None:
+    """CA-64 (REQ-64) : une analyse qui déclare des éléments et ajoute un champ `masque`, grille
+    de 0 et de 1, est refusée par un message qui nomme `masque`, où qu'il soit dans l'analyse."""
+    with pytest.raises(AnalyseInvalide, match="masque"):
+        lire_analyse(analyse)
+
+
+IMAGE = "data:image/png;base64,iVBORw0KGgo="
+
+
+@pytest.mark.parametrize(
+    "analyse",
+    [
+        analyse_v2({**BULLE, "texte": IMAGE}),
+        analyse_v2(BULLE, preparation=IMAGE),
+        analyse_v2(BULLE, controles={"c1": {"titre": "Contrôle", "mesures": [{"texte": IMAGE}]}}),
+    ],
+    ids=["texte d'un élément", "préparation", "mesure d'un contrôle"],
+)
+def test_ca64_une_chaine_data_est_refusee(analyse: dict[str, Any]) -> None:
+    """CA-64 (REQ-64) : une chaîne qui commence par `data:` (une image) fait refuser l'analyse qui
+    déclare des éléments, avec un message qui nomme `data:`."""
+    with pytest.raises(AnalyseInvalide, match="data:"):
+        lire_analyse(analyse)
+
+
+def test_req64_sans_elements_l_analyse_se_lit_comme_avant() -> None:
+    """REQ-64 ne vaut que pour une analyse qui déclare des éléments ; sans `elements`, une analyse
+    se lit comme aujourd'hui (technical.md §4.7, ajout compatible)."""
+    analyse = lire_analyse(
+        {"cadre": cadre_json(), "masque": GRILLE_DE_0_ET_1, "preparation": IMAGE}
+    )
+    assert analyse.elements == ()
+
+
+def test_req64_l_exemple_complet_avec_des_elements_est_accepte() -> None:
+    """REQ-64 : tous les champs du format d'analyse sont connus ; l'analyse d'exemple, à laquelle on
+    ajoute un élément de chacun des sept types placé dans `sequence_croquis`, se lit sans refus."""
+    exemple = json.loads(
+        (Path(__file__).parent / "donnees/exemple/analyse.json").read_text("utf-8")
+    )
+    types = ("personnage", "bulle", "texte", "onomatopee", "decor", "trame", "effet")
+    elements = [
+        {"id": f"e{i}", "type": t, "titre": t, "polygones": CARRE, "outil": "HB", "pourquoi": "…"}
+        for i, t in enumerate(types)
+    ]
+    sequence = [*exemple["sequence_croquis"], *(e["id"] for e in elements)]
+    analyse = lire_analyse({**exemple, "elements": elements, "sequence_croquis": sequence})
+    assert tuple(e.type for e in analyse.elements) == types
+
+
+def test_un_type_d_element_hors_des_sept_est_refuse() -> None:
+    """technical.md §4.7 : `type` est l'un des sept types ; un autre type est refusé et nommé."""
+    with pytest.raises(AnalyseInvalide, match="vehicule"):
+        lire_analyse(analyse_v2({**BULLE, "type": "vehicule"}))
+
+
+@pytest.mark.parametrize("champ", ["id", "type", "titre", "polygones"])
+def test_un_element_sans_champ_obligatoire_est_refuse(champ: str) -> None:
+    """technical.md §4.7 : id, type, titre et polygones sont obligatoires ; seuls `outil`, `texte`
+    et `pourquoi` sont facultatifs. L'absence est refusée par un message qui nomme le champ."""
+    element = {k: v for k, v in BULLE.items() if k != champ}
+    with pytest.raises(AnalyseInvalide, match=f"« {champ} »"):
+        lire_analyse(analyse_v2(element))
