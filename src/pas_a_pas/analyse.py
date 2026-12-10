@@ -4,8 +4,10 @@ La règle d'échelle n'existe qu'ici (technical.md §2). Ce module n'importe rie
 copié tel quel à côté du moteur dans un dossier d'analyse, où le moteur l'importe à plat.
 """
 
+import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import Any
 
 
@@ -167,6 +169,48 @@ def _refuser_masques(donnees: Mapping[str, Any]) -> None:
             )
 
 
+BALISES_PERMISES = ("p", "ul", "li", "b")
+
+
+class _LecteurDeBalises(HTMLParser):
+    """Relève chaque balise d'un texte, et ses attributs, comme le navigateur les lirait."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.balises: list[tuple[str, list[str]]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.balises.append((tag, [nom for nom, _ in attrs]))
+
+    def handle_endtag(self, tag: str) -> None:
+        self.balises.append((tag, []))
+
+
+def _refuser_balises(chemin: str, chaine: str) -> None:
+    """REQ-144 : une chaîne de l'analyse ne contient que `p`, `ul`, `li` et `b`, sans attribut."""
+    lecteur = _LecteurDeBalises()
+    lecteur.feed(chaine)
+    # Une balise inachevée reste en attente dans `rawdata` et `close()` la jetterait ; dans la page,
+    # le HTML qui la suit la fermerait.
+    inachevee = re.match(r"</?([a-zA-Z][^\s/>]*)", lecteur.rawdata)
+    if inachevee:
+        raise AnalyseInvalide(
+            f"Le champ « {chemin} » finit par une balise « {inachevee[1].lower()} » sans « > » : "
+            "ferme-la ou retire-la."
+        )
+    for balise, attributs in lecteur.balises:
+        if balise not in BALISES_PERMISES:
+            raise AnalyseInvalide(
+                f"Le champ « {chemin} » contient la balise « {balise} » : un texte ne contient que "
+                f"les balises {', '.join(BALISES_PERMISES)}."
+            )
+        if attributs:
+            raise AnalyseInvalide(
+                f"Le champ « {chemin} » donne l'attribut « {attributs[0]} » à la balise "
+                f"« {balise} » : une balise de texte ne porte aucun attribut."
+            )
+
+
 TYPES_D_ELEMENT = ("personnage", "bulle", "texte", "onomatopee", "decor", "trame", "effet")
 
 
@@ -194,9 +238,12 @@ def _lire_element(e: Mapping[str, Any], rang: int) -> Element:
 def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
     """Lit une analyse décodée du JSON ; un champ `reperes`, `separations`, `elements` ou
     `sequence_croquis` absent vaut aucun. Une analyse qui déclare des éléments est refusée si elle
-    a un champ hors du format ou une chaîne `data:` (REQ-64)."""
+    a un champ hors du format ou une chaîne `data:` (REQ-64) ; toute analyse est refusée si une de
+    ses chaînes porte une balise hors du format (REQ-144)."""
     if "elements" in donnees:
         _refuser_masques(donnees)
+    for chemin, chaine in _chaines(donnees, ""):
+        _refuser_balises(chemin, chaine)
     c = donnees["cadre"]
     cadre = Cadre(
         x0=c["x0"],

@@ -269,3 +269,84 @@ def test_un_element_sans_champ_obligatoire_est_refuse(champ: str) -> None:
     element = {k: v for k, v in BULLE.items() if k != champ}
     with pytest.raises(AnalyseInvalide, match=f"« {champ} »"):
         lire_analyse(analyse_v2(element))
+
+
+@pytest.mark.parametrize(
+    ("analyse", "nom"),
+    [
+        (
+            analyse_v2({**BULLE, "texte": f'<ul><li>Le dos</li></ul><img src="{IMAGE}">'}),
+            "img",
+        ),
+        (analyse_v2(BULLE, preparation="<p>Une feuille A4</p><script>alert(1)</script>"), "script"),
+        (analyse_v2({**BULLE, "pourquoi": '<b class="x">Le dos</b>'}), "class"),
+    ],
+    ids=["image dans le texte d'un élément", "script dans la préparation", "attribut de b"],
+)
+def test_ca144_une_balise_hors_du_format_est_refusee_et_nommee(
+    analyse: dict[str, Any], nom: str
+) -> None:
+    """CA-144 (REQ-144) : une chaîne de l'analyse ne contient que `p`, `ul`, `li` et `b`, sans
+    attribut ; toute autre balise, ou un attribut, fait refuser l'analyse, par un message qui la
+    nomme."""
+    with pytest.raises(AnalyseInvalide, match=f"« {nom} »"):
+        lire_analyse(analyse)
+
+
+def test_req144_vaut_aussi_sans_elements() -> None:
+    """REQ-144, technical.md §4.7 « Textes HTML » : la règle vaut avec ou sans `elements`."""
+    analyse = {
+        "cadre": cadre_json(),
+        "parties": [{"id": "oeil", "texte": '<a href="https://exemple.org">Voir</a>'}],
+    }
+    with pytest.raises(AnalyseInvalide, match="« a »"):
+        lire_analyse(analyse)
+
+
+@pytest.mark.parametrize(
+    "texte",
+    [
+        "<p>Le dos <b>droit</b></p><ul><li>Un</li><li>Deux</li></ul>",
+        "Si a < b et 3<4, ce n'est pas une balise",
+        "&lt;img src=x&gt; s'affiche en texte",
+    ],
+    ids=["balises permises", "signe inférieur", "balise échappée"],
+)
+def test_req144_un_texte_aux_balises_permises_est_accepte(texte: str) -> None:
+    """REQ-144 : `p`, `ul`, `li` et `b` sans attribut, et du texte sans balise, sont acceptés."""
+    analyse = lire_analyse(analyse_v2({**BULLE, "texte": texte}))
+    assert analyse.elements[0].texte == texte
+
+
+@pytest.mark.parametrize(
+    "chemin",
+    ["tests/donnees/exemple/analyse.json", "docs/cadrage/test-aveugle-itachi/analyse.json"],
+    ids=["exemple", "Itachi"],
+)
+def test_ca144_les_analyses_reelles_sont_acceptees(chemin: str) -> None:
+    """CA-144 : l'analyse d'exemple, et celle d'Itachi, se lisent sans refus (technical.md §4.7)."""
+    racine = Path(__file__).parent.parent
+    lire_analyse(json.loads((racine / chemin).read_text("utf-8")))
+
+
+@pytest.mark.parametrize(
+    ("texte", "nom"),
+    [
+        ('<IMG SRC="x.png">', "img"),
+        ("Un trait<br/>puis l'autre", "br"),
+        ("Fin du lien</a>", "a"),
+        ('<B ONCLICK="alert(1)">Le dos</B>', "onclick"),
+    ],
+    ids=["majuscules", "balise auto-fermante", "balise fermante seule", "attribut en majuscules"],
+)
+def test_req144_une_balise_est_reconnue_quelle_que_soit_son_ecriture(texte: str, nom: str) -> None:
+    """REQ-144 : la balise est jugée comme le navigateur la lit, pas sur sa forme brute."""
+    with pytest.raises(AnalyseInvalide, match=f"« {nom} »"):
+        lire_analyse(analyse_v2({**BULLE, "texte": texte}))
+
+
+def test_req144_une_balise_inachevee_est_refusee() -> None:
+    """REQ-144 : une balise non fermée en fin de texte est refusée ; dans la page, le HTML qui suit
+    la fermerait (`<img src=x onerror=…` suivi de `</div>` devient une image)."""
+    with pytest.raises(AnalyseInvalide, match="img"):
+        lire_analyse(analyse_v2({**BULLE, "texte": "Le dos <img src=x onerror=alert(1) "}))

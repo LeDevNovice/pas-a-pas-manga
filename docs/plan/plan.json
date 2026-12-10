@@ -460,7 +460,7 @@
           "message": "feat: refuse HTML tags outside the format in analysis texts",
           "content": "REQ-144 (CA-144), technical.md §4.7 « Textes HTML » : `pas_a_pas.analyse` lit chaque chaîne de l'analyse avec `html.parser` (bibliothèque standard, aucune dépendance) et refuse, par un message qui nomme la balise ou l'attribut, toute balise autre que `p`, `ul`, `li` et `b`, ou une balise qui porte un attribut, avec ou sans `elements`. Les analyses d'exemple et d'Itachi restent acceptées ; les tests existants restent verts.",
           "verification": "`uv run --frozen pytest tests/test_analyse.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.3",
