@@ -481,7 +481,7 @@
           "message": "feat: preprocess balloons, text, screentones and components",
           "content": "REQ-65 (CA-65), module `pas_a_pas.pretraitement` (technical.md §2.1) : bulles (boîtes englobantes), masque du texte, trames, liste des composantes, sur la case de test entière. Un outil `pretraiter.py` rejoint les outils du dossier d'analyse, pour les analyses de M2 dans Claude Code ; la boucle d'analyse le remettra avant son premier tour (M5.3).",
           "verification": "`uv run --frozen pytest tests/test_pretraitement.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.7",

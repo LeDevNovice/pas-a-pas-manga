@@ -127,6 +127,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Porte | — | Une mesure qui décide de la suite : M1 (recomposition), M2 (fidélité entière), M3 (coût). |
 | Masque du texte | `masque_texte` | Produit du prétraitement : où se trouve le texte des bulles. Interne au service, jamais livré. |
 | Composante | `composante` | Ensemble connexe de pixels d'encre, calculé par le prétraitement. |
+| Boîte englobante | `Boite` | Le plus petit rectangle qui contient une bulle, une trame ou une composante, bornes comprises, en pixels de la case. Produit du prétraitement. |
 | Service | `pas_a_pas.service` | Le programme sur l'instance : pages, API, analyses, paiements, e-mails. Synonyme écarté : serveur (le matériel). |
 
 ## Context map

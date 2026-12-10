@@ -23,9 +23,10 @@ requires = ["uv_build>=0.11,<0.14"]
 build-backend = "uv_build"
 
 # La roue va dans le navigateur (Pyodide) : seuls `analyse`, `moteur` et `empreinte` y entrent
-# (ADR-0009). Le poste et le service utilisent le paquet installé depuis les sources.
+# (ADR-0009). Le poste et le service utilisent le paquet installé depuis les sources ; `pretraitement`
+# ne tourne que là (technical.md §2.1).
 [tool.uv.build-backend]
-wheel-exclude = ["pas_a_pas/cout", "pas_a_pas/stabilite"]
+wheel-exclude = ["pas_a_pas/cout", "pas_a_pas/stabilite", "pas_a_pas/pretraitement.py"]
 
 [tool.ruff]
 target-version = "py314"
