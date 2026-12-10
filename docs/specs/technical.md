@@ -295,8 +295,9 @@ lit comme aujourd'hui (le personnage seul).
 - **Phases (décision Q7)** : un élément suit le chemin d'une partie. Son étape de croquis (HB, léger) est
   à sa place dans la séquence et porte son titre (REQ-62). Son trait est repassé dans une étape
   « Repasser le trait : le reste de la case », après celle du corps, et ses aplats dans « Les aplats : le
-  reste de la case ». Ses petits traits rejoignent l'étape des hachures, comme ceux d'une partie
-  (une trame faite de points ou de traits fins y arrive donc d'elle-même). Les étapes 00 à 07
+  reste de la case ». Son étape de croquis montre toute son encre, petits traits compris (une
+  trame faite de points ou de traits fins y est donc dessinée sous son titre, REQ-62) ; ses petits
+  traits sont ensuite repassés dans l'étape des hachures (décision de Grégory, 2026-12-10). Les étapes 00 à 07
   (construction) ne portent que sur le personnage principal.
 - **Chevauchement (décision Q7)** : un pixel d'encre contenu dans plusieurs zones va d'abord au
   personnage principal, puis au premier élément de la liste `elements` qui le contient, comme la règle
