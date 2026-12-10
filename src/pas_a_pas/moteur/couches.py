@@ -2,9 +2,22 @@
 python3 outils/couches.py  -> couches.npz + couche_*.png"""
 import cv2, numpy as np
 import numpy.typing as npt
+# Encre (REQ-145, technical.md §4.7) : plus sombre que SEUIL_ENCRE, ou plus sombre de plus de
+# ECART_FOND niveaux que le fond local du papier (fermeture par un disque de DISQUE_FOND px, qui
+# efface les traits plus fins, puis flou gaussien d'écart type FLOU_FOND px).
+SEUIL_ENCRE=128
+ECART_FOND=40
+DISQUE_FOND=31
+FLOU_FOND=15
+def encre(case: npt.NDArray[np.uint8]) -> npt.NDArray[np.uint8]:
+    """Les pixels d'encre de la case en niveaux de gris (1 = encre)."""
+    disque=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(DISQUE_FOND,DISQUE_FOND))
+    # Fond en niveaux entiers (flou arrondi par OpenCV) : l'écart se compare exactement à ECART_FOND.
+    fond=cv2.GaussianBlur(cv2.morphologyEx(case,cv2.MORPH_CLOSE,disque),(0,0),FLOU_FOND)
+    return ((case<SEUIL_ENCRE)|(fond.astype(np.int16)-case>ECART_FOND)).astype(np.uint8)
 def calculer_couches(case: npt.NDArray[np.uint8]) -> dict[str, npt.NDArray[np.uint8]]:
     """Les couches de la case en niveaux de gris, sans lire ni écrire de fichier."""
-    ink=(case<128).astype(np.uint8)
+    ink=encre(case)
     k=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))
     ap=cv2.morphologyEx(ink,cv2.MORPH_OPEN,k)
     n,lab,st,_=cv2.connectedComponentsWithStats(ap,8); aplats=np.zeros_like(ink)

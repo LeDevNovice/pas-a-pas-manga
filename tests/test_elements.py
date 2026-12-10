@@ -316,3 +316,44 @@ def test_req61_l_encre_hors_du_cadre_ne_compte_pas(tmp_path: Path) -> None:
     analyse = sans_tr1()
     analyse["cadre"].update({"x1": 240, "y1": 160})
     assert encre_non_dessinee(tmp_path, analyse) == 0
+
+
+def case_grise() -> tuple[npt.NDArray[np.uint8], Masque, Masque]:
+    """La case de CA-145 : 300 × 200 px de papier gris à 200, un trait d'un pixel à 150 de x = 20 à
+    279, y = 100, et un aplat à 40 de x = 20 à 39, y = 20 à 39 ; rend la case, le trait et
+    l'aplat."""
+    trait, aplat = bloc(20, 279, 100, 100), bloc(20, 39, 20, 39)
+    case = np.full((HAUTEUR, LARGEUR), 200, np.uint8)
+    case[trait], case[aplat] = 150, 40
+    return case, trait, aplat
+
+
+def test_ca145_le_trait_clair_sur_papier_gris_est_de_l_encre() -> None:
+    """REQ-145 CA-145 : sur le papier gris à 200, l'encre compte les 260 px du trait à 150 et les
+    400 px de l'aplat à 40, et aucun pixel du papier."""
+    from pas_a_pas.moteur.couches import calculer_couches
+
+    case, trait, aplat = case_grise()
+    encre = calculer_couches(case)["ink"].astype(bool)
+    assert len(pixels(trait)) == 260 and len(pixels(aplat)) == 400
+    assert pixels(encre) == pixels(trait | aplat)
+
+
+def test_req145_un_trait_de_40_niveaux_sous_le_papier_n_est_pas_de_l_encre() -> None:
+    """REQ-145 : « plus sombre de plus de 40 niveaux » ; sur le papier à 200, le trait à 160 n'est
+    pas de l'encre, le trait à 159 en est."""
+    from pas_a_pas.moteur.couches import calculer_couches
+
+    case, trait, aplat = case_grise()
+    case[trait] = 160
+    assert pixels(calculer_couches(case)["ink"].astype(bool)) == pixels(aplat)
+    case[trait] = 159
+    assert pixels(calculer_couches(case)["ink"].astype(bool)) == pixels(trait | aplat)
+
+
+def test_ca145_la_case_de_test_entiere_garde_ses_9736_px() -> None:
+    """REQ-145 CA-145 : la case de test entière, noir sur blanc, garde ses 9 736 px d'encre."""
+    from pas_a_pas.moteur.couches import calculer_couches
+
+    case = np.where(ENCRE, 0, 255).astype(np.uint8)
+    assert pixels(calculer_couches(case)["ink"].astype(bool)) == pixels(ENCRE)

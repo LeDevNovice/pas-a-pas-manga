@@ -519,7 +519,7 @@
           "message": "feat: count light strokes as ink against the local paper",
           "content": "REQ-145 (CA-145) dans `couches.calculer_couches` (technical.md §4.7 « Encre ») : encre = gris < 128, ou plus sombre de plus de 40 niveaux que le fond local (fermeture par un disque de 31 px, flou gaussien d'écart type 15) ; les trois nombres en constantes nommées. La case de test entière garde ses 9 736 px (CA-60 à CA-65 inchangés). Les images de caractérisation de l'exemple changent par décision (pas un refactor) : avant le commit, l'agent montre à Grégory le diff d'images avant/après de chaque étape de l'exemple, et la nouvelle référence n'entre qu'après sa validation, notée dans la note de progrès (G3).",
           "verification": "`uv run --frozen pytest tests/test_elements.py tests/test_moteur_caracterisation.py` vert ; `node scripts/harness/verify.mjs` vert ; la note de progrès donne la validation du diff d'images par Grégory",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.13",
