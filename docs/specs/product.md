@@ -71,7 +71,7 @@ Règles de conduite qui ne sont pas des comportements logiciels, rappelées pour
 Appétit 2 (proposé le 2026-12-02) :
 
 - **Recomposition dans le navigateur (M1)** : REQ-50 à REQ-59 (REQ-53 et REQ-54 seules en vigueur ; les autres retirées le 2026-12-08).
-- **Fidélité entière (M2)** : REQ-60 à REQ-65.
+- **Fidélité entière (M2)** : REQ-60 à REQ-65, REQ-144 à REQ-149.
 - **Boucle d'analyse et coût (M3)** : REQ-70 à REQ-76.
 - **Page de vente et commande** : REQ-80 à REQ-94.
 - **Contrôle, relecture et remboursement** : REQ-100 à REQ-112.
@@ -188,8 +188,11 @@ référence ; porte échouée, repli appliqué (ADR-0014).
 2. L'analyse déclare, en plus du personnage, les éléments de la case : autres personnages, bulles, texte,
    onomatopées, décor, trames, effets, chacun en zones grossières (REQ-64), et leur place dans l'ordre des
    étapes (REQ-63) (source : docs/cadrage/appetit-2/01-probleme.md « Fidélité entière, périmètre »).
-3. Le moteur dessine chaque élément dans une étape qui le nomme (REQ-62), toute l'encre de la case dans
-   le cadre (REQ-60), sans pixel ajouté (REQ-13), et affiche « 0 » à la fin (REQ-61).
+3. Le moteur dessine chaque élément dans une étape qui le nomme (REQ-62), une étape par partie quand
+   l'élément est découpé (REQ-147), puis le repasse et le noircit dans sa propre étape (REQ-148). Il
+   dessine toute l'encre de la case dans le cadre (REQ-60), traits clairs compris (REQ-145), sans pixel
+   ajouté (REQ-13), avec la noirceur du modèle (REQ-146), et affiche « 0 » à la fin (REQ-61). Une étape
+   d'élément sans consigne affiche celle de son type (REQ-149).
 4. Grégory note les étapes avec la grille, case par case, sur Itachi complet, Goku avec bulles et deux
    cases nouvelles de ses volumes (source : docs/cadrage/appetit-2/03-pitch.md §3 calendrier, S2-3).
 
@@ -495,6 +498,28 @@ contrôlé par le test (source : technical.md §5).
 - **CA-65** (REQ-65) — **Étant donné** la case de test entière, **quand** le prétraitement s'exécute,
   **alors** il remet une bulle dont la boîte englobante est x = 120 à 179, y = 10 à 49, un masque du texte
   qui contient les 40 px de `t1`, une trame dans la bande y = 184 à 196, et la liste des composantes.
+- **CA-145** (REQ-145) — **Étant donné** une case de 300 × 200 px au papier gris uniforme à 200, qui porte
+  un trait d'un pixel à 150 de x = 20 à 279, y = 100, et un aplat à 40 de x = 20 à 39, y = 20 à 39,
+  **quand** le moteur calcule les couches, **alors** l'encre compte les 260 px du trait et les 400 px de
+  l'aplat, et aucun pixel du papier. La case de test entière (noir sur blanc) garde ses 9 736 px.
+- **CA-146** (REQ-146) — **Étant donné** la case de CA-145 et une analyse dont une partie couvre le trait
+  et l'aplat, **quand** le moteur compose l'étape « Gommer et contrôle final », **alors** sur la feuille
+  chaque pixel de l'aplat est plus sombre que chaque pixel du trait, chaque pixel du trait est plus sombre
+  que le blanc, et tout pixel hors de l'encre est blanc.
+- **CA-147** (REQ-147) — **Étant donné** l'analyse de la case de test entière où `p2` déclare deux parties,
+  `p2h` (zone y = 75 à 119) et `p2b` (zone y = 120 à 164), et la séquence `p1, b1, t1, p2h, p2b, tr1`,
+  **quand** le moteur construit le pas-à-pas, **alors** deux étapes portent les titres de `p2h` et `p2b`,
+  dans cet ordre, aucune n'est vide, et leurs pixels réunis sont ceux de l'étape de croquis de `p2` sans
+  parties. Avec la séquence `p1, b1, t1, p2h, tr1`, le moteur refuse l'analyse avec un message qui nomme
+  `p2b` ; avec `p1, b1, t1, p2, tr1`, avec un message qui nomme `p2`.
+- **CA-148** (REQ-148) — **Étant donné** la case de test entière, **quand** le moteur construit le
+  pas-à-pas, **alors** les étapes « Repasser et noircir » de `b1`, `t1` et `p2` suivent les aplats du
+  personnage, dans cet ordre, et portent leurs titres ; celle de `p2` dessine ses 3 200 px ; `tr1`, faite
+  de points, n'en a pas ; aucune étape ne s'appelle « … : le reste de la case ».
+- **CA-149** (REQ-149) — **Étant donné** l'analyse de la case de test entière où la trame `tr1` n'a ni
+  `outil` ni `texte`, **quand** le moteur construit le pas-à-pas, **alors** l'étape de `tr1` affiche
+  l'outil « HB, mine couchée » et un texte qui commence par « Ne dessine pas les points un par un » ; avec
+  un `texte` déclaré, c'est ce texte qui s'affiche.
 
 ### Boucle d'analyse et coût (M3)
 

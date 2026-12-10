@@ -47,7 +47,8 @@ est fausse.
 
 ## 3. Grille de notation (par case)
 
-On note : les étapes 00 à 07, les contrôles, et 3 parties tirées au sort (pitch §3, P1 b).
+On note : les étapes 00 à 07, les contrôles, et 3 parties tirées au sort (pitch §3, P1 b). Pour une
+analyse avec `elements` (appétit 2), on note aussi les éléments et le rendu final (§3.5).
 
 ### 3.1 Deux verdicts seulement *(proposition)*
 
@@ -102,6 +103,42 @@ Une partie est **fausse** si :
 
 Plus d'1 partie fausse sur 3 : la case échoue (pitch §3, P1).
 
+### 3.5 Les éléments et le rendu final (appétit 2, porte M2)
+
+*(Proposé le 2026-12-10 après l'échec de la porte M2 (`docs/plan/checkpoints/V.md`), adopté avec la
+proposition `docs/plan/proposals/2026-12-10/correction-m2/`. Fixé avant la nouvelle mesure : il ne
+change plus après la première note.)*
+
+**Trois étapes de croquis d'éléments tirées au sort**, après la notation des §3.2 à 3.4, parmi les étapes
+de croquis des éléments (une par partie d'élément, ou une par élément sans parties) :
+
+```
+python3 -c "import json,random; A=json.load(open('analyse.json')); s=[p['titre'] for e in A.get('elements',[]) for p in (e.get('parties') or [e])]; print(random.SystemRandom().sample(s,min(3,len(s))))"
+```
+
+Une étape de croquis d'élément est **fausse** si :
+
+- elle est trop grosse pour un geste de quelques minutes : un personnage entier, tout un texte de
+  plusieurs lignes (principe 11) ;
+- elle ne s'appuie sur rien de déjà posé (cadre, repère, personnage, autre élément), ou ne donne aucune
+  position (principe 3) ;
+- elle arrive dans un ordre impossible : un élément caché avant celui qui le recouvre, une bulle après
+  le texte qu'elle entoure s'il faut d'abord sa place (principes 8 à 10) ;
+- elle ne dit pas comment faire au crayon ce qu'elle montre (une trame, des lignes de vitesse, des
+  lettres) ;
+- elle noircit une partie d'un même objet et laisse le reste sans raison écrite.
+
+**Toutes les finitions** (« Repasser et noircir : … ») : une finition est **fausse** si un amateur ne peut
+pas la faire d'une traite (trop d'objets à la fois), ou si elle repasse un élément que le croquis n'a pas
+montré.
+
+**Le rendu final** (étape « Gommer et contrôle final ») : **faux** si un trait, une lettre ou une bulle
+visibles sur le modèle manquent sur la feuille, ou si une zone grise du modèle (trame) y sort en points
+épars sans consigne pour l'ombrer.
+
+La case **échoue** aussi si plus d'1 étape de croquis d'élément sur 3 est fausse, si une finition est
+fausse, ou si le rendu final est faux.
+
 ## 4. Fiche de notation
 
 Une fiche par case : `docs/cadrage/notes/<case>.md` (`exemple`, `case-1` … `case-5`) *(proposition)*.
@@ -126,6 +163,11 @@ Vérificateur (P1 a) : <couverture non couverte = …> ; <réussi | échoué>
 | Partie tirée 1 : <titre> | | |
 | Partie tirée 2 : <titre> | | |
 | Partie tirée 3 : <titre> | | |
+| Élément tiré 1 : <titre> | | |
+| Élément tiré 2 : <titre> | | |
+| Élément tiré 3 : <titre> | | |
+| Finition : <titre> (une ligne par élément) | | |
+| Rendu final | | |
 
 Sortie du tirage : <…>
 Verdict de la case : <réussie | échouée>, parce que <…>

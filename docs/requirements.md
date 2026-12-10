@@ -231,6 +231,29 @@ REQ-137 à REQ-143 (« Images d'étape composées par le service »), sans réut
   masque du texte, les trames et les composantes de la case.
   (source : recherche-2, « Ce que les chiffres du projet ne disent pas encore » ; pitch-2 §3 calendrier,
   M2 « prétraitement Python »)
+- **REQ-145** Le moteur doit compter comme pixel d'encre tout pixel de la case plus sombre que 128, ou plus
+  sombre de plus de 40 niveaux que le fond local du papier.
+  (source : porte M2 échouée, `docs/plan/checkpoints/V.md` réserve 1 : traits clairs et texte gris perdus
+  sur case-3 et case-4 ; mesures du 2026-12-10 ; décision de l'agent, déléguée par Grégory le 2026-12-10, `docs/plan/proposals/2026-12-10/correction-m2/plan.md`)
+- **REQ-146** Quand une étape montre l'encre sur la feuille ou dans le zoom, le moteur doit peindre chaque
+  pixel dessiné avec la noirceur du modèle à ce pixel, et laisser blanc tout pixel qu'aucune étape n'a
+  dessiné.
+  (source : V.md §4, « des traits sur des formes pixelisées, pas de vrais coups de crayon » (Grégory,
+  M4.9) ; décision de l'agent, déléguée par Grégory le 2026-12-10, `docs/plan/proposals/2026-12-10/correction-m2/plan.md`)
+- **REQ-147** Si un élément déclare des parties, alors le moteur doit dessiner son croquis en une étape par
+  partie, à la place de chaque partie dans l'ordre déclaré ; si une partie d'un élément manque à cet ordre,
+  ou si l'ordre nomme un élément qui a des parties, le moteur doit refuser l'analyse.
+  (source : V.md réserve 2, « Sasuke : une seule étape, beaucoup trop grosse » ; 04-grille.md §3.4, une
+  partie trop grosse pour un geste de quelques minutes est fausse ; décision de l'agent, déléguée par Grégory le 2026-12-10, `docs/plan/proposals/2026-12-10/correction-m2/plan.md`)
+- **REQ-148** Le moteur doit repasser le trait et remplir les aplats de chaque élément dans une étape qui
+  nomme cet élément, après les aplats du personnage principal et dans l'ordre déclaré ; un élément qui
+  n'a ni trait ni aplat hors de ses hachures n'a pas cette étape.
+  (source : V.md réserve 2, « le reste de la case » trop chargé ; texte noirci en partie au croquis (Goku) ;
+  décision de l'agent, déléguée par Grégory le 2026-12-10, `docs/plan/proposals/2026-12-10/correction-m2/plan.md`)
+- **REQ-149** Si un élément, ou une partie d'élément, ne donne ni `outil` ni `texte`, alors le moteur doit
+  afficher l'outil et la consigne par défaut de son type (technical.md §4.7).
+  (source : V.md réserve 2, « points de trame et traits de pluie : pas clair pour un amateur », « la
+  bulle : aucune indication d'aide » ; décision de l'agent, déléguée par Grégory le 2026-12-10, `docs/plan/proposals/2026-12-10/correction-m2/plan.md`)
 
 ## Boucle d'analyse et coût (M3)
 

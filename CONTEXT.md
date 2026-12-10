@@ -14,10 +14,11 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | In the product | In the code | Note |
 | --- | --- | --- |
 | Case | `case` | L'image source, une case de manga en noir et blanc. Synonymes écartés : image, planche. |
-| Zone à omettre | `a_omettre` | Polygones de la case que le pas-à-pas ne dessine pas (texte, décor). Dans une analyse v2 (avec `elements`), l'encre qu'elle retire compte comme non dessinée (appétit 2, proposé). |
+| Zone à omettre | `a_omettre` | Polygones de la case que le pas-à-pas ne dessine pas (texte, décor). Dans une analyse v2 (avec `elements`), l'encre qu'elle retire compte comme non dessinée (REQ-61). |
 | Personnage | `personnage` | Le personnage principal : l'intérieur des polygones du personnage, hors zones à omettre. Les autres personnages sont des éléments de type `personnage` (appétit 2, proposé). |
 | Couches | `couches` | Encre, aplats, traits et hachures de la case, calculés une fois par `calculer_couches`. Clés actuelles : `ink`, `aplats`, `lines`, `small`. |
-| Encre | `encre` | Les pixels noirs de la case (seuil sur le gris). Le code actuel dit `ink`. |
+| Encre | `encre` | Les pixels de la case plus sombres que 128, ou plus sombres de plus de 40 niveaux que le fond local (REQ-145). Le code actuel dit `ink`. |
+| Fond local | `fond` | Le gris du papier autour de chaque pixel : la case sans ses traits sombres (fermeture morphologique), adoucie (REQ-145). |
 | Aplat | `aplat` | Zone d'encre pleine d'au moins 250 px après ouverture morphologique (seuil de `couches.py`). |
 | Morceau d'aplat | `morceau` | Une des parties disjointes d'un aplat coupé par une ligne de séparation. |
 | Trait | `trait` | Encre qui n'est pas un aplat. Le code actuel dit `lines`. |
@@ -93,6 +94,8 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | In the product | In the code | Note |
 | --- | --- | --- |
 | Élément | `element` | Une partie de la case à dessiner, en plus du personnage principal : `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`. Champ `elements` du format d'analyse v2. |
+| Partie d'élément | `partie` (dans `elements[].parties`) | Un geste du croquis d'un élément (la tête de Sasuke, une ligne de texte), défini par des polygones (REQ-147). Même nom que la partie du personnage : même rôle. |
+| Finition d'un élément | — | L'étape « Repasser et noircir : <titre> » d'un élément : son trait repassé, puis ses aplats (REQ-148). Remplace « le reste de la case ». |
 | Fidélité entière | — | Toute l'encre de la case dans le cadre est dessinée, éléments compris, sans pixel ajouté (porte M2). |
 | Zone grossière | `zone` | Polygone, ligne ou point d'une analyse. Synonyme écarté : masque. Un masque au pixel est refusé (REQ-64). |
 | Prétraitement | `pas_a_pas.pretraitement` | Calcul, avant le premier tour, des bulles, du masque du texte, des trames et des composantes. |

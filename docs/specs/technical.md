@@ -292,13 +292,54 @@ lit comme aujourd'hui (le personnage seul).
   un visage se place avant lui). La consigne du dossier d'analyse donne un ordre conseillé, et la grille
   juge l'ordre. Un élément déclaré qui manque à `sequence_croquis` fait refuser l'analyse (REQ-63) ;
   dans la boucle, le modèle reçoit le refus et corrige.
-- **Phases (décision Q7)** : un élément suit le chemin d'une partie. Son étape de croquis (HB, léger) est
-  à sa place dans la séquence et porte son titre (REQ-62). Son trait est repassé dans une étape
-  « Repasser le trait : le reste de la case », après celle du corps, et ses aplats dans « Les aplats : le
-  reste de la case ». Son étape de croquis montre toute son encre, petits traits compris (une
-  trame faite de points ou de traits fins y est donc dessinée sous son titre, REQ-62) ; ses petits
-  traits sont ensuite repassés dans l'étape des hachures (décision de Grégory, 2026-12-10). Les étapes 00 à 07
-  (construction) ne portent que sur le personnage principal.
+- **Phases (décision Q7 ; revues le 2026-12-10, porte M2 échouée)** : un élément suit le chemin d'une
+  partie. Son étape de croquis (HB, léger) est à sa place dans la séquence et porte son titre (REQ-62).
+  Son étape de croquis montre toute son encre, petits traits compris (une trame faite de points ou de
+  traits fins y est donc dessinée sous son titre, REQ-62) ; ses petits traits sont ensuite repassés dans
+  l'étape des hachures (décision de Grégory, 2026-12-10). Après « Les aplats : le corps », chaque élément a
+  sa **finition**, « Repasser et noircir : <titre> » : son trait repassé, puis ses aplats, dans l'ordre de
+  la séquence (REQ-148). Un élément sans trait ni aplat hors de ses hachures (une trame de points) n'a pas
+  de finition. Les étapes « … : le reste de la case » disparaissent : elles réunissaient tous les éléments
+  en une seule étape, trop chargée sur Itachi (11 éléments, V.md). Les étapes 00 à 07 (construction) ne
+  portent que sur le personnage principal.
+- **Parties d'un élément (REQ-147, 2026-12-10)** : un élément peut déclarer `parties`, une liste de
+  `{"id", "titre", "polygones"}` avec `outil`, `texte` et `pourquoi` facultatifs, comme les parties du
+  personnage. Ce sont alors les identifiants des parties qui entrent dans `sequence_croquis`, pas celui de
+  l'élément ; une partie absente de la séquence, ou l'élément lui-même dans la séquence, fait refuser
+  l'analyse. L'encre de l'élément va à ses parties par la règle des parties du personnage : la première
+  partie dont la zone contient le pixel, sinon la plus proche. Un élément sans `parties` garde une seule
+  étape de croquis. La finition reste une étape par élément. La consigne demande une partie par geste de
+  quelques minutes (PRINCIPES.md 11) et une partie par ligne pour un texte.
+- **Consigne par défaut (REQ-149, 2026-12-10)** : un élément ou une partie d'élément sans `outil` ni
+  `texte` affiche ceux de son type. Un `outil` ou un `texte` déclaré remplace seulement le champ qu'il
+  donne.
+
+  | Type | Outil | Texte |
+  |---|---|---|
+  | `personnage` | HB, léger | `<ul><li>Le contour d'abord, d'un trait léger, puis les lignes intérieures.</li></ul>` |
+  | `bulle` | HB, léger | `<ul><li>Trace le contour d'un seul geste souple, puis ferme-le.</li><li>La pointe va vers celui qui parle.</li></ul>` |
+  | `texte` | HB, léger | `<ul><li>Trace deux lignes guides très légères pour chaque ligne de texte, à la hauteur des lettres.</li><li>Écris d'abord le squelette de chaque lettre, puis épaissis-la.</li></ul>` |
+  | `onomatopee` | HB, léger | `<ul><li>Pose le squelette de chaque lettre d'un trait, puis dessine son épaisseur autour.</li></ul>` |
+  | `decor` | HB, léger | `<ul><li>Les grandes lignes d'abord, les détails ensuite.</li></ul>` |
+  | `trame` | HB, mine couchée | `<ul><li>Ne dessine pas les points un par un : ombre la zone d'un gris léger et régulier, mine couchée.</li><li>Garde une limite nette avec le blanc.</li></ul>` |
+  | `effet` | HB puis B | `<ul><li>Chaque trait d'un seul geste rapide, du départ vers la pointe, en relâchant la pression.</li></ul>` |
+
+- **Encre (REQ-145, 2026-12-10)** : un pixel est de l'encre s'il est plus sombre que 128, ou plus sombre
+  de plus de 40 niveaux que le **fond local** : la case en niveaux de gris après une fermeture
+  morphologique par un disque de 31 px (qui efface les traits sombres plus fins que lui), puis un flou
+  gaussien d'écart type 15 px. Le seuil absolu garde les grands aplats, que la fermeture n'efface pas ;
+  le seuil relatif prend les traits clairs, le texte gris et le papier gris d'une photo. Mesures du
+  2026-12-10 : sur case-4 (photo, papier vers 190), un seuil fixe de 200 prendrait 81 % de la case, le
+  seuil d'Otsu (138) ne change presque rien ; la règle retenue rend le texte, les lignes de vitesse et les
+  hachures du nez. Sur l'exemple (dessin au crayon, CC BY 4.0), 128 ne gardait que 76 421 px sur
+  309 909 : un trait sur quatre. Les analyses existantes couvrent déjà la nouvelle encre (0 px non
+  dessiné sur l'exemple, Goku et case-4 ; 73 px sur Itachi, 3 sur case-3). Les trois nombres sont des
+  constantes nommées de `couches.py`.
+- **Rendu (REQ-146, 2026-12-10)** : sur la feuille et dans le zoom, un pixel dessiné prend la couleur de
+  son étape (gris du croquis, noir, rouge de l'étape en cours) avec l'opacité
+  α = (fond − gris) / (fond − noir), bornée à [0, 1], où « noir » est le gris le plus sombre de la case.
+  Les masques ne changent pas : aucun pixel n'est ajouté (REQ-13). Un trait clair reste clair, et le bord
+  d'un trait garde les gris intermédiaires du modèle, au lieu d'un escalier noir agrandi par le zoom.
 - **Chevauchement (décision Q7)** : un pixel d'encre contenu dans plusieurs zones va d'abord au
   personnage principal, puis au premier élément de la liste `elements` qui le contient, comme la règle
   des parties du format actuel. Un texte se déclare donc avant sa bulle.
