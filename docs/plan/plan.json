@@ -488,7 +488,7 @@
           "message": "docs: describe the elements in the analysis format",
           "content": "Comme M1.9 (REQ-16 s'applique au format v2, questions.md « Notes ») : la description du format livrée avec le moteur décrit `elements`, les sept types, la règle du premier élément, les zones grossières et le refus des masques ; la consigne du dossier d'analyse demande de déclarer tous les éléments de la case et de lancer le prétraitement.",
           "verification": "`grep -nE 'elements|onomatopee|trame' <description du format>` montre chaque point ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.8",
