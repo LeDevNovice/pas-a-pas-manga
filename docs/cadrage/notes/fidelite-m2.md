@@ -148,3 +148,53 @@ Remarques de Grégory (la grille ne les note pas) :
   seuil écarte.)
 - **La bulle** : aucune indication d'aide, et son trait est trop clair : son contour n'est pas fermé.
 - **Le texte** : écrit en une fois, sans aide (les lignes guides chiffrées ne suffisent pas).
+
+## case-4 — notée le 2026-12-10
+
+Analyse : ~/analyses/case4/ (665 × 1850 px ; un personnage de face, une arme sur l'épaule, un texte
+sans bulle). Page tirée au sort dans un volume de Grégory. Écarts à la règle de choix (04-grille.md
+§1) : la page porte deux cases, et Grégory a pris la seconde (celle de l'héroïne) alors que la règle
+désigne la première ; photo au téléphone (vivo), pas une numérisation : papier gris (blancs vers 210),
+éclairage inégal, image de biais et en partie floue. La case est coupée en haut, à droite et en bas par
+le cadrage de la photo ; Grégory a choisi de la garder plutôt que de reprendre la photo. Préparation de
+l'agent : photo redressée de 1,25°, recadrée sur la case, réduite à 665 × 1850 px, gris non retouchés.
+Pixels plus sombres que 128 (comptés comme encre) : 38,9 % ; gris de 128 à 200 : 42,5 %.
+Prétraitement : aucune bulle, masque du texte vide (le texte n'a pas de contour ; dans sa zone, 194 px
+seulement sont plus sombres que 128, contre 15 015 px plus sombres que 200), 3 trames de quelques
+dizaines de px, 1 189 composantes.
+Vérificateur : `verifier.py` → encre non couverte 0 px (67,29 px/cm) ; `construire.py` → 39 écrans,
+couverture non couverte = 0 ; réussi
+Aucun pixel ajouté : `[à mesurer]`
+Points par polygone des zones (Q8) : `[à mesurer]`
+Coût estimé (`pas-a-pas-cout`, à titre d'information) : `[à mesurer]`
+Éléments déclarés (3) : le texte (texte) ; le bord gauche de la case (décor) ; les lignes de vitesse
+et les éclats (effet).
+
+| Élément | Verdict | Erreur nommée (si fausse) / remarque |
+|---|---|---|
+| 00 Préparation | juste | Cadre 9,88 × 27,5 cm sur A4 portrait ; rapport à 0,05 % de celui de la case. |
+| 01 Cadre et tiers | juste | |
+| 02 Masses et axes | juste | 4 masses ; ligne d'action du sommet des cheveux à l'entrejambe. |
+| 03 Repères | juste | 14 repères ; deux (bout du manche, pointe de la griffe) sur le bord coupé de la case. |
+| 04 Contrôle c1 | juste | « Le menton à mi-hauteur du cadre » : 0,19 cm d'écart, le plus lâche. |
+| 05 Tête en volume | juste | |
+| 06 Corps en volume | juste | Pas de cylindre de bras : bras cachés par la veste ou hors de la photo. |
+| 07 Contrôle c2 | juste | Égalités de distances, à 0,05 cm près. |
+| Contrôle n° 3 : le visage | juste | Égalités de distances, à 0,05 cm près. |
+| Contrôle n° 4 : le corps et l'arme | juste | Égalités de distances, à 0,03 cm près. |
+| Partie tirée 1 : Les bandes noires sous les yeux | juste | |
+| Partie tirée 2 : La poitrine | juste | Seuls les traits les plus visibles de la poitrine sont demandés, alors que d'autres traits du modèle composent cette partie ; la courbe et les hachures n'ont aucune position. |
+| Partie tirée 3 : Les joues, la mâchoire et le menton | juste | Le trait obtenu ressemble en partie aux joues, et davantage à une ombre. |
+
+Sortie du tirage : ['Les bandes noires sous les yeux', 'La poitrine', 'Les joues, la mâchoire et le menton']
+Verdict de la case à la grille : réussie, parce que le vérificateur réussit, que toutes les étapes de
+construction et tous les contrôles sont justes, et que les 3 parties tirées sont justes.
+
+Remarques de Grégory (la grille ne les note pas) :
+- **Traits clairs** : comme sur case-3, les traits les plus clairs et les moins appuyés (les rayures du
+  fond, certaines parties de l'héroïne) ne se voient pas à la fin.
+- **Le texte** : on ne voit presque pas le texte ni la bulle du modèle. (Note de l'agent : le texte,
+  gris sur la photo, est presque tout au-dessus du seuil de 128 ; le vérificateur ne le compte donc pas
+  comme encre non couverte.)
+- **Sur les quatre cases** : le rendu d'ensemble, et surtout les zooms, montrent des traits sur des
+  formes pixelisées, pas de vrais coups de crayon.
