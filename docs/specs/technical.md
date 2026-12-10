@@ -309,6 +309,12 @@ lit comme aujourd'hui (le personnage seul).
   nombre de points par polygone sur les quatre cases, et la mesure du coût (M5) dira s'il pèse.
   Référence : l'analyse d'Itachi a des polygones de parties de 4 à 19 points (médiane 7), et un contour du
   personnage de 112 et 89 points.
+- **Textes HTML (REQ-144, 2026-12-10)** : une chaîne de l'analyse ne contient que les balises `p`, `ul`,
+  `li` et `b`, sans attribut ; toute autre balise, ou un attribut, fait refuser l'analyse, avec ou sans
+  `elements`. Le moteur lit chaque chaîne avec `html.parser` de la bibliothèque standard, qui décode les
+  entités comme le navigateur : `&#100;ata:` ou ` DATA:` dans un attribut n'y échappent pas. Les textes
+  viennent du modèle, qui lit la case de l'acheteur ; un texte dans l'image ne doit pas pouvoir faire
+  entrer une image, un lien ou un script dans la page livrée.
 - Avec `elements`, `a_omettre` ne retire plus d'encre du décompte de REQ-61 : toute l'encre du cadre
   compte. Le contrôle automatique échoue donc si une zone est omise (REQ-101).
 

@@ -486,7 +486,12 @@ contrôlé par le test (source : technical.md §5).
   un message qui nomme `tr1`.
 - **CA-64** (REQ-64) — **Étant donné** une analyse qui ajoute un champ `masque` fait d'une grille de 0 et
   de 1, **quand** le moteur la lit, **alors** il la refuse avec un message qui nomme `masque` ; même refus
-  pour un texte qui contient `data:image/png;base64,`.
+  pour un texte qui commence par `data:image/png;base64,`.
+- **CA-144** (REQ-144) — **Étant donné** une analyse dont le texte d'un élément vaut
+  `<ul><li>Le dos</li></ul><img src="data:image/png;base64,iVBORw0KGgo=">`, **quand** le moteur la lit,
+  **alors** il la refuse avec un message qui nomme `img` ; même refus, qui nomme `script`, pour une
+  préparation qui contient `<script>`, et, qui nomme `class`, pour `<b class="x">`. L'analyse d'exemple
+  (`tests/donnees/exemple`) est lue sans refus.
 - **CA-65** (REQ-65) — **Étant donné** la case de test entière, **quand** le prétraitement s'exécute,
   **alors** il remet une bulle dont la boîte englobante est x = 120 à 179, y = 10 à 49, un masque du texte
   qui contient les 40 px de `t1`, une trame dans la bande y = 184 à 196, et la liste des composantes.

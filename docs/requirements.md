@@ -221,6 +221,12 @@ REQ-137 à REQ-143 (« Images d'étape composées par le service »), sans réut
   (source : recherche-2, dernière section : « il faut alors que les zones restent grossières. Un masque au
   pixel près du trait serait l'encre elle-même sous un autre nom » ; aucune limite chiffrée des polygones : décision Q8, Grégory,
   2026-12-08, technical.md §4.7)
+- **REQ-144** Si une chaîne d'une analyse contient une balise HTML autre que `p`, `ul`, `li` et `b`, ou une
+  balise qui porte un attribut, alors le moteur doit refuser l'analyse avec un message qui nomme la balise
+  ou l'attribut. (C'est ainsi qu'une image, un lien ou un script glissé dans un texte est refusé.)
+  (source : `SCHEMA.md`, « du HTML simple (`<ul><li>`, `<b>`, `<p>`) » ; les analyses d'Itachi et
+  d'exemple n'emploient que `ul`, `li` et `b`, sans attribut ; décision de l'agent, déléguée par Grégory le
+  2026-12-10, `docs/plan/proposals/2026-12-10/textes-html/plan.md`)
 - **REQ-65** Le prétraitement doit remettre à la boucle d'analyse, avant son premier tour, les bulles, le
   masque du texte, les trames et les composantes de la case.
   (source : recherche-2, « Ce que les chiffres du projet ne disent pas encore » ; pitch-2 §3 calendrier,
