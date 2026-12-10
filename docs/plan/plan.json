@@ -503,7 +503,7 @@
           "message": "docs: score whole-case fidelity on four cases",
           "content": "Humain, sur le poste de Grégory, dans son Claude Code (Pro), sur ses propres volumes (pitch §2 et §3 S2-3 ; parcours §3.6) : Itachi complet, Goku avec bulles et deux cases nouvelles. Pour chaque case : encre non dessinée (« 0 » attendu), aucun pixel ajouté, notation des étapes avec la grille (docs/cadrage/04-grille.md), nombre de points par polygone des zones (Q8), coût estimé par `pas-a-pas-cout` à titre d'information. Seuls les résultats entrent dans la note, dans docs/cadrage/notes/ ; aucune case ni capture.",
           "verification": "Quatre notes datées dans docs/cadrage/notes/ avec décompte, pixels ajoutés et grille ; `git status --porcelain` ne montre aucune image ajoutée",
-          "status": "in_progress",
+          "status": "done",
           "humanGate": "U"
         },
         {

@@ -1,17 +1,34 @@
-# Note — fidélité de la case entière (M4.9, porte M2) — brouillon
+# Note — fidélité de la case entière (M4.9, porte M2)
 
 Moteur : `main` à 7cc1fc9, copié dans `~/analyses/modele/` (M4.8). Une analyse par case, dans
 `~/analyses/<case>/`, sur Opus, avec la consigne de `CONSIGNE.md`. Grille : docs/cadrage/04-grille.md.
 Aucune case ni capture dans le dépôt : seulement les résultats.
+
+Mesures, mêmes commandes sur les quatre dossiers (2026-12-10) : pixels ajoutés et points par polygone
+par `~/analyses/mesures/mesurer_m49.py <dossier>` (hors dépôt ; il relève, comme le test CA-13, les
+masques que dessinent les étapes au décompte final de `construire.py`, sur une copie du dossier) ;
+coût par `uv run --frozen pas-a-pas-cout ~/analyses/{itachi,goku,case3,case4}` (tarifs du 2026-11-30).
+
+| Case | Encre non dessinée | Pixels ajoutés | Points du contour | Points des parties (médiane) | Points des éléments (médiane) | Coût estimé |
+|---|---|---|---|---|---|---|
+| Itachi | 0 | 0 | 33 et 29 | 4 à 12 (6) | 4 à 37 (4) | 3,50 $ |
+| Goku | 0 | 0 | 63 | 4 à 15 (8,5) | 6 à 20 (8,5) | 2,40 $ |
+| case-3 | 0 | 0 | 27 et 17 | 4 à 12 (5) | 4 à 16 (11) | 1,73 $ |
+| case-4 | 0 | 0 | 21 | 4 à 12 (5) | 4 (4) | 2,43 $ |
+
+Médiane des coûts estimés : 2,41 $. Les quatre cases sont réussies à la grille. Mais le vérificateur ne
+compte que l'encre plus sombre que 128 : sur case-3 et case-4, les traits clairs et le texte gris
+disparaissent sans qu'il le voie, et la grille ne note pas les étapes des éléments (à trancher en
+M4.10).
 
 ## Itachi complet — notée le 2026-12-10
 
 Analyse : ~/analyses/itachi/ (1200 × 573 px, Itachi et Sasuke)
 Vérificateur : `verifier.py` → encre non couverte 0 px ; `construire.py` → 47 écrans, couverture non
 couverte = 0 ; réussi
-Aucun pixel ajouté : `[à mesurer]`
-Points par polygone des zones (Q8) : `[à mesurer]`
-Coût estimé (`pas-a-pas-cout`, à titre d'information) : `[à mesurer]`
+Aucun pixel ajouté : 0 px (étapes dessinées hors encre, relevées au décompte final de `construire.py`)
+Points par polygone des zones (Q8) : contour du personnage 33 et 29 ; parties 4 à 12 (18 polygones, médiane 6) ; éléments 4 à 37 (25 polygones, médiane 4)
+Coût estimé (`pas-a-pas-cout`, à titre d'information) : 3,50 $
 Éléments déclarés (11) : Sasuke (personnage) ; bulle « TOK » et son texte ; onomatopée « WRRBLE » ;
 traits de tremblement et gouttes de sang (effets) ; pluie, nuages, tronc et branches, rochers (décor) ;
 points de trame des rochers et du tronc (trame).
@@ -62,9 +79,9 @@ textes (« FREEZA !!!!! », « IT'S OVER !!!!! ») flottent sans contour, et le 
 reconnaît que le texte enfermé dans une bulle, ne les relève pas.
 Vérificateur : `verifier.py` → encre non couverte 0 px ; `construire.py` → 44 écrans, couverture non
 couverte = 0 ; réussi
-Aucun pixel ajouté : `[à mesurer]`
-Points par polygone des zones (Q8) : `[à mesurer]`
-Coût estimé (`pas-a-pas-cout`, à titre d'information) : `[à mesurer]`
+Aucun pixel ajouté : 0 px
+Points par polygone des zones (Q8) : contour du personnage 63 ; parties 4 à 15 (20 polygones, médiane 8,5) ; éléments 6 à 20 (6 polygones, médiane 8,5)
+Coût estimé (`pas-a-pas-cout`, à titre d'information) : 2,40 $
 Éléments déclarés (6) : les deux cris (texte) ; quatre débris hachurés (décor). Aucun effet déclaré.
 
 | Élément | Verdict | Erreur nommée (si fausse) / remarque |
@@ -110,9 +127,9 @@ notée en M4.5) ; à sa place, la tête du vieil homme est prise pour une bulle 
 n'est relevé, et des mèches de cheveux sont prises pour des trames.
 Vérificateur : `verifier.py` → encre non couverte 0 px ; `construire.py` → 38 écrans, couverture non
 couverte = 0 ; réussi
-Aucun pixel ajouté : `[à mesurer]`
-Points par polygone des zones (Q8) : `[à mesurer]`
-Coût estimé (`pas-a-pas-cout`, à titre d'information) : `[à mesurer]`
+Aucun pixel ajouté : 0 px
+Points par polygone des zones (Q8) : contour du personnage 27 et 17 ; parties 4 à 12 (17 polygones, médiane 5) ; éléments 4 à 16 (3 polygones, médiane 11)
+Coût estimé (`pas-a-pas-cout`, à titre d'information) : 1,73 $
 Éléments déclarés (3) : le vieil homme (personnage) ; la bulle et son texte, placés avant l'épaule
 qu'ils recouvrent.
 
@@ -164,9 +181,9 @@ seulement sont plus sombres que 128, contre 15 015 px plus sombres que 200), 3 t
 dizaines de px, 1 189 composantes.
 Vérificateur : `verifier.py` → encre non couverte 0 px (67,29 px/cm) ; `construire.py` → 39 écrans,
 couverture non couverte = 0 ; réussi
-Aucun pixel ajouté : `[à mesurer]`
-Points par polygone des zones (Q8) : `[à mesurer]`
-Coût estimé (`pas-a-pas-cout`, à titre d'information) : `[à mesurer]`
+Aucun pixel ajouté : 0 px
+Points par polygone des zones (Q8) : contour du personnage 21 ; parties 4 à 12 (19 polygones, médiane 5) ; éléments 4 (3 polygones)
+Coût estimé (`pas-a-pas-cout`, à titre d'information) : 2,43 $
 Éléments déclarés (3) : le texte (texte) ; le bord gauche de la case (décor) ; les lignes de vitesse
 et les éclats (effet).
 
