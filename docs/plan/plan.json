@@ -495,7 +495,7 @@
           "message": "chore: copy the whole-case engine into the analysis folder",
           "content": "Humain (comme M1.12) : Grégory copie le moteur, ses outils (dont `pretraiter.py`), la description du format et la consigne de M4.7 dans le modèle du dossier d'analyse sur son poste, et vérifie la copie par `cmp`.",
           "verification": "Note de progrès : sortie de `cmp` vide pour chaque fichier copié",
-          "status": "todo",
+          "status": "done",
           "humanGate": "T"
         },
         {
