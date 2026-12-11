@@ -123,6 +123,7 @@ def lancer(dossier: Path, analyse: dict[str, Any]) -> subprocess.CompletedProces
         "case = np.asarray(Image.open('case.jpg').convert('RGB'))\n"
         "p = composer_pas_a_pas(case, json.loads(sys.argv[1]))\n"
         "print(json.dumps({'etapes': [[e.titre, np.argwhere(e.dessin).tolist()] for e in p.etapes],"
+        " 'consignes': [[e.titre, e.outil, e.texte] for e in p.etapes],"
         " 'encre_non_dessinee': p.encre_non_dessinee}))\n"
     )
     return subprocess.run(
@@ -158,6 +159,11 @@ def sans_tr1() -> dict[str, Any]:
     analyse["elements"] = [e for e in analyse["elements"] if e["id"] != "tr1"]
     analyse["sequence_croquis"].remove("tr1")
     return analyse
+
+
+def consignes(dossier: Path, analyse: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    """L'outil et le texte de chaque étape, par titre."""
+    return {titre: (o, t) for titre, o, t in construire(dossier, analyse)["consignes"]}
 
 
 def etape(etapes: list[tuple[str, Pixels]], titre: str) -> Pixels:
@@ -601,3 +607,91 @@ def test_req146_le_croquis_peint_le_trait_clair_avec_sa_noirceur(
     case, trait, _ = case_grise()
     sheet = feuille(tmp_path, case, analyse_grise(), titre)
     assert 150 < sheet[trait].min() and sheet[trait].max() < 255
+
+
+# La consigne par défaut de chaque type d'élément (REQ-149), recopiée de technical.md §4.7.
+CONSIGNES_DU_TABLEAU = {
+    "personnage": (
+        "HB, léger",
+        "<ul><li>Le contour d'abord, d'un trait léger, puis les lignes intérieures.</li></ul>",
+    ),
+    "bulle": (
+        "HB, léger",
+        "<ul><li>Trace le contour d'un seul geste souple, puis ferme-le.</li>"
+        "<li>La pointe va vers celui qui parle.</li></ul>",
+    ),
+    "texte": (
+        "HB, léger",
+        "<ul><li>Trace deux lignes guides très légères pour chaque ligne de texte, à la hauteur"
+        " des lettres.</li><li>Écris d'abord le squelette de chaque lettre, puis épaissis-la.</li>"
+        "</ul>",
+    ),
+    "onomatopee": (
+        "HB, léger",
+        "<ul><li>Pose le squelette de chaque lettre d'un trait, puis dessine son épaisseur"
+        " autour.</li></ul>",
+    ),
+    "decor": ("HB, léger", "<ul><li>Les grandes lignes d'abord, les détails ensuite.</li></ul>"),
+    "trame": (
+        "HB, mine couchée",
+        "<ul><li>Ne dessine pas les points un par un : ombre la zone d'un gris léger et régulier,"
+        " mine couchée.</li><li>Garde une limite nette avec le blanc.</li></ul>",
+    ),
+    "effet": (
+        "HB puis B",
+        "<ul><li>Chaque trait d'un seul geste rapide, du départ vers la pointe, en relâchant la"
+        " pression.</li></ul>",
+    ),
+}
+
+
+def test_ca149_la_trame_sans_consigne_affiche_celle_de_son_type(tmp_path: Path) -> None:
+    """REQ-149 CA-149 : `tr1` n'a ni outil ni texte ; son étape affiche « HB, mine couchée » et un
+    texte qui commence par « Ne dessine pas les points un par un »."""
+    outil, texte = consignes(tmp_path, analyse_entiere())["La trame du bas"]
+    assert outil == "HB, mine couchée"
+    assert texte.startswith("<ul><li>Ne dessine pas les points un par un")
+
+
+def test_ca149_un_texte_declare_remplace_seulement_le_texte(tmp_path: Path) -> None:
+    """REQ-149 CA-149 : avec un `texte` déclaré, c'est ce texte qui s'affiche ; l'outil, non
+    déclaré, reste celui du type."""
+    analyse = analyse_entiere()
+    analyse["elements"][3]["texte"] = "<ul><li>Hachure la zone.</li></ul>"
+    assert consignes(tmp_path, analyse)["La trame du bas"] == (
+        "HB, mine couchée",
+        "<ul><li>Hachure la zone.</li></ul>",
+    )
+
+
+def test_req149_un_outil_declare_remplace_seulement_l_outil(tmp_path: Path) -> None:
+    """REQ-149 : un `outil` déclaré s'affiche ; le texte, non déclaré, reste celui du type."""
+    analyse = analyse_entiere()
+    analyse["elements"][3]["outil"] = "2B"
+    assert consignes(tmp_path, analyse)["La trame du bas"] == (
+        "2B",
+        CONSIGNES_DU_TABLEAU["trame"][1],
+    )
+
+
+@pytest.mark.parametrize("type_", list(CONSIGNES_DU_TABLEAU))
+def test_req149_chaque_type_a_l_outil_et_le_texte_du_tableau(tmp_path: Path, type_: str) -> None:
+    """REQ-149 : un élément sans outil ni texte affiche ceux de son type (technical.md §4.7)."""
+    analyse = analyse_entiere()
+    analyse["elements"][3]["type"] = type_
+    assert consignes(tmp_path, analyse)["La trame du bas"] == CONSIGNES_DU_TABLEAU[type_]
+
+
+def test_req149_une_partie_sans_consigne_affiche_celle_du_type_de_son_element(
+    tmp_path: Path,
+) -> None:
+    """REQ-149 REQ-147 : les parties de `p2`, un personnage, affichent la consigne de ce type ;
+    le texte déclaré d'une partie remplace seulement son texte."""
+    analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
+    analyse["elements"][2]["parties"][1]["texte"] = "<ul><li>Les jambes.</li></ul>"
+    etapes = consignes(tmp_path, analyse)
+    assert etapes["Le haut du second personnage"] == CONSIGNES_DU_TABLEAU["personnage"]
+    assert etapes["Le bas du second personnage"] == (
+        "HB, léger",
+        "<ul><li>Les jambes.</li></ul>",
+    )

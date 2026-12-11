@@ -27,6 +27,42 @@ BLACK = (0, 0, 0)
 
 Couleur = tuple[int, int, int]
 
+# L'outil et le texte d'une étape de croquis d'élément qui ne les donne pas, par type (REQ-149 ;
+# technical.md §4.7 « Consigne par défaut »).
+CONSIGNES_PAR_DEFAUT = {
+    "personnage": (
+        "HB, léger",
+        "<ul><li>Le contour d'abord, d'un trait léger, puis les lignes intérieures.</li></ul>",
+    ),
+    "bulle": (
+        "HB, léger",
+        "<ul><li>Trace le contour d'un seul geste souple, puis ferme-le.</li>"
+        "<li>La pointe va vers celui qui parle.</li></ul>",
+    ),
+    "texte": (
+        "HB, léger",
+        "<ul><li>Trace deux lignes guides très légères pour chaque ligne de texte, à la hauteur"
+        " des lettres.</li><li>Écris d'abord le squelette de chaque lettre, puis épaissis-la.</li>"
+        "</ul>",
+    ),
+    "onomatopee": (
+        "HB, léger",
+        "<ul><li>Pose le squelette de chaque lettre d'un trait, puis dessine son épaisseur"
+        " autour.</li></ul>",
+    ),
+    "decor": ("HB, léger", "<ul><li>Les grandes lignes d'abord, les détails ensuite.</li></ul>"),
+    "trame": (
+        "HB, mine couchée",
+        "<ul><li>Ne dessine pas les points un par un : ombre la zone d'un gris léger et régulier,"
+        " mine couchée.</li><li>Garde une limite nette avec le blanc.</li></ul>",
+    ),
+    "effet": (
+        "HB puis B",
+        "<ul><li>Chaque trait d'un seul geste rapide, du départ vers la pointe, en relâchant la"
+        " pression.</li></ul>",
+    ),
+}
+
 
 @dataclass(frozen=True)
 class Etape:
@@ -258,6 +294,12 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
     P = {p["id"]: p for p in A["parties"]}
     # Les étapes de croquis des éléments : l'élément, ou chacune de ses parties (REQ-147).
     EL = {p["id"]: p for e in A.get("elements", []) for p in e.get("parties") or [e]}
+    # La consigne par défaut de chaque étape d'élément : celle du type de l'élément (REQ-149).
+    DEFAUT = {
+        p["id"]: CONSIGNES_PAR_DEFAUT[e["type"]]
+        for e in A.get("elements", [])
+        for p in e.get("parties") or [e]
+    }
 
     def croquis(k: str) -> list[str]:
         """Les masques du croquis de `k` : un élément y montre aussi ses petits traits."""
@@ -430,11 +472,12 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
             )
         else:
             p = P[item] if item in P else EL[item]
+            outil, texte = DEFAUT.get(item, ("HB, léger", ""))
             st(
                 sid,
                 p["titre"],
-                p.get("outil", "HB, léger"),
-                p.get("texte", ""),
+                p.get("outil", outil),
+                p.get("texte", texte),
                 p.get("pourquoi", ""),
                 cd=CD,
                 sk=[m for k in done for m in croquis(k)],

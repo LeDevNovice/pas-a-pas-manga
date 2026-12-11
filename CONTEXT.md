@@ -96,6 +96,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | --- | --- | --- |
 | Élément | `element` | Une partie de la case à dessiner, en plus du personnage principal : `personnage`, `bulle`, `texte`, `onomatopee`, `decor`, `trame`, `effet`. Champ `elements` du format d'analyse v2. |
 | Partie d'élément | `partie` (dans `elements[].parties`) | Un geste du croquis d'un élément (la tête de Sasuke, une ligne de texte), défini par des polygones (REQ-147). Même nom que la partie du personnage : même rôle. |
+| Consigne par défaut | `CONSIGNES_PAR_DEFAUT` (`composer.py`) | L'outil et le texte qu'affiche l'étape de croquis d'un élément, ou d'une partie d'élément, qui ne les donne pas : ceux de son type (REQ-149). Un champ déclaré remplace seulement ce champ. |
 | Finition d'un élément | — | L'étape « Repasser et noircir : <titre> » d'un élément : son trait repassé, puis ses aplats (REQ-148). Remplace « le reste de la case ». |
 | Fidélité entière | — | Toute l'encre de la case dans le cadre est dessinée, éléments compris, sans pixel ajouté (porte M2). |
 | Zone grossière | `zone` | Polygone, ligne ou point d'une analyse. Synonyme écarté : masque. Un masque au pixel est refusé (REQ-64). |
