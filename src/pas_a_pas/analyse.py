@@ -54,6 +54,18 @@ Polygone = tuple[tuple[float, float], ...]
 
 
 @dataclass(frozen=True)
+class Partie:
+    """Partie d'un élément : un geste de son croquis, avec son étape (REQ-147)."""
+
+    id: str
+    titre: str
+    polygones: tuple[Polygone, ...]
+    outil: str | None = None
+    texte: str | None = None
+    pourquoi: str | None = None
+
+
+@dataclass(frozen=True)
 class Element:
     """Partie de la case à dessiner en plus du personnage principal (technical.md §4.7)."""
 
@@ -64,6 +76,7 @@ class Element:
     outil: str | None = None
     texte: str | None = None
     pourquoi: str | None = None
+    parties: tuple[Partie, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -114,7 +127,13 @@ _FORMAT: dict[str, Any] = {
         }
     ],
     "sequence_croquis": None,
-    "elements": [{**dict.fromkeys(("id", "type", "titre", "polygones")), **_CONSIGNES}],
+    "elements": [
+        {
+            **dict.fromkeys(("id", "type", "titre", "polygones")),
+            **_CONSIGNES,
+            "parties": [{**dict.fromkeys(("id", "titre", "polygones")), **_CONSIGNES}],
+        }
+    ],
 }
 
 
@@ -211,6 +230,28 @@ def _refuser_balises(chemin: str, chaine: str) -> None:
             )
 
 
+def _polygones(polygones: Any) -> tuple[Polygone, ...]:
+    return tuple(tuple((x, y) for x, y in polygone) for polygone in polygones)
+
+
+def _lire_partie(p: Mapping[str, Any], element: str, rang: int) -> Partie:
+    """Lit la partie `parties[rang]` de l'élément `element` ; refuse un champ obligatoire absent."""
+    for champ in ("id", "titre", "polygones"):
+        if champ not in p:
+            raise AnalyseInvalide(
+                f"La partie parties[{rang}] de l'élément « {element} » n'a pas de champ "
+                f"« {champ} »."
+            )
+    return Partie(
+        id=p["id"],
+        titre=p["titre"],
+        polygones=_polygones(p["polygones"]),
+        outil=p.get("outil"),
+        texte=p.get("texte"),
+        pourquoi=p.get("pourquoi"),
+    )
+
+
 TYPES_D_ELEMENT = ("personnage", "bulle", "texte", "onomatopee", "decor", "trame", "effet")
 
 
@@ -228,10 +269,11 @@ def _lire_element(e: Mapping[str, Any], rang: int) -> Element:
         id=e["id"],
         type=e["type"],
         titre=e["titre"],
-        polygones=tuple(tuple((x, y) for x, y in polygone) for polygone in e["polygones"]),
+        polygones=_polygones(e["polygones"]),
         outil=e.get("outil"),
         texte=e.get("texte"),
         pourquoi=e.get("pourquoi"),
+        parties=tuple(_lire_partie(p, e["id"], i) for i, p in enumerate(e.get("parties", []))),
     )
 
 
@@ -269,11 +311,23 @@ def lire_analyse(donnees: Mapping[str, Any]) -> Analyse:
     elements = tuple(_lire_element(e, i) for i, e in enumerate(donnees.get("elements", [])))
     sequence_croquis = tuple(donnees.get("sequence_croquis", []))
     for element in elements:
-        if element.id not in sequence_croquis:
+        if element.parties and element.id in sequence_croquis:
+            raise AnalyseInvalide(
+                f"L'élément « {element.id} » a des parties : retire-le de « sequence_croquis » et "
+                "place-y chacune de ses parties."
+            )
+        if element.id not in sequence_croquis and not element.parties:
             raise AnalyseInvalide(
                 f"L'élément « {element.id} » manque à « sequence_croquis » : place-le dans la "
                 "séquence, à l'endroit où il se dessine."
             )
+        for partie in element.parties:
+            if partie.id not in sequence_croquis:
+                raise AnalyseInvalide(
+                    f"La partie « {partie.id} » de l'élément « {element.id} » manque à "
+                    "« sequence_croquis » : place-la dans la séquence, à l'endroit où elle se "
+                    "dessine."
+                )
     return Analyse(
         cadre=cadre,
         reperes=reperes,

@@ -256,7 +256,9 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
 
     PW = A.get("pourquoi", {})
     P = {p["id"]: p for p in A["parties"]}
-    EL = {e["id"]: e for e in A.get("elements", [])}
+    # Les étapes de croquis des éléments : l'élément, ou chacune de ses parties (REQ-147).
+    EL = {p["id"]: p for e in A.get("elements", []) for p in e.get("parties") or [e]}
+    ids_elements = {e["id"] for e in A.get("elements", [])}
 
     def croquis(k: str) -> list[str]:
         """Les masques du croquis de `k` : un élément y montre aussi ses petits traits."""
@@ -449,7 +451,7 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
     head = [k for k in done if k in P and P[k].get("groupe") == "tete"]
     body = [k for k in done if k in P and k not in head]
     apk = [k for k in E.M if k.startswith("_aplat_")]
-    ap_reste = [k for k in apk if k[7:] in EL]
+    ap_reste = [k for k in apk if k[7:] in ids_elements]
     ap_head = [k for k in apk if k[7:] in P and P[k[7:]].get("groupe") == "tete"]
     ap_body = [k for k in apk if k not in ap_head + ap_reste]
 

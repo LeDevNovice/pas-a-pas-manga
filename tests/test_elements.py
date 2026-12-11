@@ -320,6 +320,105 @@ def test_req61_l_encre_hors_du_cadre_ne_compte_pas(tmp_path: Path) -> None:
     assert encre_non_dessinee(tmp_path, analyse) == 0
 
 
+def p2_en_parties(
+    haut: list[list[int]], bas: list[list[int]], sequence: list[str]
+) -> dict[str, Any]:
+    """L'analyse entière où `p2` déclare deux parties, `p2h` (zone `haut`) et `p2b` (zone `bas`),
+    avec la séquence donnée."""
+    analyse = analyse_entiere()
+    analyse["elements"][2]["parties"] = [
+        {"id": "p2h", "titre": "Le haut du second personnage", "polygones": [haut]},
+        {"id": "p2b", "titre": "Le bas du second personnage", "polygones": [bas]},
+    ]
+    analyse["sequence_croquis"] = sequence
+    return analyse
+
+
+SEQUENCE_EN_PARTIES = ["p1", "b1", "t1", "p2h", "p2b", "tr1"]
+
+
+def test_ca147_une_etape_par_partie_dans_l_ordre_qui_reunissent_le_croquis_de_p2(
+    tmp_path: Path,
+) -> None:
+    """REQ-147 CA-147 : avec `p2h` (y = 75 à 119) et `p2b` (y = 120 à 164), deux étapes portent
+    leurs titres, dans cet ordre, aucune n'est vide, et leurs pixels réunis sont ceux de l'étape de
+    croquis de `p2` sans parties."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    sans_parties = etape(composer(tmp_path / "a", analyse_entiere()), "Le second personnage")
+    analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
+    etapes = composer(tmp_path / "b", analyse)
+    ordre = titres(etapes)
+    haut = etape(etapes, "Le haut du second personnage")
+    bas = etape(etapes, "Le bas du second personnage")
+    assert ordre.index("Le haut du second personnage") + 1 == ordre.index(
+        "Le bas du second personnage"
+    )
+    assert "Le second personnage" not in ordre
+    assert haut and bas
+    assert haut | bas == sans_parties
+    assert haut == {(y, x) for y, x in sans_parties if y <= 119}
+
+
+def test_req147_l_encre_hors_des_zones_des_parties_va_a_la_plus_proche(tmp_path: Path) -> None:
+    """REQ-147 (technical.md §4.7) : l'encre de l'élément qui n'est dans la zone d'aucune de ses
+    parties va à la plus proche ; ici `p2h` (y = 75 à 99) et `p2b` (y = 140 à 164) laissent y = 100
+    à 139 hors de toute zone."""
+    analyse = p2_en_parties(rect(195, 75, 244, 99), rect(195, 140, 244, 164), SEQUENCE_EN_PARTIES)
+    etapes = composer(tmp_path, analyse)
+    haut = etape(etapes, "Le haut du second personnage")
+    bas = etape(etapes, "Le bas du second personnage")
+    assert (110, 200) in haut and (110, 200) not in bas
+    assert (130, 200) in bas and (130, 200) not in haut
+
+
+def test_req147_une_encre_dans_deux_zones_va_a_la_premiere_partie(tmp_path: Path) -> None:
+    """REQ-147 (technical.md §4.7) : l'encre dans les zones de deux parties va à la première
+    déclarée ; ici `p2h` (y = 75 à 139) recouvre `p2b` (y = 120 à 164) de y = 120 à 139."""
+    analyse = p2_en_parties(rect(195, 75, 244, 139), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
+    etapes = composer(tmp_path, analyse)
+    assert (130, 200) in etape(etapes, "Le haut du second personnage")
+    assert (130, 200) not in etape(etapes, "Le bas du second personnage")
+
+
+def test_req147_avec_des_parties_toute_l_encre_est_dessinee(tmp_path: Path) -> None:
+    """REQ-147 REQ-60 REQ-61 : avec les parties de CA-147, les 9 736 px restent dessinés, aucun
+    pixel n'est ajouté, et le décompte vaut 0."""
+    analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
+    sortie = construire(tmp_path, analyse)
+    dessine = {(y, x) for _, dessin in sortie["etapes"] for y, x in dessin}
+    assert dessine == pixels(ENCRE)
+    assert sortie["encre_non_dessinee"] == 0
+
+
+def test_req147_l_aplat_d_un_element_en_parties_reste_apres_le_personnage(tmp_path: Path) -> None:
+    """REQ-147 (technical.md §4.7 : la finition reste une étape par élément) : avec les parties de
+    CA-147, l'aplat de p2 est rempli après ceux du personnage, et le trait de ses parties repassé
+    après le corps, comme sans parties."""
+    analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
+    etapes = composer(tmp_path, analyse)
+    assert etape(etapes, "Les aplats : le reste de la case") == pixels(P2)
+    assert etape(etapes, "Les aplats : le corps") == pixels(P1)
+    repasse = etape(etapes, "Repasser le trait : le reste de la case")
+    assert (80, 200) in repasse and (159, 200) in repasse
+
+
+@pytest.mark.parametrize(
+    ("sequence", "nom"),
+    [(["p1", "b1", "t1", "p2h", "tr1"], "p2b"), (["p1", "b1", "t1", "p2", "tr1"], "p2")],
+)
+def test_ca147_le_moteur_refuse_une_sequence_fausse_et_nomme(
+    tmp_path: Path, sequence: list[str], nom: str
+) -> None:
+    """REQ-147 CA-147 : avec `p1, b1, t1, p2h, tr1`, le moteur refuse l'analyse par un message qui
+    nomme `p2b` ; avec `p1, b1, t1, p2, tr1`, par un message qui nomme `p2`."""
+    analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), sequence)
+    resultat = lancer(tmp_path, analyse)
+    assert resultat.returncode != 0
+    assert "AnalyseInvalide" in resultat.stderr
+    assert f"« {nom} »" in resultat.stderr.strip().splitlines()[-1]
+
+
 def case_grise() -> tuple[npt.NDArray[np.uint8], Masque, Masque]:
     """La case de CA-145 : 300 × 200 px de papier gris à 200, un trait d'un pixel à 150 de x = 20 à
     279, y = 100, et un aplat à 40 de x = 20 à 39, y = 20 à 39 ; rend la case, le trait et

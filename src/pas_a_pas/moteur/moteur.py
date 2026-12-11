@@ -34,13 +34,17 @@ class Moteur:
             if len(p)>=3: cv2.fillPoly(m,[np.array(p,np.int32)],1)
         return m.astype(bool)
     def cm(self,x,y): return ((x-self.x0)/self.ppc,(y-self.y0)/self.ppc)
-    def _parts(self):
-        P=self.A['parties']; lab=np.full((self.H,self.W),-1,np.int16)
+    def etiquettes(self,P):
+        """Rang, pour chaque pixel, de la première partie de `P` dont la zone le contient, sinon de la plus proche."""
+        lab=np.full((self.H,self.W),-1,np.int16)
         for i,p in reversed(list(enumerate(P))):
             lab[self.poly_mask(p['polygones'])]=i
         from scipy import ndimage
         if (lab<0).any() and (lab>=0).any():
             _,(iy,ix)=ndimage.distance_transform_edt(lab<0,return_indices=True); lab=lab[iy,ix]
+        return lab
+    def _parts(self):
+        P=self.A['parties']; lab=self.etiquettes(P)
         self.lab=lab; self.M={}
         g=self.garde; ap=self.ap&g
         self.morceaux=decouper_aplats(ap,[s.points for s in lire_analyse(self.A).separations])
@@ -62,13 +66,18 @@ class Moteur:
     def _elements(self):
         """Masques des éléments (technical.md §4.7) : l'encre du cadre hors du personnage va au premier
         élément dont la zone la contient. Comme pour une partie : trait et contour des aplats sous son id,
-        aplats sous `_aplat_<id>`, petits traits sous `_petits_<id>` et dans `_hachures`."""
+        aplats sous `_aplat_<id>`, petits traits sous `_petits_<id>` et dans `_hachures`. Un élément qui a des
+        parties (REQ-147) partage son trait et ses petits traits entre elles, sous leurs ids, par la règle des parties
+        du personnage ; ses aplats restent sous `_aplat_<id de l'élément>`."""
         pris=self.perso.copy()
         for e in self.A.get('elements',[]):
             z=self.poly_mask(e['polygones'])&self.cadre&~pris; pris|=z
             a=self.ap&z; small=self.small&z
-            self.M[e['id']]=(self.lines&z&~small)|(a&~(cv2.erode(a.astype(np.uint8),np.ones((5,5),np.uint8))>0))
-            self.M['_petits_'+e['id']]=small
+            trait=(self.lines&z&~small)|(a&~(cv2.erode(a.astype(np.uint8),np.ones((5,5),np.uint8))>0))
+            parties=e.get('parties') or [e]
+            lab=self.etiquettes(parties) if len(parties)>1 else np.zeros((self.H,self.W),np.int16)
+            for i,p in enumerate(parties):
+                self.M[p['id']]=trait&(lab==i); self.M['_petits_'+p['id']]=small&(lab==i)
             if a.any(): self.M['_aplat_'+e['id']]=a
             self.M['_hachures']=self.M['_hachures']|small
     def encre_non_dessinee(self,cles):

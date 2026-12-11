@@ -533,7 +533,7 @@
           "message": "feat: split an element into parts, one sketch step each",
           "content": "REQ-147 (CA-147) dans `analyse.py` (lecture de `elements[].parties`, refus nommés) et `moteur.py` (encre de l'élément partagée entre ses parties par la règle des parties du personnage), technical.md §4.7 « Parties d'un élément ». Un élément sans `parties` reste lu et dessiné comme avant.",
           "verification": "`uv run --frozen pytest tests/test_elements.py tests/test_analyse.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.15",

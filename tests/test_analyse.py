@@ -13,7 +13,15 @@ from PIL import Image
 
 import pas_a_pas.analyse
 import pas_a_pas.moteur
-from pas_a_pas.analyse import AnalyseInvalide, Cadre, Element, Separation, echelle, lire_analyse
+from pas_a_pas.analyse import (
+    AnalyseInvalide,
+    Cadre,
+    Element,
+    Partie,
+    Separation,
+    echelle,
+    lire_analyse,
+)
 
 
 def cadre_json(**valeurs: Any) -> dict[str, Any]:
@@ -362,3 +370,65 @@ def test_req63_un_element_absent_de_la_sequence_est_refuse_et_nomme() -> None:
         lire_analyse(analyse_v2(b1, t1, sequence_croquis=["b1"]))
     with pytest.raises(AnalyseInvalide, match="« b1 »"):
         lire_analyse(analyse_v2(b1))
+
+
+P2_EN_PARTIES = {
+    "id": "p2",
+    "type": "personnage",
+    "titre": "Sasuke",
+    "polygones": CARRE,
+    "parties": [
+        {"id": "p2h", "titre": "La tête de Sasuke", "polygones": CARRE, "outil": "HB"},
+        {"id": "p2b", "titre": "Le buste de Sasuke", "polygones": CARRE},
+    ],
+}
+
+
+def test_req147_lit_les_parties_d_un_element_dans_l_ordre() -> None:
+    """REQ-147 (technical.md §4.7, parties d'un élément) : chaque partie est lue avec son id, son
+    titre et ses polygones ; `outil`, `texte` et `pourquoi` sont facultatifs. Ce sont les parties,
+    pas l'élément, qui entrent dans la séquence."""
+    analyse = lire_analyse(analyse_v2(P2_EN_PARTIES, sequence_croquis=["p2h", "p2b"]))
+    carre = (((0, 0), (9, 0), (9, 9), (0, 9)),)
+    assert analyse.elements[0].parties == (
+        Partie(id="p2h", titre="La tête de Sasuke", polygones=carre, outil="HB"),
+        Partie(id="p2b", titre="Le buste de Sasuke", polygones=carre),
+    )
+
+
+def test_req147_un_element_sans_parties_n_en_a_aucune() -> None:
+    """REQ-147 : un élément sans `parties` se lit comme avant."""
+    b1 = {"id": "b1", "type": "bulle", "titre": "La bulle", "polygones": CARRE}
+    assert lire_analyse(analyse_v2(b1, sequence_croquis=["b1"])).elements[0].parties == ()
+
+
+def test_req147_une_partie_absente_de_la_sequence_est_refusee_et_nommee() -> None:
+    """REQ-147 : si une partie d'un élément manque à la séquence, l'analyse est refusée par un
+    message qui nomme la partie."""
+    with pytest.raises(AnalyseInvalide, match="« p2b »"):
+        lire_analyse(analyse_v2(P2_EN_PARTIES, sequence_croquis=["p2h"]))
+
+
+def test_req147_l_element_a_parties_dans_la_sequence_est_refuse_et_nomme() -> None:
+    """REQ-147 : si la séquence nomme un élément qui a des parties, l'analyse est refusée par un
+    message qui nomme l'élément."""
+    with pytest.raises(AnalyseInvalide, match="« p2 »"):
+        lire_analyse(analyse_v2(P2_EN_PARTIES, sequence_croquis=["p2h", "p2b", "p2"]))
+
+
+@pytest.mark.parametrize("champ", ["id", "titre", "polygones"])
+def test_req147_une_partie_sans_champ_obligatoire_est_refusee(champ: str) -> None:
+    """REQ-147 (technical.md §4.7) : une partie d'élément a un id, un titre et des polygones."""
+    partie = {"id": "p2h", "titre": "La tête", "polygones": CARRE}
+    del partie[champ]
+    element = {**P2_EN_PARTIES, "parties": [partie]}
+    with pytest.raises(AnalyseInvalide, match=f"« {champ} »"):
+        lire_analyse(analyse_v2(element, sequence_croquis=["p2h"]))
+
+
+def test_req64_un_champ_inconnu_dans_une_partie_d_element_est_refuse() -> None:
+    """REQ-64 : une partie d'élément n'a que les champs du format."""
+    partie = {"id": "p2h", "titre": "La tête", "polygones": CARRE, "masque": [[1]]}
+    element = {**P2_EN_PARTIES, "parties": [partie]}
+    with pytest.raises(AnalyseInvalide, match="elements\\[0\\]\\.parties\\[0\\]\\.masque"):
+        lire_analyse(analyse_v2(element, sequence_croquis=["p2h"]))
