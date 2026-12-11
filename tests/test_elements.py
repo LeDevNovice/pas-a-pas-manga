@@ -186,29 +186,35 @@ def test_le_texte_declare_avant_sa_bulle_garde_ses_40_px(tmp_path: Path) -> None
     assert not etape(etapes, "La bulle du haut") & pixels(T1)
 
 
-def test_le_trait_des_elements_est_repasse_apres_le_corps(tmp_path: Path) -> None:
-    """REQ-62 (décision Q7) : « Repasser le trait : le reste de la case » vient après le corps et
-    repasse le trait des éléments : la bulle, le texte et le bord de l'aplat de p2."""
-    etapes = composer(tmp_path, analyse_entiere())
-    ordre = titres(etapes)
-    reste = "Repasser le trait : le reste de la case"
-    assert ordre.index(reste) == ordre.index("Repasser le trait : le corps") + 1
-    repasse = etape(etapes, reste)
-    assert pixels(B1) | pixels(T1) <= repasse
-    # Rien du personnage, déjà repassé ; de p2, le bord de l'aplat, pas son intérieur. (Un point de
-    # la trame, (184, 0), y figure : `couches.py` laisse sa première petite composante aux traits.)
-    assert repasse <= pixels(ENCRE & ~P1)
-    assert (80, 200) in repasse and (120, 220) not in repasse
+FINITION = "Repasser et noircir : "
 
 
-def test_les_aplats_des_elements_viennent_apres_ceux_du_personnage(tmp_path: Path) -> None:
-    """REQ-62 (décision Q7) : « Les aplats : le reste de la case » vient après les aplats du
-    personnage et remplit l'aplat de p2, sans rien du personnage."""
+def test_ca148_une_finition_par_element_apres_les_aplats_dans_l_ordre(tmp_path: Path) -> None:
+    """REQ-148 CA-148 REQ-62 : les étapes « Repasser et noircir » de b1, t1 et p2 suivent les
+    aplats du personnage, dans cet ordre (celui de la séquence, pas celui de `elements`), et portent
+    leurs titres ; tr1, faite de points, n'en a pas ; aucune étape ne s'appelle « … : le reste de la
+    case »."""
+    ordre = titres(composer(tmp_path, analyse_entiere()))
+    corps = ordre.index("Les aplats : le corps")
+    assert ordre[corps + 1 : corps + 4] == [
+        FINITION + "La bulle du haut",
+        FINITION + "Le texte de la bulle",
+        FINITION + "Le second personnage",
+    ]
+    assert [t for t in ordre if t.startswith(FINITION)] == ordre[corps + 1 : corps + 4]
+    assert not [t for t in ordre if t.endswith("le reste de la case")]
+
+
+def test_ca148_chaque_finition_dessine_le_trait_puis_les_aplats_de_son_element(
+    tmp_path: Path,
+) -> None:
+    """REQ-148 CA-148 REQ-62 : la finition de p2, une étape qui le nomme, dessine ses 3 200 px (le
+    bord de l'aplat et son intérieur) ; celles de b1 et t1, leurs 196 et 40 px."""
     etapes = composer(tmp_path, analyse_entiere())
-    ordre = titres(etapes)
-    reste = "Les aplats : le reste de la case"
-    assert ordre.index(reste) == ordre.index("Les aplats : le corps") + 1
-    assert etape(etapes, reste) == pixels(P2)
+    assert len(pixels(P2)) == 3200
+    assert etape(etapes, FINITION + "Le second personnage") == pixels(P2)
+    assert etape(etapes, FINITION + "La bulle du haut") == pixels(B1)
+    assert etape(etapes, FINITION + "Le texte de la bulle") == pixels(T1)
 
 
 def test_la_trame_a_son_croquis_puis_ses_petits_traits_vont_aux_hachures(tmp_path: Path) -> None:
@@ -217,8 +223,7 @@ def test_la_trame_a_son_croquis_puis_ses_petits_traits_vont_aux_hachures(tmp_pat
     etapes = composer(tmp_path, analyse_entiere())
     assert etape(etapes, "La trame du bas") == pixels(TR1)
     hachures = etape(etapes, "Les hachures")
-    assert hachures <= pixels(TR1)
-    assert hachures | etape(etapes, "Repasser le trait : le reste de la case") >= pixels(TR1)
+    assert hachures == pixels(TR1)
 
 
 def test_ca60_chacun_des_9736_px_est_dessine_sans_pixel_ajoute(tmp_path: Path) -> None:
@@ -392,15 +397,15 @@ def test_req147_avec_des_parties_toute_l_encre_est_dessinee(tmp_path: Path) -> N
 
 
 def test_req147_l_aplat_d_un_element_en_parties_reste_apres_le_personnage(tmp_path: Path) -> None:
-    """REQ-147 (technical.md §4.7 : la finition reste une étape par élément) : avec les parties de
-    CA-147, l'aplat de p2 est rempli après ceux du personnage, et le trait de ses parties repassé
-    après le corps, comme sans parties."""
+    """REQ-147 REQ-148 (technical.md §4.7 : la finition reste une étape par élément) : avec les
+    parties de CA-147, p2 a une seule finition, après les aplats du personnage, qui repasse le trait
+    de ses deux parties et remplit son aplat : ses 3 200 px."""
     analyse = p2_en_parties(rect(195, 75, 244, 119), rect(195, 120, 244, 164), SEQUENCE_EN_PARTIES)
     etapes = composer(tmp_path, analyse)
-    assert etape(etapes, "Les aplats : le reste de la case") == pixels(P2)
+    ordre = titres(etapes)
+    assert ordre[ordre.index("Les aplats : le corps") + 3] == FINITION + "Le second personnage"
+    assert etape(etapes, FINITION + "Le second personnage") == pixels(P2)
     assert etape(etapes, "Les aplats : le corps") == pixels(P1)
-    repasse = etape(etapes, "Repasser le trait : le reste de la case")
-    assert (80, 200) in repasse and (159, 200) in repasse
 
 
 @pytest.mark.parametrize(

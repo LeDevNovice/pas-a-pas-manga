@@ -540,7 +540,7 @@
           "message": "feat: finish each element in its own step",
           "content": "REQ-148 (CA-148) dans `composer.py` (technical.md §4.7 « Phases ») : une étape « Repasser et noircir : <titre> » par élément, trait puis aplats, après « Les aplats : le corps », dans l'ordre de la séquence ; aucune pour un élément fait seulement de hachures ; les deux étapes « … : le reste de la case » sont retirées. REQ-60 à REQ-63 restent vérifiées.",
           "verification": "`uv run --frozen pytest tests/test_elements.py` vert ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.16",

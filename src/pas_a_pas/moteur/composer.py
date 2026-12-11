@@ -258,7 +258,6 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
     P = {p["id"]: p for p in A["parties"]}
     # Les étapes de croquis des éléments : l'élément, ou chacune de ses parties (REQ-147).
     EL = {p["id"]: p for e in A.get("elements", []) for p in e.get("parties") or [e]}
-    ids_elements = {e["id"] for e in A.get("elements", [])}
 
     def croquis(k: str) -> list[str]:
         """Les masques du croquis de `k` : un élément y montre aussi ses petits traits."""
@@ -451,9 +450,14 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
     head = [k for k in done if k in P and P[k].get("groupe") == "tete"]
     body = [k for k in done if k in P and k not in head]
     apk = [k for k in E.M if k.startswith("_aplat_")]
-    ap_reste = [k for k in apk if k[7:] in ids_elements]
     ap_head = [k for k in apk if k[7:] in P and P[k[7:]].get("groupe") == "tete"]
-    ap_body = [k for k in apk if k not in ap_head + ap_reste]
+    ap_body = [k for k in apk if k[7:] in P and k not in ap_head]
+    perso = head + body
+    # Les éléments dans l'ordre de la séquence : celui de leur première étape de croquis (REQ-148).
+    elements = sorted(
+        A.get("elements", []),
+        key=lambda e: min(done.index(p["id"]) for p in e.get("parties") or [e]),
+    )
 
     def nxt() -> str:
         nonlocal n
@@ -487,18 +491,6 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
         ik=head,
         nw=body,
     )
-    if reste:
-        st(
-            nxt(),
-            "Repasser le trait : le reste de la case",
-            "B à 2B",
-            "<ul><li>Même règle pour tout ce qui entoure le personnage : un seul passage, d'un"
-            " trait décidé.</li></ul>",
-            "Le personnage d'abord, puis ce qui l'entoure.",
-            cd=["cadre"],
-            ik=head + body,
-            nw=reste,
-        )
     if ap_head:
         st(
             nxt(),
@@ -508,7 +500,8 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
             " remplis par couches croisées légères.</li></ul>",
             "Les aplats viennent après le trait dans la chaîne du manga.",
             cd=["cadre"],
-            ik=done,
+            sk=croquis_reste,
+            ik=perso,
             nw=ap_head,
         )
     if ap_body:
@@ -520,20 +513,39 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
             " brouillon sous ta main.</li></ul>",
             "Du plus grand au plus petit.",
             cd=["cadre"],
-            ik=done + ap_head,
+            sk=croquis_reste,
+            ik=perso + ap_head,
             nw=ap_body,
         )
-    if ap_reste:
+    # La finition de chaque élément : son trait repassé, puis ses aplats (REQ-148) ; aucune pour
+    # un élément fait seulement de hachures. Ses hachures restent au croquis jusqu'aux hachures.
+    fini = perso + ap_head + ap_body
+    for i, e in enumerate(elements):
+        trait = [p["id"] for p in e.get("parties") or [e]]
+        aplat = [k for k in ["_aplat_" + e["id"]] if k in E.M]
+        if not any(E.M[k].any() for k in trait + aplat):
+            continue
+        a_venir = [p["id"] for f in elements[i + 1 :] for p in f.get("parties") or [f]]
         st(
             nxt(),
-            "Les aplats : le reste de la case",
-            "4B à 6B",
-            "<ul><li>Même méthode pour les zones noires autour du personnage.</li></ul>",
-            "Le personnage d'abord, puis ce qui l'entoure.",
+            "Repasser et noircir : " + e["titre"],
+            "B à 2B" + (", puis 4B à 6B" if aplat else ""),
+            "<ul><li>Repasse son trait <b>une seule fois</b>, d'un trait décidé.</li>"
+            + (
+                "<li>Puis remplis ses zones noires : le bord avec une pointe bien taillée, puis"
+                " des couches croisées légères.</li>"
+                if aplat
+                else ""
+            )
+            + "</ul>",
+            "Un élément à la fois : chaque finition se fait d'une traite.",
             cd=["cadre"],
-            ik=done + ap_head + ap_body,
-            nw=ap_reste,
+            sk=[m for k in a_venir for m in croquis(k)]
+            + ["_petits_" + k for k in reste if k not in a_venir],
+            ik=fini,
+            nw=trait + aplat,
         )
+        fini = fini + trait + aplat
     if E.M["_hachures"].sum() > 0:
         st(
             nxt(),
