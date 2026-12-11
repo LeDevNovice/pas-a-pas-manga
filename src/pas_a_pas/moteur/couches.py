@@ -38,7 +38,8 @@ def calculer_couches(case: npt.NDArray[np.uint8]) -> dict[str, npt.NDArray[np.ui
     aplats=(cv2.dilate(aplats,np.ones((3,3),np.uint8))&ink)
     lines=ink.copy(); lines[aplats==1]=0
     n,lab,st,_=cv2.connectedComponentsWithStats(lines,8)
-    diag=np.hypot(st[:,2],st[:,3]); small=(np.isin(lab,np.where(diag<22)[0][1:])&(lines==1)).astype(np.uint8)
+    diag=np.hypot(st[:,2],st[:,3]); diag[0]=np.inf  # label 0 : le fond, jamais une hachure
+    small=(np.isin(lab,np.where(diag<22)[0])&(lines==1)).astype(np.uint8)
     return {'ink':ink,'aplats':aplats,'lines':lines,'small':small}
 if __name__=='__main__':
     im=cv2.imread('case.jpg',cv2.IMREAD_GRAYSCALE); H,W=im.shape

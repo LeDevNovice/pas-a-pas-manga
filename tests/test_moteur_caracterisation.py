@@ -194,7 +194,7 @@ def test_couches_comptes(dossier: Path) -> None:
     """Caractérisation : couches.py affiche la taille et les comptes de chaque couche."""
     sortie = lancer(dossier, "couches.py")
     # encre : 4 800 + 249 + 251 + 301 + 356 + 2 × 10 ; aplats : 4 800 + 251 + 301 + 356.
-    assert sortie == "taille 200 100 encre 5977 aplats 5708 traits 269 petits 10\n"
+    assert sortie == "taille 200 100 encre 5977 aplats 5708 traits 269 petits 20\n"
     for nom in ("aplats", "traits", "petits"):
         assert (dossier / f"couche_{nom}.png").is_file()
 
@@ -233,11 +233,11 @@ def test_couches_rectangle_entier_en_aplat(dossier: Path) -> None:
     assert pixels(c["aplats"] & RECTANGLE) == pixels(RECTANGLE)
 
 
-def test_couches_premiere_hachure_ecartee(dossier: Path) -> None:
-    """Caractérisation : des deux hachures, la première trouvée est écartée."""
+def test_couches_chaque_hachure_comptee(dossier: Path) -> None:
+    """Glossaire « Hachure » (CONTEXT.md) : tout trait court et isolé est une hachure, la première
+    trouvée comprise (corrigé avant M4.15 : elle était écartée et restait au trait, REQ-148)."""
     c = couches(dossier)
-    assert not (c["small"] & HACHURE_1).any()
-    assert pixels(c["small"]) == pixels(HACHURE_2)
+    assert pixels(c["small"]) == pixels(HACHURE_1 | HACHURE_2)
 
 
 def test_attribution_aplats_par_morceau(dossier: Path) -> None:
@@ -295,13 +295,13 @@ def test_verifier_parties(dossier: Path) -> None:
     sortie = lancer(dossier, "verifier.py", "parties")
     # cheveux : le bloc de 249 px, plus le bord (5 px d'épaisseur) de ses quatre aplats, dont le
     # morceau x = 40 à 100 (2 440 − 57 × 36 = 388 px) et le reste de 79 px (62 px) ;
-    # vetement : la première hachure (10 px), plus le bord du morceau x = 101 à 159
-    # (2 360 − 55 × 36 = 380 px).
+    # vetement : le bord du morceau x = 101 à 159 (2 360 − 55 × 36 = 380 px) ; les deux hachures
+    # (2 × 10 px) vont aux hachures.
     assert sortie == (
         "verif_parties.jpg | échelle 20.0 px/cm | encre du personnage non couverte : 0 px\n"
         "  cheveux               883 px\n"
-        "  vetement              390 px\n"
-        "  (hachures)             10 px\n"
+        "  vetement              380 px\n"
+        "  (hachures)             20 px\n"
     )
 
 
@@ -315,8 +315,6 @@ def test_mesurer_partie(dossier: Path) -> None:
     assert lancer(dossier, "mesurer.py", "vetement") == (
         "380 px : gauche (101,30)px=(5.0;1.5)cm | droite (159,30)px=(8.0;1.5)cm"
         " | haut (101,30)px=(5.0;1.5)cm | bas (101,69)px=(5.0;3.5)cm\n"
-        "10 px : gauche (180,10)px=(9.0;0.5)cm | droite (189,10)px=(9.4;0.5)cm"
-        " | haut (180,10)px=(9.0;0.5)cm | bas (180,10)px=(9.0;0.5)cm\n"
     )
 
 
@@ -378,6 +376,7 @@ def test_construire(dossier: Path) -> None:
 # SHA-256 des images d'étape (JPEG, qualité 82) écrites par construire.py sur la case synthétique,
 # relevées en M3.9 quand la police passe en mise en page BASIC (identité avec Pyodide, REQ-50).
 # Avant M3.9, seul le texte des images différait : les tracés étaient ceux d'avant M3.6.
+# Avant M4.15, 09 à 14 dessinaient la première hachure au vêtement : elle va désormais aux hachures.
 IMAGES_ETAPES = {
     "01": "3bab81601d833e34a0b482d40474c7d7308dfc7241ca22952dd22aae7acbc972",
     "02": "52f53fe41fdb0f63c7604a23eb6c30d39adb9fc0435ede2eda8f6fbb4e90f2df",
@@ -387,12 +386,12 @@ IMAGES_ETAPES = {
     "06": "8bc196e279c79bcce2f613b9041a87a5a11651b7022742f09e4db1236b648526",
     "07": "2e482492c919a9be2f0538252a1ff7c655750684989cb7b61911bc1851c37084",
     "08": "df7455e3defe828c5c6b23315925a91338f19fb0562e9971a810121a2e8c82cb",
-    "09": "3dc7efad0f72d2b461e1466fefff7b5fa3598dc11a1d81a05fa6336e76c6f9b9",
-    "10": "42010d6756f5de80c746886240ef078a014dd7c8f03a15c0ba485a4c7525d965",
-    "11": "f4c624c0dd0d28a8ae0661bfa692c46bbc0faca60f289ac5054e60cf3e299f66",
-    "12": "c98aa9421e76c2d8e3f8a96da4f55bd9ad6dd823ebb5384755705ebd5fab022e",
-    "13": "aa4b0e8176288a6ac6c64e94c82febfee4af716e758458711417297376dd26ee",
-    "14": "65c7438464d230e6729e5e10aa579a3c2ae2fcc58a92fbeaa0f67b50839ea866",
+    "09": "b9613b264854dee7d6d58dd6faf3a237c0692d578c8a377245ab3815541cc2c0",
+    "10": "6b61ff5717012228799284933c7dbdbf70868c67b5d073804346cefb055a24c8",
+    "11": "c8aa6a5b893e2294a6dd12581365ff03b0d8a356c36aa445b3f1ad8aff65bd1a",
+    "12": "e6d5f9a133ff74ce094c91739627c486dd20085fe7dc2b5259475b0636a7b25c",
+    "13": "da3995aecf1ff4190efa78b91ed3e95b15a00251d837c3a190dcb75afebc4b8e",
+    "14": "c68ca0c4ca5fc5697fb704b897562822f3373fde6de05e32294fbd03137fbcd0",
     "15": "b4f064ca851f550bab0d7e244aa0f548b6f206cde7d9f55fd58bf230ed609456",
 }
 
