@@ -20,8 +20,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 import numpy.typing as npt
+import pytest
 from PIL import Image
 
 import pas_a_pas.analyse
@@ -357,3 +359,141 @@ def test_ca145_la_case_de_test_entiere_garde_ses_9736_px() -> None:
 
     case = np.where(ENCRE, 0, 255).astype(np.uint8)
     assert pixels(calculer_couches(case)["ink"].astype(bool)) == pixels(ENCRE)
+
+
+def image_etape(
+    dossier: Path, case: npt.NDArray[np.uint8], analyse: dict[str, Any], titre: str
+) -> Any:
+    """L'image RGB de l'unique étape de ce titre, composée pour `case` (niveaux de gris)."""
+    outils = dossier / "outils"
+    outils.mkdir(exist_ok=True)
+    source = Path(pas_a_pas.moteur.__file__).parent
+    for fichier in source.glob("*.py"):
+        if fichier.name != "__init__.py":
+            shutil.copy(fichier, outils / fichier.name)
+    for police in source.glob("DejaVuSans-Bold.*"):
+        shutil.copy(police, outils / police.name)
+    shutil.copy(pas_a_pas.analyse.__file__, outils / "analyse.py")
+    Image.fromarray(case).save(dossier / "case.png")
+    programme = (
+        "import json, sys\n"
+        "sys.path.insert(0, 'outils')\n"
+        "import numpy as np\n"
+        "from PIL import Image\n"
+        "from composer import composer_pas_a_pas\n"
+        "case = np.asarray(Image.open('case.png').convert('RGB'))\n"
+        "p = composer_pas_a_pas(case, json.loads(sys.argv[1]))\n"
+        "[e] = [e for e in p.etapes if e.titre == sys.argv[2]]\n"
+        "e.image.save('etape.png')\n"
+    )
+    resultat = subprocess.run(
+        [sys.executable, "-c", programme, json.dumps(analyse), titre],
+        cwd=dossier,
+        capture_output=True,
+        text=True,
+    )
+    assert resultat.returncode == 0, resultat.stderr
+    return np.asarray(Image.open(dossier / "etape.png").convert("RGB")).astype(int)
+
+
+def feuille(
+    dossier: Path,
+    case: npt.NDArray[np.uint8],
+    analyse: dict[str, Any],
+    titre: str = "Gommer et contrôle final",
+) -> Any:
+    """La feuille de l'étape de ce titre, en gris, ramenée à la taille de la case.
+
+    Le panneau « Sur ta feuille » de l'image d'étape est la feuille agrandie à 760 px de large
+    (`compose`) : on lit chaque pixel de la case au centre de son agrandissement.
+    """
+    image = image_etape(dossier, case, analyse, titre)
+    gris = np.asarray(Image.fromarray(image.astype(np.uint8)).convert("L")).astype(int)
+    largeur = 760
+    hauteur = int(HAUTEUR * largeur / LARGEUR)
+    xs = 20 + largeur + 20 + ((np.arange(LARGEUR) + 0.5) * largeur / LARGEUR).astype(int)
+    ys = 45 + ((np.arange(HAUTEUR) + 0.5) * hauteur / HAUTEUR).astype(int)
+    return gris[np.ix_(ys, xs)]
+
+
+def analyse_grise() -> dict[str, Any]:
+    """Une analyse de la case de CA-145 sans éléments : une partie `p1` couvre le trait et
+    l'aplat."""
+    analyse = analyse_entiere()
+    zone = rect(10, 10, 289, 110)
+    analyse["personnage"]["polygones"] = [zone]
+    analyse["parties"][0]["polygones"] = [zone]
+    analyse["elements"], analyse["sequence_croquis"] = [], ["p1"]
+    return analyse
+
+
+def test_ca146_la_feuille_garde_la_noirceur_du_modele(tmp_path: Path) -> None:
+    """REQ-146 CA-146 : à « Gommer et contrôle final », sur la feuille, chaque pixel de l'aplat à 40
+    est plus sombre que chaque pixel du trait à 150, chaque pixel du trait est plus sombre que le
+    blanc, et tout pixel hors de l'encre est blanc."""
+    case, trait, aplat = case_grise()
+    sheet = feuille(tmp_path, case, analyse_grise())
+    # Le rééchantillonnage de l'agrandissement déborde de 3 px de la case autour d'un tracé ; la
+    # feuille finale garde le cadre et ses tiers (x = 100 et 200, y = 67 et 133), qui ne sont pas
+    # de l'encre mais la construction de l'étape « Le cadre et les tiers ».
+    cadre = bloc(0, 299, 0, 199) & ~bloc(3, 296, 3, 196)
+    tiers = bloc(97, 103, 0, 199) | bloc(197, 203, 0, 199) | bloc(0, 299, 64, 70)
+    tiers |= bloc(0, 299, 130, 136)
+    pres = cv2.dilate((trait | aplat).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    loin = ~pres & ~cadre & ~tiers
+    assert sheet[aplat].max() < sheet[trait].min()
+    assert sheet[trait].max() < 255
+    assert sheet[loin].min() == 255
+
+
+def test_req146_un_aplat_plus_large_que_le_fond_local_reste_sombre(tmp_path: Path) -> None:
+    """REQ-146 : un aplat à 60 de 80 × 80 px, plus large que le disque du fond local, garde la
+    noirceur du modèle sur la feuille finale : α = (200 − 60) / (200 − 40) = 0,875, soit un gris
+    de 32 ; le fond local seul, sombre au cœur de l'aplat, le peindrait pâle."""
+    case, _, _ = case_grise()
+    case[bloc(200, 279, 10, 89)] = 60
+    sheet = feuille(tmp_path, case, analyse_grise())
+    interieur = bloc(205, 274, 15, 60)  # au-dessus du tiers y = 67, tracé par-dessus
+    assert sheet[interieur].max() < 40
+
+
+def test_req146_un_trait_pale_sur_un_papier_plus_clair_reste_visible(tmp_path: Path) -> None:
+    """REQ-146 : sur un papier à 250 au tiers droit de la case (le papier médian reste à 200), un
+    trait à 205, de l'encre pour REQ-145, est peint sur la feuille finale ; mesurée au papier médian
+    seul, sa noirceur serait nulle et il resterait blanc."""
+    case, _, _ = case_grise()
+    case[bloc(200, 299, 0, 199)] = 250
+    pale = bloc(230, 279, 105, 105)
+    case[pale] = 205
+    sheet = feuille(tmp_path, case, analyse_grise())
+    assert sheet[pale].max() < 230
+
+
+def test_req146_le_zoom_peint_le_trait_clair_avec_sa_noirceur(tmp_path: Path) -> None:
+    """REQ-146 : dans le zoom de l'étape de croquis de `p1`, le trait à 150 sur le papier à 200
+    n'est pas peint en rouge plein (225, 40, 25) mais en rouge pâle, à l'opacité du modèle."""
+    case, _, _ = case_grise()
+    image = image_etape(tmp_path, case, analyse_grise(), "Le corps")
+    largeur = 760
+    hauteur = int(HAUTEUR * largeur / LARGEUR)
+    haut_zoom = 45 + hauteur + 40
+    # Le zoom est centré sur le trait (x = 20 à 279) : sa colonne du milieu le traverse.
+    colonne = image[haut_zoom : haut_zoom + 500, 20 + 380 - 2 : 20 + 380 + 3]
+    rougeur = colonne[..., 0] - colonne[..., 1]
+    assert 20 < rougeur.max() < 100
+
+
+@pytest.mark.parametrize(
+    "titre",
+    # Le croquis de `p1` en rouge (étape en cours), puis en gris sous le trait de la tête.
+    ["Le corps", "Repasser le trait : la tête"],
+)
+def test_req146_le_croquis_peint_le_trait_clair_avec_sa_noirceur(
+    tmp_path: Path, titre: str
+) -> None:
+    """REQ-146 : sur la feuille, le trait à 150 sur le papier à 200 est peint à l'opacité du modèle,
+    α = 0,3125 : son gris reste au-dessus de 150, quand la couleur pleine de l'étape (rouge ou gris
+    du croquis) donne un gris de 95."""
+    case, trait, _ = case_grise()
+    sheet = feuille(tmp_path, case, analyse_grise(), titre)
+    assert 150 < sheet[trait].min() and sheet[trait].max() < 255

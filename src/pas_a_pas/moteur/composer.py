@@ -16,7 +16,7 @@ from typing import Any
 import cv2
 import numpy as np
 import numpy.typing as npt
-from couches import calculer_couches  # type: ignore[import-not-found]
+from couches import calculer_couches, noirceur  # type: ignore[import-not-found]
 from moteur import Moteur, font  # type: ignore[import-not-found]
 from PIL import Image, ImageDraw
 
@@ -84,7 +84,10 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
     Lève `AnalyseInvalide` si l'analyse est refusée.
     """
     A = analyse
-    E = Moteur(A, calculer_couches(cv2.cvtColor(case, cv2.COLOR_RGB2GRAY)))
+    gris = cv2.cvtColor(case, cv2.COLOR_RGB2GRAY)
+    couches = calculer_couches(gris)
+    E = Moteur(A, couches)
+    alpha = noirceur(gris, couches["ink"])[..., None]
 
     def sub(t: str) -> str:
         if not t:
@@ -124,6 +127,12 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
         a[m] = col
         return Image.fromarray(a)
 
+    def ink_paint(im: Image.Image, m: Any, col: Couleur) -> Image.Image:
+        """Peint `m` de la couleur `col` sur blanc, avec la noirceur du modèle (REQ-146)."""
+        a = np.array(im)
+        a[m] = np.rint(255 - alpha[m] * (255 - np.array(col, np.float64))).astype(np.uint8)
+        return Image.fromarray(a)
+
     def render(
         cons_done: Sequence[str],
         cons_now: Sequence[str],
@@ -140,11 +149,11 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
                 E.dessiner(dm, q, (160, 160, 160), 2, False)
                 E.dessiner(dp, q, (205, 205, 205), 2, False)
         for k in sketch:
-            paper = paint(paper, E.M[k], HB)
+            paper = ink_paint(paper, E.M[k], HB)
         for k in ink:
-            paper = paint(paper, E.M[k], BLACK)
+            paper = ink_paint(paper, E.M[k], BLACK)
         for k in now:
-            paper = paint(paper, E.M[k], RED)
+            paper = ink_paint(paper, E.M[k], RED)
             model = paint(model, E.M[k], RED)
         dm, dp = ImageDraw.Draw(model), ImageDraw.Draw(paper)
         for q in cons_now:
@@ -154,7 +163,7 @@ def composer_pas_a_pas(case: npt.NDArray[np.uint8], analyse: dict[str, Any]) -> 
         E.dessiner(dp, "cadre", (120, 120, 120) if erase else (205, 205, 205), 1, False)
         zm = MODEL.copy()
         for k in now:
-            zm = paint(zm, E.M[k], RED)
+            zm = ink_paint(zm, E.M[k], RED)
         dz = ImageDraw.Draw(zm)
         E.dessiner(dz, "reperes", (240, 130, 0), 1)
         for q in cons_now:

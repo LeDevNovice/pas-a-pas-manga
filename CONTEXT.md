@@ -19,6 +19,7 @@ Les noms dans le code reprennent les clés françaises du format d'analyse
 | Couches | `couches` | Encre, aplats, traits et hachures de la case, calculés une fois par `calculer_couches`. Clés actuelles : `ink`, `aplats`, `lines`, `small`. |
 | Encre | `encre` | Les pixels de la case plus sombres que 128, ou plus sombres de plus de 40 niveaux que le fond local (REQ-145). Le code actuel dit `ink`. |
 | Fond local | `fond` | Le gris du papier autour de chaque pixel : la case sans ses traits sombres (fermeture morphologique), adoucie (REQ-145). |
+| Noirceur | `noirceur` | L'opacité α d'un pixel de la case, de 0 (papier) à 1 (son gris le plus sombre), avec laquelle la feuille et le zoom peignent l'encre dessinée (REQ-146). Le fond y est le plus clair du fond local et du papier médian. |
 | Aplat | `aplat` | Zone d'encre pleine d'au moins 250 px après ouverture morphologique (seuil de `couches.py`). |
 | Morceau d'aplat | `morceau` | Une des parties disjointes d'un aplat coupé par une ligne de séparation. |
 | Trait | `trait` | Encre qui n'est pas un aplat. Le code actuel dit `lines`. |
