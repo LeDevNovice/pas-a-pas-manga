@@ -561,7 +561,7 @@
           "message": "chore: copy the corrected engine into the analysis folder",
           "content": "Humain (comme M4.8) : Grégory copie le moteur corrigé, ses outils, `SCHEMA.md` et `CONSIGNE.md` dans le modèle du dossier d'analyse, après avoir gardé l'ancienne version, et vérifie la copie par `cmp`.",
           "verification": "Note de progrès : sortie de `cmp` vide pour chaque fichier copié",
-          "status": "todo",
+          "status": "done",
           "humanGate": "AP"
         },
         {
