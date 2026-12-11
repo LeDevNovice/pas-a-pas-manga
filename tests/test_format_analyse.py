@@ -153,3 +153,107 @@ def test_la_consigne_donne_un_ordre_conseille_des_elements() -> None:
     assert "chaque bulle suivie de son texte" in ordre
     assert "une bulle qui cache un visage se dessine avant lui" in ordre
     assert ordre.index("décor") < ordre.index("trames")
+
+
+# --- Parties d'un élément, finition, consigne par défaut (M4.17) --------------------------------
+
+
+def regle(titre: str) -> str:
+    """La règle (ou sous-règle) du moteur qui commence par `titre`, en minuscules."""
+    texte = SCHEMA.read_text(encoding="utf-8")
+    debut = texte.index(titre)
+    fin = texte.find("\n  - **", debut + 1)
+    fin_regle = texte.find("\n- **", debut + 1)
+    fins = [f for f in (fin, fin_regle) if f != -1]
+    return texte[debut : min(fins) if fins else len(texte)].lower()
+
+
+def test_req147_le_gabarit_declare_les_parties_d_un_element() -> None:
+    """REQ-147 : le gabarit livré montre un élément avec `parties`, chacune avec id, titre et
+    polygones."""
+    gabarit = SCHEMA.read_text(encoding="utf-8").split("```json\n", 1)[1].split("```", 1)[0]
+    elements = gabarit[gabarit.index('"elements"') : gabarit.index('"sequence_croquis"')]
+    assert re.search(
+        r'"parties":\s*\[\s*\{"id":\s*"[^"]*",\s*"titre":\s*"[^"]*",\s*"polygones":', elements
+    )
+
+
+def test_req147_l_exemple_d_un_element_a_parties_est_lu_par_le_moteur() -> None:
+    """REQ-147 : l'exemple livré d'un élément à parties se lit tel quel ; ses parties sont dans la
+    séquence, l'élément n'y est pas."""
+    exemples = [
+        b
+        for b in blocs_json_valides()
+        if isinstance(b, dict) and any(e.get("parties") for e in b.get("elements", []))
+    ]
+    assert exemples, "aucun exemple JSON complet d'un élément à parties"
+    analyse = lire_analyse({**exemples[0], "cadre": CADRE_DE_TEST})
+    a_parties = [e for e in analyse.elements if e.parties]
+    assert a_parties
+    for element in a_parties:
+        assert len(element.parties) >= 2
+        assert element.id not in analyse.sequence_croquis
+        assert all(p.id in analyse.sequence_croquis for p in element.parties)
+
+
+def test_req147_la_regle_decrit_les_parties_et_leurs_refus() -> None:
+    """REQ-147, technical.md §4.7 : les ids des parties entrent dans la séquence ; une partie
+    absente, ou l'élément lui-même dans la séquence, fait refuser l'analyse ; l'encre va aux parties
+    par la règle des parties du personnage."""
+    texte = regle("- **Parties d'un élément**")
+    for attendu in ("`parties`", "`id`", "`titre`", "`polygones`", "sequence_croquis"):
+        assert attendu in texte, attendu
+    assert "partie absente" in texte
+    assert "l'élément lui-même" in texte
+    assert texte.count("refuser l'analyse") >= 1
+    assert "la plus proche" in texte
+    assert "une étape de croquis par partie" in texte
+
+
+def test_req148_la_regle_decrit_la_finition_par_element() -> None:
+    """REQ-148 : « Repasser et noircir : <titre> » après « Les aplats : le corps », dans l'ordre de
+    la séquence ; pas de finition sans trait ni aplat ; plus d'étape « le reste de la case »."""
+    texte = SCHEMA.read_text(encoding="utf-8")
+    finition = regle("- **Finition**")
+    assert "« repasser et noircir : <titre> »" in finition
+    assert "« les aplats : le corps »" in finition
+    assert "ordre de la séquence" in finition
+    assert "ni trait ni aplat" in finition
+    assert ": le reste de la case" not in texte
+    ordre = regle("- **Ordre des étapes produit**")
+    assert ordre.index("aplats du corps") < ordre.index("repasser et noircir")
+    assert ordre.index("repasser et noircir") < ordre.index("hachures")
+
+
+def test_req149_la_regle_donne_la_consigne_par_defaut_de_chaque_type() -> None:
+    """REQ-149 : la règle donne l'outil par défaut de chacun des sept types, et dit qu'un champ
+    déclaré remplace seulement ce champ."""
+    outils = {  # technical.md §4.7, tableau « Consigne par défaut »
+        "personnage": "hb, léger",
+        "bulle": "hb, léger",
+        "texte": "hb, léger",
+        "onomatopee": "hb, léger",
+        "decor": "hb, léger",
+        "trame": "hb, mine couchée",
+        "effet": "hb puis b",
+    }
+    assert tuple(outils) == TYPES_D_ELEMENT
+    texte = regle("- **Consigne par défaut**")
+    for type_, outil in outils.items():
+        assert re.search(rf"`{type_}` \| {re.escape(outil)} \|", texte), type_
+    assert "seulement" in texte
+    assert "partie" in texte and "type de son élément" in texte
+
+
+def test_la_consigne_demande_des_parties_de_quelques_minutes_et_une_ligne_par_partie() -> None:
+    """technical.md §4.7, PRINCIPES.md 11 : une partie par geste de quelques minutes pour tout
+    élément plus gros, une partie par ligne pour un texte, une consigne au crayon pour chaque trame
+    et chaque effet."""
+    bas = " ".join(CONSIGNE.read_text(encoding="utf-8").lower().split())
+    assert "`parties`" in bas
+    assert "geste de quelques minutes" in bas and "règle 11" in bas
+    assert "une partie par ligne" in bas
+    assert (
+        "consigne au crayon pour chaque trame et chaque effet**, avec son `outil` et son `texte`"
+        in bas
+    )

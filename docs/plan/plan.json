@@ -554,7 +554,7 @@
           "message": "docs: describe element parts and finishing in the analysis format",
           "content": "Comme M4.7 : `SCHEMA.md` décrit `elements[].parties` (champs, place dans la séquence, refus de REQ-147), la finition par élément et la consigne par défaut ; `moteur/CONSIGNE.md` demande une partie par geste de quelques minutes (PRINCIPES.md 11) pour tout élément plus gros, une partie par ligne pour un texte, et une consigne au crayon pour chaque trame et chaque effet.",
           "verification": "`grep -nE 'parties|Repasser et noircir|par ligne' <SCHEMA.md et CONSIGNE.md>` montre chaque point ; un exemple JSON avec parties d'élément est lu par le vrai `lire_analyse` dans un test ; `node scripts/harness/verify.mjs` vert",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "M4.18",

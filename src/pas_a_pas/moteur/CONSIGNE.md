@@ -16,8 +16,15 @@ Tu analyses `case.jpg` et tu écris `analyse.json`, au format décrit dans `SCHE
    autres personnages, puis chaque bulle suivie de son texte, les onomatopées, le décor, et enfin les
    trames et les effets. Adapte-le à la case : ce qui coupe le trait d'un autre élément passe avant lui
    (une bulle qui cache un visage se dessine avant lui).
-4. **Des zones grossières** : un polygone entoure l'élément de loin, en quelques points. Jamais un
+4. **Découpe les gros éléments en parties** (`parties`, voir `SCHEMA.md`) : une partie par geste de
+   quelques minutes, comme pour le personnage principal (`PRINCIPES.md`, règle 11). Tout élément plus
+   gros qu'un tel geste (un second personnage, un décor chargé) a ses parties ; un texte a une partie
+   par ligne. Ce sont alors les parties, pas l'élément, qui entrent dans `sequence_croquis`.
+   **Écris une consigne au crayon pour chaque trame et chaque effet**, avec son `outil` et son
+   `texte` : comment rendre au crayon ces points ou ces traits de la case (mine couchée, gris
+   régulier, trait d'un seul geste…). La consigne par défaut de leur type reste générale.
+5. **Des zones grossières** : un polygone entoure l'élément de loin, en quelques points. Jamais un
    masque au pixel près du trait, jamais d'image. Quand deux zones se chevauchent, le pixel va au
    premier élément de la liste : déclare un texte avant sa bulle.
-5. **Vérifie** avec `python3 outils/verifier.py` : « encre du personnage non couverte » doit valoir
+6. **Vérifie** avec `python3 outils/verifier.py` : « encre du personnage non couverte » doit valoir
    0 px. Avec `elements`, ce nombre porte sur toute l'encre du cadre, et `a_omettre` n'en retire rien.
